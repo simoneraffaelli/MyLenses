@@ -20,7 +20,6 @@ import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.launch
 import sr.app.mylenses.databinding.ActivityMainBinding
-import sr.app.mylenses.utils.checkUpdatePeriod
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.worker.SyncManager
@@ -46,16 +45,7 @@ class MainActivity : AppCompatActivity() {
             requestNotificationPermission()
         }
         initInAppUpdate()
-        checkResourcesUpdate()
-    }
-
-    private fun checkResourcesUpdate() {
-        lifecycleScope.launch {
-            val lastCheck = SyncManager.lastUpdateCheck()
-            if (lastCheck == null || lastCheck.plusDays(checkUpdatePeriod).isBeforeNow) {
-                SyncManager.createDownloadWorker(applicationContext)
-            }
-        }
+        lifecycleScope.launch { SyncManager.checkOnStartup(applicationContext) }
     }
 
     private fun refreshReminders() {

@@ -2,16 +2,18 @@ package sr.app.mylenses.utils.data.api
 
 import com.fatboyindustrial.gsonjodatime.Converters
 import com.google.gson.GsonBuilder
+import com.google.gson.Strictness
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.utils.data.defaultApiBaseUrl
+import java.util.concurrent.TimeUnit
 
 class ServiceGenerator {
     companion object {
-        private val httpClient get() = OkHttpClient.Builder()
+        private val httpClient get() = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS)
         private val logInterceptor: HttpLoggingInterceptor by lazy {
             HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
         }
@@ -22,6 +24,7 @@ class ServiceGenerator {
                     GsonConverterFactory.create(
                         Converters.registerDateTime(
                             GsonBuilder()
+                                .setStrictness(Strictness.STRICT)
                                 .serializeNulls()
                                 .setDateFormat("yyyy-MM-dd")
                         ).create()
