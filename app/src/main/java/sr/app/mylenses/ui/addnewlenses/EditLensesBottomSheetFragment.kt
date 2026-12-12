@@ -12,7 +12,6 @@ import sr.app.mylenses.databinding.AddNewLensesBottomSheetFragmentBinding
 import sr.app.mylenses.ui.MainNavGraphViewModel
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.lang.StringsManager
-import sr.app.mylenses.utils.notifications.local.NotificationScheduler
 import sr.app.mylenses.view.gone
 import sr.app.mylenses.view.viewpager.EditLensesFragmentAdapter
 import sr.app.mylenses.view.visible
@@ -55,9 +54,7 @@ class EditLensesBottomSheetFragment :
             binding.saveButton.isEnabled = false
             binding.progressBar.visible()
             viewLifecycleOwner.lifecycleScope.launch {
-                if (RepositoryManager.lensesRepository.editActivePair(pair)) {
-                    NotificationScheduler.setNotifications(requireContext(), pair)
-                }
+                RepositoryManager.lensesRepository.editActivePair(pair)
                 dismiss()
             }
         }

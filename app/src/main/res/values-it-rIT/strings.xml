@@ -5,4 +5,13 @@
     <string name="notification_body">Apri l\'app per controllare.</string>
     <string name="notification_silence_label">Silenzia</string>
     <string name="notification_cancel_label">Annulla</string>
+    <string name="notification_left_title">La lente sinistra è scaduta</string>
+    <string name="notification_right_title">La lente destra è scaduta</string>
+    <string name="reminder_settings">Promemoria lenti</string>
+    <string name="reminder_time">Orario del promemoria</string>
+    <string name="reminder_description">Dal giorno della scadenza riceverai un promemoria ogni giorno intorno a questo orario locale. Se le due lenti scadono insieme, riceverai un solo avviso.</string>
+    <string name="reminder_silence_info">«Silenzia» interrompe i promemoria per le lenti indicate nella notifica. La coppia attiva e lo storico restano invariati.</string>
+    <string name="reminder_disabled">Notifiche disattivate. Apri le impostazioni di Android</string>
+    <string name="reminder_save_error">Impossibile salvare l’orario. Riprova.</string>
+    <string name="reminder_back">Indietro</string>
 </resources>

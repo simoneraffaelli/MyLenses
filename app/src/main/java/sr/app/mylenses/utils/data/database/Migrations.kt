@@ -28,3 +28,13 @@ internal val migration100To101 = object : Migration(100, 101) {
         )
     }
 }
+
+internal val migration101To102 = object : Migration(101, 102) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE lens ADD COLUMN init_day TEXT")
+        db.execSQL("ALTER TABLE lens ADD COLUMN reminder_muted INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE lens ADD COLUMN reminded_on TEXT")
+        // Older rows only have an instant. Keep the date visible on the device during upgrade.
+        db.execSQL("UPDATE lens SET init_day = date(init_date / 1000, 'unixepoch', 'localtime')")
+    }
+}

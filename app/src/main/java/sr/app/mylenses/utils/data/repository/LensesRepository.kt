@@ -3,13 +3,18 @@ package sr.app.mylenses.utils.data.repository
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.map
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.joda.time.DateTime
 import sr.app.mylenses.utils.data.database.dao.LensesDao
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 
-class LensesRepository(private val dao: LensesDao) {
+class LensesRepository(
+    private val dao: LensesDao,
+    private val onPairChanged: suspend () -> Unit = {}
+) {
 
     suspend fun getActiveLensPair(): LensPair? = dao.getActiveLensPair()?.map()
 
@@ -34,12 +39,16 @@ class LensesRepository(private val dao: LensesDao) {
         return dao.getLastMonthLenses(dateFilter).map { it.map { it.map() } }
     }
 
-    suspend fun addPair(pair: LensPair) {
+    suspend fun addPair(pair: LensPair) = withContext(NonCancellable) {
         dao.addNewLenses(pair)
+        onPairChanged()
     }
 
-    suspend fun editActivePair(pair: LensPair): Boolean = dao.editActivePair(pair)
+    suspend fun editActivePair(pair: LensPair): Boolean = withContext(NonCancellable) {
+        dao.editActivePair(pair).also { if (it) onPairChanged() }
+    }
 
-    suspend fun deactivateActiveLenses(expectedId: Long? = null): Boolean =
-        dao.deactivateActiveLenses(expectedId)
+    suspend fun deactivateActiveLenses(expectedId: Long? = null): Boolean = withContext(NonCancellable) {
+        dao.deactivateActiveLenses(expectedId).also { if (it) onPairChanged() }
+    }
 }

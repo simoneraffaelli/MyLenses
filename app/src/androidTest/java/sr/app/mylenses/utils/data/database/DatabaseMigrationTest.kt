@@ -95,6 +95,26 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun upgradeFromOneHundredAndOnePreservesStateAndStartsUnmuted() = runBlocking {
+        seed(101)
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use {
+            it.execSQL("INSERT INTO lens_state VALUES (1, 5, 7, 31)")
+        }
+        withDatabase { database ->
+            val dao = database.lensesDao()
+            val active = requireNotNull(dao.getActiveLensPair())
+            assertEquals(5, dao.getLensState().stocks)
+            assertEquals(2L, active.pair.id)
+            assertEquals(3000L, active.leftLens.initDate.millis)
+            assertEquals(active.leftLens.initDate.toLocalDate().toString(), active.leftLens.initDay)
+            assertFalse(active.leftLens.reminderMuted)
+            assertFalse(active.rightLens.reminderMuted)
+            assertNull(active.leftLens.remindedOn)
+            assertNull(active.rightLens.remindedOn)
+        }
+    }
+
+    @Test
     fun upgradeFromOneWhenDataStoreRunsFirst() = runBlocking {
         seed(1)
         withSyncStore {
@@ -133,7 +153,7 @@ class DatabaseMigrationTest {
             assertEquals(Duration.monthly, state.rightDuration)
 
             val db = database.openHelper.readableDatabase
-            assertEquals(101, db.version)
+            assertEquals(102, db.version)
             db.query("SELECT id, init_date, end_date FROM lens WHERE id IN (1, 2) ORDER BY id").use {
                 assertEquals(2, it.count)
                 assertTrue(it.moveToFirst())

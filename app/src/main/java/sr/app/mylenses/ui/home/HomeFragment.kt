@@ -20,7 +20,6 @@ import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.lang.curiosities
 import sr.app.mylenses.utils.navigation.safeNavController
 import sr.app.mylenses.utils.navigation.safeNavigate
-import sr.app.mylenses.utils.notifications.local.NotificationScheduler
 import sr.app.mylenses.view.lensesarea.LensesAreaItem
 
 class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::inflate) {
@@ -54,6 +53,14 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
             )
         }
 
+        ViewCompat.setOnApplyWindowInsetsListener(binding.topbar) { view, insets ->
+            view.updatePadding(top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top)
+            insets
+        }
+        binding.settingsButton.setOnClickListener {
+            safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToSettingsFragment())
+        }
+
         binding.userIcon.setOnClickListener {
             safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToUserInfoTopSheetDialogFragment())
         }
@@ -67,9 +74,7 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
 
                 binding.lensesArea.deleteButtonClickListener = View.OnClickListener {
                     viewLifecycleOwner.lifecycleScope.launch {
-                        if (RepositoryManager.lensesRepository.deactivateActiveLenses(pair.id)) {
-                            NotificationScheduler.clearNotifications(requireContext())
-                        }
+                        RepositoryManager.lensesRepository.deactivateActiveLenses(pair.id)
                     }
                 }
 

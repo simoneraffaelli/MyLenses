@@ -21,6 +21,7 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.launch
 import sr.app.mylenses.databinding.ActivityMainBinding
 import sr.app.mylenses.utils.checkUpdatePeriod
+import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.worker.SyncManager
 
@@ -33,7 +34,7 @@ class MainActivity : AppCompatActivity() {
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            // The reminder receiver checks the current permission before posting.
+            refreshReminders()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,8 +58,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun refreshReminders() {
+        lifecycleScope.launch { RepositoryManager.reminders.refresh() }
+    }
+
     override fun onResume() {
         super.onResume()
+        refreshReminders()
 
         appUpdateManager
             .appUpdateInfo
