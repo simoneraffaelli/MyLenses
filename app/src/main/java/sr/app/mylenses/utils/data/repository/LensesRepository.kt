@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import org.joda.time.DateTime
+import org.joda.time.LocalDate
 import sr.app.mylenses.utils.data.database.dao.LensesDao
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.model.Lens
@@ -16,7 +16,7 @@ import sr.app.mylenses.utils.log.w
 interface LensStore {
     val activePair: Flow<LensPair?>
     val stocks: Flow<Int>
-    fun historySince(date: DateTime): Flow<List<Lens>>
+    fun historyBetween(firstDay: LocalDate, throughDay: LocalDate): Flow<List<Lens>>
     suspend fun getActiveLensPair(): LensPair?
     suspend fun lastDurations(): Pair<Duration, Duration>
     suspend fun setStocks(stocks: Int)
@@ -48,8 +48,8 @@ class LensesRepository(
         dao.observeActivePair().map { it?.map() }
     }
 
-    override fun historySince(date: DateTime) =
-        dao.observeHistory(date.millis).map { rows -> rows.map { it.map() } }
+    override fun historyBetween(firstDay: LocalDate, throughDay: LocalDate) =
+        dao.observeHistory(firstDay.toString(), throughDay.toString()).map { rows -> rows.map { it.map() } }
 
     override suspend fun latestPairId() = dao.latestPairId()
 

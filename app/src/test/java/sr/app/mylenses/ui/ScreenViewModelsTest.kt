@@ -238,7 +238,8 @@ class ScreenViewModelsTest {
         val charts = ChartsViewModel(store) { now }.track()
         backgroundScope.launch { charts.uiState.collect {} }
         runCurrent()
-        assertEquals(now.minusDays(90), store.since)
+        assertEquals(now.toLocalDate().minusDays(89), store.since)
+        assertEquals(now.toLocalDate(), store.through)
         assertEquals(0, charts.uiState.value.total)
         val morning = now.withHourOfDay(8)
         store.history.value = listOf(
@@ -253,6 +254,17 @@ class ScreenViewModelsTest {
         assertEquals(1, stats.overdue)
         assertEquals(2, stats.byDuration[Duration.weekly])
         assertEquals(1, stats.byDuration[Duration.monthly])
+    }
+
+    @Test
+    fun chartsUseTheRecordedClosingDayAfterTravelling() = runTest {
+        val charts = ChartsViewModel(store) { now }.track()
+        backgroundScope.launch { charts.uiState.collect {} }
+        val start = now.minusDays(10)
+        val closed = start.plusDays(7).toLocalDate()
+        store.history.value = listOf(Lens(Type.Left, Duration.weekly, start, start.plusDays(8), closed))
+        runCurrent()
+        assertEquals(1, charts.uiState.value.withinDeadline)
     }
 
     @Test
@@ -303,7 +315,8 @@ class ScreenViewModelsTest {
         override val activePair = MutableStateFlow<LensPair?>(null)
         override val stocks = MutableStateFlow(6)
         val history = MutableStateFlow(emptyList<Lens>())
-        var since: DateTime? = null
+        var since: LocalDate? = null
+        var through: LocalDate? = null
         var fail = false
         var gate: CompletableDeferred<Unit>? = null
         val closed = mutableListOf<Long>()
@@ -311,7 +324,10 @@ class ScreenViewModelsTest {
         val added = mutableListOf<LensPair>()
         val edited = mutableListOf<LensPair>()
 
-        override fun historySince(date: DateTime) = history.also { since = date }
+        override fun historyBetween(firstDay: LocalDate, throughDay: LocalDate) = history.also {
+            since = firstDay
+            through = throughDay
+        }
         override suspend fun getActiveLensPair() = activePair.value
         override suspend fun lastDurations() = Duration.biWeekly to Duration.monthly
 

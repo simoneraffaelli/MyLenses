@@ -30,11 +30,14 @@ class LensModel(
     @ColumnInfo(name = "reminder_muted", defaultValue = "0")
     var reminderMuted: Boolean = false,
     @ColumnInfo(name = "reminded_on")
-    val remindedOn: String? = null
+    val remindedOn: String? = null,
+    @ColumnInfo(name = "end_day")
+    val endDay: String? = endDate?.toLocalDate()?.toString()
 ) : Mapper<Lens> {
     override fun map(): Lens {
         val start = initDay?.let { initDate.withDate(LocalDate.parse(it)) } ?: initDate
-        return Lens(type, duration, start, endDate)
+        val closed = endDay?.let { LocalDate.parse(it) } ?: endDate?.toLocalDate()
+        return Lens(type, duration, start, endDate, closed)
     }
 
 }

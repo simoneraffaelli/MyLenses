@@ -21,8 +21,15 @@ abstract class LensesDao {
     @Query("SELECT * FROM lens_pair WHERE is_active = 1")
     abstract suspend fun getActiveLensPair(): LensPairEmbeddedModel?
 
-    @Query("SELECT * FROM lens WHERE init_date > (:dateMillis - (duration * 86400000)) ORDER BY init_date")
-    abstract fun observeHistory(dateMillis: Long): Flow<List<LensModel>>
+    @Query(
+        """
+        SELECT * FROM lens
+        WHERE init_day <= :throughDay
+          AND (end_day IS NULL OR (end_day >= :firstDay AND end_day >= init_day))
+        ORDER BY init_date
+        """
+    )
+    abstract fun observeHistory(firstDay: String, throughDay: String): Flow<List<LensModel>>
 
     @Query("UPDATE lens SET reminder_muted = 1 WHERE id IN (:ids) AND end_date IS NULL")
     abstract suspend fun muteReminders(ids: List<Long>): Int
@@ -51,8 +58,8 @@ abstract class LensesDao {
     @Query("UPDATE lens_pair SET is_active = 0 WHERE is_active = 1")
     protected abstract suspend fun deactivateLensPair(): Int
 
-    @Query("UPDATE lens SET end_date = :endDate WHERE id IN (:leftId, :rightId)")
-    protected abstract suspend fun setEndDate(leftId: Long, rightId: Long, endDate: DateTime): Int
+    @Query("UPDATE lens SET end_date = :endDate, end_day = :endDay WHERE id IN (:leftId, :rightId)")
+    protected abstract suspend fun setEndDate(leftId: Long, rightId: Long, endDate: DateTime, endDay: String): Int
 
     @Insert
     protected abstract suspend fun insert(lens: LensModel): Long
@@ -107,7 +114,8 @@ abstract class LensesDao {
         val active = getActiveLensPair()?.pair ?: return false
         if (expectedId != null && active.id != expectedId) return false
 
-        check(setEndDate(active.leftLensId, active.rightLensId, DateTime.now()) == 2)
+        val end = DateTime.now()
+        check(setEndDate(active.leftLensId, active.rightLensId, end, end.toLocalDate().toString()) == 2)
         check(deactivateLensPair() == 1)
         return true
     }

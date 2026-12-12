@@ -12,7 +12,8 @@ class Lens(
     val type: Type,
     val duration: Duration,
     val initDate: DateTime,
-    val endDate: DateTime? = null
+    val endDate: DateTime? = null,
+    val endDay: LocalDate? = endDate?.toLocalDate()
 ) : Mapper<LensModel> {
 
     val expirationDate: DateTime = initDate.plusDays(duration.days)
@@ -29,7 +30,8 @@ class Lens(
             type = type,
             duration = duration,
             initDate = initDate,
-            endDate = endDate
+            endDate = endDate,
+            endDay = endDay?.toString()
         )
     }
 }

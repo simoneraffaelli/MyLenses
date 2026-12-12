@@ -38,3 +38,12 @@ internal val migration101To102 = object : Migration(101, 102) {
         db.execSQL("UPDATE lens SET init_day = date(init_date / 1000, 'unixepoch', 'localtime')")
     }
 }
+
+internal val migration102To103 = object : Migration(102, 103) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE lens ADD COLUMN end_day TEXT")
+        // Historical instants carry no original zone. Freeze the day visible during upgrade.
+        db.execSQL("UPDATE lens SET end_day = date(end_date / 1000, 'unixepoch', 'localtime') WHERE end_date IS NOT NULL")
+        db.execSQL("UPDATE lens SET init_day = date(init_date / 1000, 'unixepoch', 'localtime') WHERE init_day IS NULL")
+    }
+}

@@ -103,7 +103,7 @@ class MainActivityTest {
         runBlocking {
             assertNull(lenses.getActiveLensPair())
             assertEquals(0, lenses.stocks.first())
-            assertTrue(lenses.historySince(DateTime(0L)).first().isEmpty())
+            assertTrue(lenses.historyBetween(DateTime(0L).toLocalDate(), DateTime.now().toLocalDate()).first().isEmpty())
         }
         val leftDay = DateTime.now().minusDays(2).toLocalDate()
         val rightDay = leftDay.plusDays(1)
@@ -203,7 +203,8 @@ class MainActivityTest {
         }
         runBlocking {
             assertNull(lenses.getActiveLensPair())
-            val history = lenses.historySince(DateTime.now().minusDays(90)).first()
+            val today = DateTime.now().toLocalDate()
+            val history = lenses.historyBetween(today.minusDays(89), today).first()
             assertEquals(2, history.size)
             assertTrue(history.all { it.endDate != null })
             assertEquals(6, lenses.stocks.first())
