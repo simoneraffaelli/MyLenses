@@ -48,7 +48,7 @@ class SettingsFragment : BaseFragment<SettingsFragmentBinding>(SettingsFragmentB
                 val locale = resources.configuration.locales[0]
                 val pattern = DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm")
                 binding.time.text = time.format(DateTimeFormatter.ofPattern(pattern, locale))
-                binding.time.setOnClickListener { chooseTime(time, is24Hour) }
+                binding.time.setOnClickListener { chooseTime(state.retryTime ?: time, is24Hour) }
             }
             if (state.failed) {
                 Toast.makeText(requireContext(), R.string.reminder_save_error, Toast.LENGTH_SHORT).show()

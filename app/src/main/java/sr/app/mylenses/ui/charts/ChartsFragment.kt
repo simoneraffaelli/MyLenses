@@ -34,9 +34,6 @@ class ChartsFragment : BaseFragment<ChartsFragmentBinding>(ChartsFragmentBinding
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.barChart.animate(listOf())
-        binding.donutChart.animate(listOf())
-
         collectState(viewModel.uiState) { state ->
             stopAnimations()
             if (state.total == 0) {

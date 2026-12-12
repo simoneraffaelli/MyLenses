@@ -14,6 +14,7 @@ import java.time.LocalTime
 
 internal data class SettingsUiState(
     val time: LocalTime? = null,
+    val retryTime: LocalTime? = null,
     val saving: Boolean = false,
     val failed: Boolean = false
 )
@@ -35,14 +36,18 @@ internal class SettingsViewModel(
     }
 
     fun setTime(time: LocalTime) {
-        if (state.value.saving || state.value.time == time) return
+        if (state.value.saving) return
+        if (state.value.time == time) {
+            state.update { it.copy(retryTime = null) }
+            return
+        }
         state.update { it.copy(saving = true, failed = false) }
         viewModelScope.launch {
             val success = attemptWrite {
                 saveTime(time)
                 true
             }
-            state.update { it.copy(saving = false, failed = !success) }
+            state.update { it.copy(saving = false, failed = !success, retryTime = if (success) null else time) }
         }
     }
 

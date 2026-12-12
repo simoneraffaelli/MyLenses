@@ -140,7 +140,7 @@ class MainActivityTest {
                 val state = activity.screens.filterIsInstance<LensEditorBottomSheetFragment>()
                     .single().viewModel.uiState.value
                 state.left?.duration == Duration.biWeekly && state.right?.duration == Duration.monthly &&
-                    state.left?.start?.toLocalDate() == leftDay && state.right?.start?.toLocalDate() == rightDay
+                    state.left.start.toLocalDate() == leftDay && state.right.start.toLocalDate() == rightDay
             }
             scenario.recreate()
             scenario.await("restored controls") { activity ->
@@ -158,20 +158,55 @@ class MainActivityTest {
             scenario.await("one committed pair") { it.hasStock(6) && it.pages().isEmpty() }
             scenario.recreate()
             scenario.await("home after recreation") { it.hasStock(6) && it.findViewById<View>(R.id.lensesArea).isClickable }
+            val original = runBlocking { requireNotNull(lenses.getActiveLensPair()) }
+            assertEquals(Duration.biWeekly, original.leftLens.duration)
+            assertEquals(Duration.monthly, original.rightLens.duration)
+            assertEquals(leftDay, original.leftLens.initDate.toLocalDate())
+            assertEquals(rightDay, original.rightLens.initDate.toLocalDate())
+
+            scenario.onActivity {
+                it.findViewById<View>(R.id.lensesArea).performClick()
+                it.findViewById<View>(R.id.editBtn).performClick()
+            }
+            scenario.await("edit existing pair") { activity ->
+                val pages = activity.pages()
+                pages[Type.Left]?.findViewById<Spinner>(R.id.spinner)?.selectedItemPosition == Duration.biWeekly.ordinal &&
+                    pages[Type.Right]?.findViewById<Spinner>(R.id.spinner)?.selectedItemPosition == Duration.monthly.ordinal
+            }
+            scenario.onActivity {
+                it.pages().getValue(Type.Right).findViewById<Spinner>(R.id.spinner).setSelection(Duration.quarterly.ordinal)
+            }
+            scenario.await("new right duration") {
+                it.screens.filterIsInstance<LensEditorBottomSheetFragment>().single()
+                    .viewModel.uiState.value.right?.duration == Duration.quarterly
+            }
+            onView(withId(R.id.saveButton)).perform(click())
+            scenario.await("editor closed") { it.screens.none { screen -> screen is LensEditorBottomSheetFragment } }
+            val edited = runBlocking { requireNotNull(lenses.getActiveLensPair()) }
+            assertEquals(original.id, edited.id)
+            assertEquals(Duration.biWeekly, edited.leftLens.duration)
+            assertEquals(Duration.quarterly, edited.rightLens.duration)
+            assertEquals(rightDay, edited.rightLens.initDate.toLocalDate())
             scenario.onActivity { it.findViewById<View>(R.id.history).performClick() }
             scenario.await("history chart") { it.findViewById<View>(R.id.barChart)?.isShown == true }
             pressBack()
-            scenario.await("home after charts") { it.hasStock(6) }
+            scenario.await("home after charts") {
+                it.hasStock(6) && it.findViewById<View>(R.id.lensesArea).isClickable
+            }
+            scenario.onActivity {
+                if (!it.findViewById<View>(R.id.actionArea).isShown) {
+                    it.findViewById<View>(R.id.lensesArea).performClick()
+                }
+                it.findViewById<View>(R.id.deatcivateBtn).performClick()
+            }
+            scenario.await("deactivated pair") { !it.findViewById<View>(R.id.lensesArea).isClickable }
         }
         runBlocking {
-            val pair = requireNotNull(lenses.getActiveLensPair())
-            assertEquals(Duration.biWeekly, pair.leftLens.duration)
-            assertEquals(Duration.monthly, pair.rightLens.duration)
-            assertEquals(leftDay, pair.leftLens.initDate.toLocalDate())
-            assertEquals(rightDay, pair.rightLens.initDate.toLocalDate())
-            assertEquals(2, lenses.historySince(DateTime.now().minusDays(90)).first().size)
+            assertNull(lenses.getActiveLensPair())
+            val history = lenses.historySince(DateTime.now().minusDays(90)).first()
+            assertEquals(2, history.size)
+            assertTrue(history.all { it.endDate != null })
             assertEquals(6, lenses.stocks.first())
-            assertTrue(lenses.deactivateActiveLenses(pair.id))
             lenses.setStocks(0)
         }
     }

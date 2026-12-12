@@ -237,10 +237,12 @@ class ScreenViewModelsTest {
         settings.setTime(next)
         runCurrent()
         assertTrue(settings.uiState.value.failed)
+        assertEquals(next, settings.uiState.value.retryTime)
         assertEquals(LocalTime.of(9, 0), settings.uiState.value.time)
         settings.setTime(next)
         runCurrent()
         assertEquals(next, settings.uiState.value.time)
+        assertNull(settings.uiState.value.retryTime)
         assertEquals(2, calls)
     }
 
