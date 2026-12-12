@@ -20,7 +20,8 @@ interface LensStore {
     suspend fun getActiveLensPair(): LensPair?
     suspend fun lastDurations(): Pair<Duration, Duration>
     suspend fun setStocks(stocks: Int)
-    suspend fun addPair(pair: LensPair)
+    suspend fun latestPairId(): Long
+    suspend fun addPair(pair: LensPair, expectedLatestId: Long? = null): Boolean
     suspend fun editActivePair(pair: LensPair): Boolean
     suspend fun deactivateActiveLenses(expectedId: Long? = null): Boolean
 }
@@ -50,9 +51,10 @@ class LensesRepository(
     override fun historySince(date: DateTime) =
         dao.observeHistory(date.millis).map { rows -> rows.map { it.map() } }
 
-    override suspend fun addPair(pair: LensPair) = withContext(NonCancellable) {
-        dao.addNewLenses(pair)
-        refreshReminders()
+    override suspend fun latestPairId() = dao.latestPairId()
+
+    override suspend fun addPair(pair: LensPair, expectedLatestId: Long?): Boolean = withContext(NonCancellable) {
+        dao.addNewLenses(pair, expectedLatestId).also { if (it) refreshReminders() }
     }
 
     override suspend fun editActivePair(pair: LensPair): Boolean = withContext(NonCancellable) {

@@ -28,7 +28,13 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
                 initialized = true
                 setup(editor, eye, draft)
             }
-            binding.spinner.isEnabled = !state.saving && !state.stale
+            val editable = !state.saving && !state.stale
+            binding.spinner.isEnabled = editable
+            binding.datepicker.isEnabled = editable
+            if (draft != null && state.failed) {
+                val date = draft.start
+                binding.datepicker.setSelectedDate(date.year, date.monthOfYear - 1, date.dayOfMonth)
+            }
         }
     }
 

@@ -81,6 +81,20 @@ class LensTransactionsTest {
     }
 
     @Test
+    fun addChecksTheOriginalHistoryInsideTheStockTransaction() = runBlocking {
+        repository.setStocks(8)
+        val before = repository.latestPairId()
+        assertTrue(repository.addPair(pair(), before))
+        assertFalse(repository.addPair(pair(), before))
+        assertTrue(repository.deactivateActiveLenses())
+        assertFalse(repository.addPair(pair(), before))
+        assertEquals(6, dao.getLensState().stocks)
+        assertNull(repository.getActiveLensPair())
+        assertTrue(repository.addPair(pair(), repository.latestPairId()))
+        assertEquals(4, dao.getLensState().stocks)
+    }
+
+    @Test
     fun stockObserversReceiveManualAndAutomaticUpdates() = runBlocking {
         val values = Channel<Int>(Channel.UNLIMITED)
         val observer = launch { repository.stocks.collect { values.send(it) } }

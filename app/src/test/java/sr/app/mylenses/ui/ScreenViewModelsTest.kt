@@ -109,6 +109,25 @@ class ScreenViewModelsTest {
     }
 
     @Test
+    fun addSnapshotTakenBeforeCommitCannotBeSubmittedAgainAfterRestore() = runTest {
+        val handle = SavedStateHandle()
+        val add = editor(handle)
+        runCurrent()
+        store.gate = CompletableDeferred()
+        add.save()
+        runCurrent()
+        val snapshot = SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) })
+        store.gate?.complete(Unit)
+        runCurrent()
+        val restored = editor(snapshot)
+        runCurrent()
+        assertTrue(restored.uiState.value.stale)
+        restored.save()
+        runCurrent()
+        assertEquals(1, store.added.size)
+    }
+
+    @Test
     fun failedSaveRetainsSelectionAndRetryCannotSubmitTwice() = runTest {
         val add = editor()
         runCurrent()
@@ -289,10 +308,14 @@ class ScreenViewModelsTest {
             this.stocks.value = stocks
         }
 
-        override suspend fun addPair(pair: LensPair) {
+        override suspend fun latestPairId() = added.size.toLong()
+
+        override suspend fun addPair(pair: LensPair, expectedLatestId: Long?): Boolean {
+            if (expectedLatestId != null && expectedLatestId != latestPairId()) return false
             if (fail) throw IOException("unavailable")
             gate?.await()
             added.add(pair)
+            return true
         }
 
         override suspend fun editActivePair(pair: LensPair): Boolean {

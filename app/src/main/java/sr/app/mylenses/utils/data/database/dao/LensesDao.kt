@@ -63,13 +63,19 @@ abstract class LensesDao {
     @Update
     protected abstract suspend fun update(model: LensModel): Int
 
+    @Query("SELECT COALESCE(MAX(id), 0) FROM lens_pair")
+    abstract suspend fun latestPairId(): Long
+
     @Transaction
-    open suspend fun addNewLenses(pair: LensPair) {
+    open suspend fun addNewLenses(pair: LensPair, expectedLatestId: Long?): Boolean {
+        // A restored draft may predate a successful insert, even if that pair is already closed.
+        if (expectedLatestId != null && latestPairId() != expectedLatestId) return false
         closeActivePair(null)
         val leftId = insert(pair.leftLens.map())
         val rightId = insert(pair.rightLens.map())
         insertPair(LensPairModel(isActive = true, leftLensId = leftId, rightLensId = rightId))
         check(updateState(pair.leftLens.duration, pair.rightLens.duration, used = 2) == 1)
+        return true
     }
 
     @Transaction

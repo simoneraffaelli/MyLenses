@@ -49,6 +49,13 @@ internal class LensEditorViewModel(
         viewModelScope.launch {
             try {
                 if (pairId == 0L) {
+                    val latestId = lenses.latestPairId()
+                    val original = handle.get<Long>("latestPairId")
+                    if (original != null && original != latestId) {
+                        state.value = LensEditorUiState(stale = true)
+                        return@launch
+                    }
+                    handle["latestPairId"] = latestId
                     val (left, right) = lenses.lastDurations()
                     val today = now()
                     state.value = LensEditorUiState(
@@ -121,7 +128,7 @@ internal class LensEditorViewModel(
             var stale = false
             val success = attemptWrite {
                 if (pairId == 0L) {
-                    lenses.addPair(pair)
+                    stale = !lenses.addPair(pair, requireNotNull(handle.get<Long>("latestPairId")))
                 } else {
                     stale = !lenses.editActivePair(pair)
                 }
