@@ -20,7 +20,7 @@ class StocksBottomSheetFragment :
 
         binding.save.isEnabled = false
         viewModel.stocks.observe(viewLifecycleOwner) {
-            binding.stocks.setText(it.toString())
+            binding.stocks.setText(String.format(resources.configuration.locales[0], "%d", it))
             binding.save.isEnabled = true
         }
 

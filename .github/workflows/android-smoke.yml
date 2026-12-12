@@ -66,6 +66,19 @@ jobs:
           adb shell svc wifi disable
           adb shell svc data disable
           ./gradlew :app:connectedDebugAndroidTest
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = Path('app/build/outputs/androidTest-results/connected')
+          cases = [case for report in reports.rglob('TEST-*.xml')
+                   for case in ElementTree.parse(report).iter('testcase')]
+          if not cases:
+              raise SystemExit('Missing Android test results')
+          for case in cases:
+              print(case.get('classname'), case.get('name'))
+          print(f'Android tests: {len(cases)}')
+          PY
       - name: Show emulator diagnostics
         if: failure()
         run: |

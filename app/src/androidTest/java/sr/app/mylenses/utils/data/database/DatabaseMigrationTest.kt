@@ -2,7 +2,9 @@ package sr.app.mylenses.utils.data.database
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.datastore.core.DataMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,10 +57,13 @@ class DatabaseMigrationTest {
         }
     }
 
-    private suspend fun withSyncStore(block: suspend (SyncPreferences) -> Unit) {
+    private suspend fun withSyncStore(
+        migrations: List<DataMigration<Preferences>> = listOf(syncMigration(context, name)),
+        block: suspend (SyncPreferences) -> Unit
+    ) {
         val job = Job()
         val store = PreferenceDataStoreFactory.create(
-            migrations = listOf(syncMigration(context, name)),
+            migrations = migrations,
             scope = CoroutineScope(Dispatchers.IO + job),
             produceFile = { file }
         )
@@ -151,6 +156,28 @@ class DatabaseMigrationTest {
         assertFalse(preferences.contains(stocksKey))
         assertFalse(preferences.contains(lastLeftLensDurationKey))
         assertFalse(preferences.contains(lastRightLensDurationKey))
+    }
+
+    @Test
+    fun interruptedDataStoreMigrationCanRetry() = runBlocking {
+        seed(100)
+        val interruption = object : DataMigration<Preferences> {
+            override suspend fun shouldMigrate(currentData: Preferences) = true
+            override suspend fun migrate(currentData: Preferences): Preferences = error("interrupted")
+            override suspend fun cleanUp() = Unit
+        }
+        try {
+            withSyncStore(listOf(syncMigration(context, name), interruption)) {
+                it.lastUpdateCheck.first()
+            }
+            fail("Expected the migration to stop before commit")
+        } catch (failure: IllegalStateException) {
+            assertEquals("interrupted", failure.message)
+        }
+        assertEquals(123456L, preferences.getLong(lastUpdateCheckKey, -1))
+        withSyncStore { assertEquals(123456L, it.lastUpdateCheck.first()?.millis) }
+        assertFalse(preferences.contains(lastUpdateCheckKey))
+        assertEquals(9, preferences.getInt(stocksKey, -1))
     }
 
     @Test
