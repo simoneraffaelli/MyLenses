@@ -13,6 +13,9 @@ interface ResourcesDao {
     @Query("SELECT * FROM resources WHERE type = 'lang'")
     suspend fun languages(): List<ResourceModel>
 
+    @Query("DELETE FROM resources WHERE type = 'lang' AND filename NOT IN (:current)")
+    suspend fun removeObsoleteLanguages(current: List<String>)
+
     @Upsert
     suspend fun update(model: ResourceModel)
 
