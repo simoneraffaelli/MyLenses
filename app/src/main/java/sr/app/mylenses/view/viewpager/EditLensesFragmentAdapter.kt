@@ -17,6 +17,7 @@ class EditLensesFragmentAdapter(fragment: Fragment, private val pair: LensPair) 
         get() {
             return takeIf { this.fragmentList.values.size == itemCount }?.let {
                 LensPair(
+                    id = pair.id,
                     isActive = true,
                     leftLens = this.fragmentList[0]!!.lens,
                     rightLens = this.fragmentList[1]!!.lens

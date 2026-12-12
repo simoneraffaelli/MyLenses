@@ -5,18 +5,14 @@ import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.navGraphViewModels
 import com.google.android.material.tabs.TabLayoutMediator
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import sr.app.mylenses.BaseBottomSheetDialog
 import sr.app.mylenses.R
 import sr.app.mylenses.databinding.AddNewLensesBottomSheetFragmentBinding
 import sr.app.mylenses.ui.MainNavGraphViewModel
-import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.notifications.local.NotificationScheduler
-import sr.app.mylenses.utils.preferences.SharedPreferencesManager
 import sr.app.mylenses.view.gone
 import sr.app.mylenses.view.viewpager.EditLensesFragmentAdapter
 import sr.app.mylenses.view.visible
@@ -31,45 +27,40 @@ class EditLensesBottomSheetFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.progressBar.visible()
-        viewModel.activeLenses.observe(viewLifecycleOwner) {
-            it?.let {
-                val adapter = EditLensesFragmentAdapter(this, it)
-                binding.pager.apply {
-                    this.adapter = adapter
-                    offscreenPageLimit = 1
-                    isUserInputEnabled = false
-                    isNestedScrollingEnabled = true
-                }
-                TabLayoutMediator(binding.tabLayout, binding.pager) { tab, position ->
-                    tab.text = when (position) {
-                        0 -> StringsManager.get("leftLens")
-                        1 -> StringsManager.get("rightLens")
-                        else -> null
-                    }
-                }.attach()
-                binding.saveButton.setOnClickListener {
-                    binding.progressBar.visible()
-                    lifecycleScope.launch(Dispatchers.Default) {
-                        adapter.newLenses?.let {
-                            editLenses(it)
-                        } ?: dismiss()
-                    }
-                }
-
-                binding.progressBar.gone()
+        viewModel.activeLenses.observe(viewLifecycleOwner) { pair ->
+            if (pair == null) {
+                dismiss()
+            } else if (binding.pager.adapter == null) {
+                setupPager(EditLensesFragmentAdapter(this, pair))
             }
         }
     }
 
-    private suspend fun editLenses(pair: LensPair) {
-        RepositoryManager.lensesRepository.editActivePair(pair)
-        SharedPreferencesManager.apply {
-            /* Set Last Lenses Duration */
-            lastLensesDurationSP = Pair(pair.leftLens.duration, pair.rightLens.duration)
+    private fun setupPager(adapter: EditLensesFragmentAdapter) {
+        binding.pager.apply {
+            this.adapter = adapter
+            offscreenPageLimit = 1
+            isUserInputEnabled = false
+            isNestedScrollingEnabled = true
         }
-        withContext(Dispatchers.Main) {
-            NotificationScheduler.setNotifications(requireContext(), pair)
-            dismiss()
+        TabLayoutMediator(binding.tabLayout, binding.pager) { tab, position ->
+            tab.text = when (position) {
+                0 -> StringsManager.get("leftLens")
+                1 -> StringsManager.get("rightLens")
+                else -> null
+            }
+        }.attach()
+        binding.saveButton.setOnClickListener {
+            val pair = adapter.newLenses ?: return@setOnClickListener
+            binding.saveButton.isEnabled = false
+            binding.progressBar.visible()
+            viewLifecycleOwner.lifecycleScope.launch {
+                if (RepositoryManager.lensesRepository.editActivePair(pair)) {
+                    NotificationScheduler.setNotifications(requireContext(), pair)
+                }
+                dismiss()
+            }
         }
+        binding.progressBar.gone()
     }
 }
