@@ -2,11 +2,11 @@ package sr.app.mylenses.utils.data.model
 
 import org.joda.time.DateTime
 import org.joda.time.Days
+import org.joda.time.LocalDate
 import sr.app.mylenses.utils.data.database.models.LensModel
 import sr.app.mylenses.utils.data.mapper.Mapper
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
-import kotlin.math.max
 
 class Lens(
     val type: Type,
@@ -16,13 +16,13 @@ class Lens(
 ) : Mapper<LensModel> {
 
     val expirationDate: DateTime = initDate.plusDays(duration.days)
-    val timeLeft: Int = takeIf { endDate != null }?.let { 0 } ?: max(
-        Days.daysBetween(
-            DateTime.now(),
-            expirationDate.plusDays(1)
-        ).days, 0
-    )
-    val usage: Float = timeLeft.toFloat() / duration.days
+    val timeLeft get() = daysLeft(LocalDate.now())
+    val usage get() = if (duration.days > 0) timeLeft.toFloat() / duration.days else 0f
+
+    internal fun daysLeft(today: LocalDate): Int {
+        if (endDate != null || duration.days <= 0) return 0
+        return Days.daysBetween(today, expirationDate.toLocalDate()).days.coerceIn(0, duration.days)
+    }
 
     override fun map(): LensModel {
         return LensModel(

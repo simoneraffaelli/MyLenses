@@ -18,6 +18,21 @@ class LensTest {
     }
 
     @Test
+    fun fixedDayCountdownIgnoresOpeningHourAndNeverOverflows() {
+        val start = DateTime(2027, 2, 1, 23, 30, DateTimeZone.UTC)
+        val lens = Lens(Type.Left, Duration.monthly, start)
+        val day = start.toLocalDate()
+        assertEquals(31, lens.daysLeft(day.minusDays(1)))
+        assertEquals(31, lens.daysLeft(day))
+        assertEquals("2027-03-04", lens.expirationDate.toLocalDate().toString())
+        assertEquals(1, lens.daysLeft(day.plusDays(30)))
+        assertEquals(0, lens.daysLeft(day.plusDays(31)))
+        assertEquals(0, lens.daysLeft(day.plusDays(32)))
+        assertEquals(120, Duration.quarterly.days)
+        assertEquals(Duration.quarterly, Duration.fromInt(120))
+    }
+
+    @Test
     fun weeklyLensIncludesLeapDay() {
         val start = DateTime(2028, 2, 23, 9, 0, DateTimeZone.UTC)
         val lens = Lens(Type.Right, Duration.weekly, start)

@@ -6,8 +6,10 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import androidx.navigation.fragment.navArgs
 import org.joda.time.LocalDate
+import kotlinx.coroutines.flow.combine
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.databinding.LensFragmentBinding
+import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.collectState
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
@@ -20,13 +22,13 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
         super.onViewCreated(view, savedInstanceState)
         val editor = (requireParentFragment() as LensEditorBottomSheetFragment).viewModel
         val eye = args.lensTypeArgKey
-        var initialized = false
-        collectState(editor.uiState) { state ->
+        var lastDay: LocalDate? = null
+        collectState(editor.uiState.combine(calendarDays()) { state, today -> state to today }) { (state, today) ->
             val draft = if (eye == Type.Left) state.left else state.right
             binding.root.visibility = if (draft != null) View.VISIBLE else View.INVISIBLE
-            if (!initialized && draft != null) {
-                initialized = true
-                setup(editor, eye, draft)
+            if (draft != null && lastDay != today) {
+                lastDay = today
+                setup(editor, eye, draft, today)
             }
             val editable = !state.saving && !state.stale
             binding.spinner.isEnabled = editable
@@ -38,7 +40,7 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
         }
     }
 
-    private fun setup(editor: LensEditorViewModel, eye: Type, draft: LensDraft) {
+    private fun setup(editor: LensEditorViewModel, eye: Type, draft: LensDraft, today: LocalDate) {
         binding.spinner.adapter = ArrayAdapter(
             requireContext(), android.R.layout.simple_spinner_item, Duration.labels
         ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
@@ -52,11 +54,19 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
         }
         val date = draft.start
         binding.datepicker.apply {
+            setOnDateSelectedListener(null)
             setFirstVisibleDate(date.year - 1, Calendar.JANUARY, 1)
-            setLastVisibleDate(date.year + 2, Calendar.DECEMBER, 31)
+            setLastVisibleDate(today.year, today.monthOfYear - 1, today.dayOfMonth)
             setSelectedDate(date.year, date.monthOfYear - 1, date.dayOfMonth)
             setOnDateSelectedListener { year, month, day, _ ->
-                editor.selectDay(eye, LocalDate(year, month + 1, day))
+                val selected = LocalDate(year, month + 1, day)
+                editor.selectDay(eye, selected)
+                val state = editor.uiState.value
+                val accepted = if (eye == Type.Left) state.left else state.right
+                val actual = accepted?.start?.toLocalDate()
+                if (actual != null && actual != selected) {
+                    setSelectedDate(actual.year, actual.monthOfYear - 1, actual.dayOfMonth)
+                }
             }
         }
     }

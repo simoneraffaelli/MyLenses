@@ -109,6 +109,19 @@ class ScreenViewModelsTest {
     }
 
     @Test
+    fun editorRejectsFutureSelectionsAndBoundsOldDrafts() = runTest {
+        val today = now.toLocalDate()
+        val add = editor(SavedStateHandle(mapOf("Left.day" to today.plusDays(7).toString())))
+        runCurrent()
+        assertEquals(today, add.uiState.value.left?.start?.toLocalDate())
+        add.selectDay(Type.Right, today.minusDays(2))
+        add.selectDay(Type.Right, today.plusDays(1))
+        add.save()
+        runCurrent()
+        assertEquals(today.minusDays(2), store.added.single().rightLens.initDate.toLocalDate())
+    }
+
+    @Test
     fun addSnapshotTakenBeforeCommitCannotBeSubmittedAgainAfterRestore() = runTest {
         val handle = SavedStateHandle()
         val add = editor(handle)

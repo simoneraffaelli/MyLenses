@@ -207,6 +207,19 @@ class ResourceSyncTest {
     }
 
     @Test
+    fun legacyLabelsCannotOverrideTheFixedDayIntervals() = runBlocking {
+        files.save(name, labels("Salve").apply {
+            addProperty("quarterly", "Qudrimestrali")
+            addProperty("bimonthly", "Bimensili")
+        })
+        files.save("lang-en.json", labels("Hello").apply { addProperty("quarterly", "Quarterly") })
+        assertEquals("Salve", files.load(name)["hi"])
+        assertEquals("Quadrimestrali", files.load(name)["quarterly"])
+        assertEquals("Bimestrali", files.load(name)["bimonthly"])
+        assertEquals("Four-month", files.load("lang-en.json")["quarterly"])
+    }
+
+    @Test
     fun corruptOrMissingCacheFallsBackAndIsRepairedEvenWithCurrentMetadata() = runBlocking {
         assertEquals(SyncResult.Success, sync())
         val target = File(directory, name)
