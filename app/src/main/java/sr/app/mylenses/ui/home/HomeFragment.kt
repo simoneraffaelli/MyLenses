@@ -10,9 +10,7 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.FragmentNavigator
 import androidx.navigation.navGraphViewModels
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.R
 import sr.app.mylenses.databinding.HomeFragmentBinding
@@ -23,7 +21,6 @@ import sr.app.mylenses.utils.lang.curiosities
 import sr.app.mylenses.utils.navigation.safeNavController
 import sr.app.mylenses.utils.navigation.safeNavigate
 import sr.app.mylenses.utils.notifications.local.NotificationScheduler
-import sr.app.mylenses.utils.preferences.SharedPreferencesManager
 import sr.app.mylenses.view.lensesarea.LensesAreaItem
 
 class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::inflate) {
@@ -69,9 +66,8 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
                 )
 
                 binding.lensesArea.deleteButtonClickListener = View.OnClickListener {
-                    lifecycleScope.launch(Dispatchers.Default) {
-                        RepositoryManager.lensesRepository.deactivateActiveLenses()
-                        withContext(Dispatchers.Main) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        if (RepositoryManager.lensesRepository.deactivateActiveLenses(pair.id)) {
                             NotificationScheduler.clearNotifications(requireContext())
                         }
                     }
@@ -97,7 +93,7 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
             )
         }
 
-        SharedPreferencesManager.stocksSPLiveData.observe(viewLifecycleOwner) {
+        viewModel.stocks.observe(viewLifecycleOwner) {
             binding.stockAdditonalInfo.text =
                 StringsManager.get("lensesLeft", it.takeIf { it > 0 } ?: 0)
         }

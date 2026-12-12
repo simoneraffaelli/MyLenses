@@ -16,7 +16,22 @@ Android CI runs on PRs and pushes to `2026-update` and `main`. It validates the 
 
 New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
 
-The smoke test opens the new lenses dialog and returns home on API 28 and 37. It runs after pushes to both branches, on PRs changing the test or its workflow, and on manual dispatch. For a local run, use a fresh emulator and run `./gradlew :app:connectedDebugAndroidTest`. The test grants notification permission on Android 13 and above.
+Device tests run on API 28 and 37 after pushes to both branches, on PRs touching the tests, persistence code or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. The navigation test grants notification permission on Android 13 and above. The persistence tests use isolated databases and preferences.
+
+### Data upgrades and recovery
+
+Room 101 keeps the lens, pair and resource tables. It adds one `lens_state` row for available lenses and the last duration for each eye. Adding a pair consumes two lenses, down to zero. Editing and deactivating a pair leave stock unchanged. Room commits each operation in one transaction.
+
+| Starting point | Upgrade |
+| --- | --- |
+| New install | Create schema 101 with zero stock and unset durations. |
+| Exported v1 | Verify the schema identity, then follow 1 → 100 → 101. The exported 1 and 100 schemas have identical tables. |
+| v100 | Create the state table and keep existing data. |
+| Other schemas | Stop opening the database. Preserve it for recovery. |
+
+On first open, Room imports the old stock count. The active pair (or most recent historical pair) supplies both durations because earlier builds could save the left duration for both eyes. If there are no pairs, use the stored defaults. The state row prevents a restart from overwriting newer values. Preferences DataStore migrates only `lastUpdateCheckKey`. Each store removes only its own legacy keys after writing its data.
+
+For a release rollback, ship a corrective build that still reads schema 101 and the sync DataStore. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
 
 ### Updates and release preparation
 

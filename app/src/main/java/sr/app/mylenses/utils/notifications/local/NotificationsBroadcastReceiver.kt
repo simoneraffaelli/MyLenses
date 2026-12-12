@@ -16,7 +16,7 @@ class NotificationsBroadcastReceiver : BroadcastReceiver() {
             when (it) {
                 Intent.ACTION_BOOT_COMPLETED -> {
                     CoroutineScope(Dispatchers.Default).launch {
-                        RepositoryManager.lensesRepository.activeLensPair?.let {
+                        RepositoryManager.lensesRepository.getActiveLensPair()?.let {
                             withContext(Dispatchers.Main) {
                                 NotificationScheduler.setNotifications(ctx, it)
                             }

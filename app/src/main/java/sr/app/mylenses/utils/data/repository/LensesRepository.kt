@@ -1,16 +1,27 @@
 package sr.app.mylenses.utils.data.repository
 
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.distinctUntilChanged
 import androidx.lifecycle.map
 import org.joda.time.DateTime
 import sr.app.mylenses.utils.data.database.dao.LensesDao
+import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 
 class LensesRepository(private val dao: LensesDao) {
 
-    val activeLensPair by lazy {
-        dao.getActiveLensPair()?.map()
+    suspend fun getActiveLensPair(): LensPair? = dao.getActiveLensPair()?.map()
+
+    val stocks by lazy { dao.observeStocks().distinctUntilChanged() }
+
+    suspend fun setStocks(stocks: Int) {
+        check(dao.setStocks(stocks.coerceAtLeast(0)) == 1)
+    }
+
+    suspend fun lastDurations(): Pair<Duration, Duration> {
+        val state = dao.getLensState()
+        return state.leftDuration to state.rightDuration
     }
 
     val activeLensPairLiveData by lazy {
@@ -23,31 +34,12 @@ class LensesRepository(private val dao: LensesDao) {
         return dao.getLastMonthLenses(dateFilter).map { it.map { it.map() } }
     }
 
-    fun addPair(pair: LensPair) {
+    suspend fun addPair(pair: LensPair) {
         dao.addNewLenses(pair)
     }
 
-    fun editActivePair(pair: LensPair) {
-        val dbPair = dao.getActiveLensPair()
-        dbPair?.let {
-            val leftLens = it.leftLens.apply {
-                this.duration = pair.leftLens.duration
-                this.initDate = pair.leftLens.initDate
-            }
+    suspend fun editActivePair(pair: LensPair): Boolean = dao.editActivePair(pair)
 
-            val rightLens = it.rightLens.apply {
-                this.duration = pair.rightLens.duration
-                this.initDate = pair.rightLens.initDate
-            }
-
-            dao.update(leftLens)
-            dao.update(rightLens)
-        }
-
-    }
-
-    fun deactivateActiveLenses() {
-        dao.setEndDateForActiveLenses(DateTime.now())
-        dao.deactivateLensPair()
-    }
+    suspend fun deactivateActiveLenses(expectedId: Long? = null): Boolean =
+        dao.deactivateActiveLenses(expectedId)
 }
