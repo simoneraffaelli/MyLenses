@@ -16,7 +16,23 @@ Android CI runs on PRs and pushes to `2026-update` and `main`. It validates the 
 
 New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
 
-Device tests run on API 28 and 37 after pushes to both branches, on PRs touching the tests, persistence code, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
+Device tests run on API 28 and 37 after pushes to both branches, on PRs touching the tests, persistence code, translation sync, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
+
+### Translation sync
+
+At startup, check for updates if the last successful sync was at least seven days ago, the clock moved backwards past that timestamp, or an installed dictionary needs repair. An update push bypasses the weekly check. Sync runs silently and the UI loads new translations on the next process start.
+
+| Event | Policy |
+| --- | --- |
+| No connection | WorkManager waits for connectivity. |
+| Timeout, temporary I/O error, HTTP 408, 429 or 5xx | Up to four attempts per work request with exponential backoff starting at 30 seconds (30, 60, 120 seconds). |
+| Other HTTP errors, invalid manifest or invalid translations | Reject the response and keep the last valid file. No retry for this error alone. |
+| Partial failure | Keep completed files. On retry, skip verified versions. |
+| Cancellation | Propagate cancellation. Leave incomplete versions pending and preserve the previous success timestamp. |
+| Missing or corrupt cache | Read bundled translations and fetch a replacement even if Room has the same version. |
+| Repeated push | Coalesce pending pushes with KEEP. A push after a fetch starts can request a follow-up without interrupting the active fetch. |
+
+Each dictionary is a JSON object of strings. The app validates it before replacing the cached file with AtomicFile. Missing keys fall back to the bundled locale and then bundled English. Room's `sync_date` stores the installed server version (`last_updated`), so the device clock does not affect version comparisons. A legacy timestamp that differs from the server version causes one refresh. DataStore records the device time only after the entire sync succeeds.
 
 ### Lens reminders
 

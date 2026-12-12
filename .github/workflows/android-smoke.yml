@@ -12,6 +12,10 @@ on:
       - 'app/schemas/**'
       - 'app/src/main/java/sr/app/mylenses/utils/data/**'
       - 'app/src/main/java/sr/app/mylenses/utils/preferences/**'
+      - 'app/src/main/java/sr/app/mylenses/utils/worker/**'
+      - 'app/src/main/java/sr/app/mylenses/utils/lang/**'
+      - 'app/src/main/java/sr/app/mylenses/utils/notifications/push/**'
+      - 'app/src/main/assets/languages/**'
       - 'app/src/main/java/sr/app/mylenses/ui/addnewlenses/**'
       - 'app/src/main/java/sr/app/mylenses/ui/stocks/**'
       - 'app/src/main/java/sr/app/mylenses/utils/notifications/local/**'
@@ -28,7 +32,7 @@ concurrency:
 
 jobs:
   smoke:
-    name: Persistence, reminders and navigation (API ${{ matrix.api }})
+    name: Persistence, sync, reminders and navigation (API ${{ matrix.api }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
