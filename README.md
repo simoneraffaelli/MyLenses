@@ -18,6 +18,12 @@ New lint warnings fail the build. Fix the issue before updating `app/lint-baseli
 
 Device tests run on API 28 and 37 after pushes to both branches, on PRs touching the tests, persistence code, translation sync, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
 
+### Screen state
+
+Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The fragments collect StateFlow while their views are active. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. An empty stock field disables Save and Reset explicitly writes zero.
+
+The charts use the existing 90-day history filter. A lens worn until its expiration day counts as on time, regardless of the hour. The UI test exercises recreation with different dates and durations for each eye on a fresh test installation.
+
 ### Translation sync
 
 At startup, check for updates if the last successful sync was at least seven days ago, the clock moved backwards past that timestamp, or an installed dictionary needs repair. An update push bypasses the weekly check. Sync runs silently and the UI loads new translations on the next process start.

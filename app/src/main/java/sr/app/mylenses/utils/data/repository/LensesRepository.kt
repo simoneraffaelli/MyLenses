@@ -1,5 +1,6 @@
 package sr.app.mylenses.utils.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -10,6 +11,7 @@ import sr.app.mylenses.utils.data.database.dao.LensesDao
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
+import sr.app.mylenses.utils.log.w
 
 interface LensStore {
     val activePair: Flow<LensPair?>
@@ -50,14 +52,25 @@ class LensesRepository(
 
     override suspend fun addPair(pair: LensPair) = withContext(NonCancellable) {
         dao.addNewLenses(pair)
-        onPairChanged()
+        refreshReminders()
     }
 
     override suspend fun editActivePair(pair: LensPair): Boolean = withContext(NonCancellable) {
-        dao.editActivePair(pair).also { if (it) onPairChanged() }
+        dao.editActivePair(pair).also { if (it) refreshReminders() }
     }
 
     override suspend fun deactivateActiveLenses(expectedId: Long?): Boolean = withContext(NonCancellable) {
-        dao.deactivateActiveLenses(expectedId).also { if (it) onPairChanged() }
+        dao.deactivateActiveLenses(expectedId).also { if (it) refreshReminders() }
+    }
+
+    private suspend fun refreshReminders() {
+        // Room already committed. Reporting a failed save here would let a retry consume two more lenses.
+        try {
+            onPairChanged()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            w(failure)
+        }
     }
 }

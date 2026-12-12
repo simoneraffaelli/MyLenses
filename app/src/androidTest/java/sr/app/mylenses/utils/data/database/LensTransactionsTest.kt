@@ -100,6 +100,15 @@ class LensTransactionsTest {
     }
 
     @Test
+    fun reminderFailureAfterCommitDoesNotTurnAnInsertIntoARetry() = runBlocking {
+        val failingReminders = LensesRepository(dao) { error("reminders unavailable") }
+        failingReminders.setStocks(8)
+        failingReminders.addPair(pair())
+        assertNotNull(failingReminders.getActiveLensPair())
+        assertEquals(6, dao.getLensState().stocks)
+    }
+
+    @Test
     fun interruptedEditRollsBackLeftLens() = runBlocking {
         verifyRollback("UPDATE ON lens WHEN NEW.type = 1") { id ->
             repository.editActivePair(pair(id, Duration.annual, Duration.biWeekly))
