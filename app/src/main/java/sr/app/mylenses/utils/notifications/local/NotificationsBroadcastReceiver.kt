@@ -15,6 +15,9 @@ import java.util.TimeZone
 class NotificationsBroadcastReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Only alarms registered by earlier releases can arrive without an action.
+        if (intent.action == null && !intent.hasExtra("notification-id")) return
+
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
