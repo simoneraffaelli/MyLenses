@@ -104,6 +104,33 @@ class ReminderManagerTest {
     }
 
     @Test
+    fun retrySameTimeAfterTheSettingWasSavedButTheAlarmWriteFailed() = runBlocking {
+        repository.addPair(pair())
+        val originalSlot = preferences.settings.first().scheduledAt
+        var writes = 0
+        val partial = object : DataStore<Preferences> by store {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                if (++writes == 2) throw IOException("alarm write failed")
+                return store.updateData(transform)
+            }
+        }
+        val subject = ReminderManager(context, database, ReminderPreferences(partial)) { now }
+        val selected = LocalTime.of(10, 0)
+        try {
+            subject.setTime(selected)
+            fail("Expected a failed alarm write")
+        } catch (_: IOException) {
+            assertEquals(selected, subject.time.first())
+            assertEquals(originalSlot, preferences.settings.first().scheduledAt)
+            assertNotNull(pending(NotificationScheduler.retryCode))
+        }
+        subject.setTime(selected)
+        assertEquals(now.withHour(10).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+        assertNull(pending(NotificationScheduler.retryCode))
+        assertNotNull(pending())
+    }
+
+    @Test
     fun failedRearmAfterDeliverySchedulesRecoveryWithoutReplayingTheNotification() = runBlocking {
         repository.addPair(pair())
         now = now.withHour(10)

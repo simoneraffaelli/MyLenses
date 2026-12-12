@@ -115,11 +115,16 @@ class ScreenViewModelsTest {
 
     @Test
     fun pickerIncludesTodayAcrossDaylightSavingChanges() {
-        val zone = DateTimeZone.forID("Europe/Rome")
-        for (month in listOf(1, 7, 12)) {
-            val current = DateTime(2026, month, 20, 12, 0, zone)
+        val rome = DateTimeZone.forID("Europe/Rome")
+        val dates = listOf(
+            DateTime(2026, 1, 20, 12, 0, rome),
+            DateTime(2026, 7, 20, 12, 0, rome),
+            // The first of November 2026 changes offset between midnight and noon.
+            DateTime(2028, 7, 10, 12, 0, DateTimeZone.forID("America/New_York"))
+        )
+        for (current in dates) {
             val first = firstPickerDay(current.year, current)
-            val start = first.toDateTime(current.toLocalTime(), zone)
+            val start = first.toDateTime(current.toLocalTime(), current.zone)
             val intervals = (current.millis - start.millis) / 86_400_000L
             assertEquals(Days.daysBetween(first, current.toLocalDate()).days.toLong(), intervals)
         }

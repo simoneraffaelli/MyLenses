@@ -86,6 +86,6 @@ internal fun firstPickerDay(openingYear: Int, now: DateTime): LocalDate {
     val january = LocalDate(minOf(openingYear, now.year) - 1, 1, 1)
     val offset = now.zone.getOffset(now.millis)
     return (0..11).asSequence().map { january.minusMonths(it) }.firstOrNull {
-        now.zone.getOffset(it.toDateTimeAtStartOfDay(now.zone).millis) >= offset
+        now.zone.getOffset(now.withDate(it).millis) >= offset
     } ?: january
 }
