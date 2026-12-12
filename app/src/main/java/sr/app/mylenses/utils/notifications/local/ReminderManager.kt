@@ -1,8 +1,10 @@
 package sr.app.mylenses.utils.notifications.local
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -30,14 +32,24 @@ internal class ReminderManager(
     val time = preferences.settings.map { it.time }.distinctUntilChanged()
 
     suspend fun setTime(time: LocalTime) = mutex.withLock {
-        preferences.setTime(time)
-        reconcile()
+        withContext(NonCancellable) {
+            preferences.setTime(time)
+            refreshLocked(reportFailure = true)
+        }
     }
 
     suspend fun refresh(silenceKey: String? = null) = mutex.withLock {
+        refreshLocked(silenceKey)
+    }
+
+    private suspend fun refreshLocked(silenceKey: String? = null, reportFailure: Boolean = false) {
         try {
             reconcile(silenceKey)
-        } catch (failure: IOException) {
+        } catch (failure: Exception) {
+            if (failure !is IOException && failure !is SQLiteException) throw failure
+            // The one-shot wake-up may already have fired. Retry even if the app stays closed.
+            scheduler.retry()
+            if (reportFailure) throw failure
             w(failure)
         }
     }
@@ -52,7 +64,7 @@ internal class ReminderManager(
         // Resolve every wake-up and action against Room, including alarms from older builds.
         val reminders = database.withTransaction {
             val active = dao.getActiveLensPair() ?: return@withTransaction emptyList<Reminder>()
-            val pending = active.reminders()
+            val pending = active.reminders(today)
             pending.firstOrNull { it.key == silenceKey }?.let {
                 check(dao.muteReminders(it.lensIds) == it.lensIds.size)
             }
@@ -70,7 +82,7 @@ internal class ReminderManager(
                     }
                 }
             }
-            dao.getActiveLensPair()?.reminders().orEmpty()
+            dao.getActiveLensPair()?.reminders(today).orEmpty()
         }
 
         if (reminders.isEmpty()) notifications.clearObsolete(emptyList())

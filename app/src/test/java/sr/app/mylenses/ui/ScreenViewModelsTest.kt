@@ -246,6 +246,27 @@ class ScreenViewModelsTest {
         assertEquals(2, calls)
     }
 
+    @Test
+    fun retryRearmsAnAlarmEvenIfTheTimeWasAlreadyWritten() = runTest {
+        val time = MutableStateFlow(LocalTime.of(9, 0))
+        var calls = 0
+        val settings = SettingsViewModel(time) {
+            time.value = it
+            if (++calls == 1) throw IOException("alarm write failed")
+        }.track()
+        runCurrent()
+        val next = LocalTime.of(10, 0)
+        settings.setTime(next)
+        runCurrent()
+        assertTrue(settings.uiState.value.failed)
+        assertEquals(next, settings.uiState.value.time)
+        settings.errorShown()
+        settings.setTime(next)
+        runCurrent()
+        assertEquals(2, calls)
+        assertNull(settings.uiState.value.retryTime)
+    }
+
     private class FakeStore : LensStore {
         override val activePair = MutableStateFlow<LensPair?>(null)
         override val stocks = MutableStateFlow(6)

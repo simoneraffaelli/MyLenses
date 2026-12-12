@@ -37,7 +37,7 @@ internal class SettingsViewModel(
 
     fun setTime(time: LocalTime) {
         if (state.value.saving) return
-        if (state.value.time == time) {
+        if (state.value.time == time && state.value.retryTime == null) {
             state.update { it.copy(retryTime = null) }
             return
         }

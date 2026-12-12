@@ -24,7 +24,7 @@ internal data class Reminder(
         getNotificationTime(expiration, time, now, lastReminder)
 }
 
-internal fun LensPairEmbeddedModel.reminders(): List<Reminder> {
+internal fun LensPairEmbeddedModel.reminders(today: LocalDate = LocalDate.now()): List<Reminder> {
     if (!pair.isActive) return emptyList()
 
     fun LensModel.reminder(): Reminder? {
@@ -32,7 +32,7 @@ internal fun LensPairEmbeddedModel.reminders(): List<Reminder> {
         val start = LocalDate.parse(initDay ?: initDate.toLocalDate().toString())
         return Reminder(
             pair.id, type, start.plusDays(duration.days.toLong()), listOf(id),
-            remindedOn?.let { LocalDate.parse(it) }
+            remindedOn?.let { LocalDate.parse(it) }?.trustedOn(today)
         )
     }
 
