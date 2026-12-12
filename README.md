@@ -22,11 +22,13 @@ Device tests run on API 28 and 37 after pushes to both branches, on PRs touching
 
 Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The fragments collect StateFlow while their views are active. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. An empty stock field disables Save and Reset explicitly writes zero.
 
-The charts use the existing 90-day history filter. A lens worn until its expiration day counts as on time, regardless of the hour. The UI test exercises recreation with different dates and durations for each eye on a fresh test installation.
+Lens lifetimes are fixed at 7, 14, 31, 60, 120, 180 and 365 days. The legacy `quarterly` key denotes four months (120 days). Only today or past opening dates can be selected. The countdown reaches zero on the expiry date. An add draft records the latest pair ID so that Room can reject a replay after a previous commit.
+
+The charts include wear overlapping any of the last 90 local dates, including today. A lens worn until its expiration day counts as on time, regardless of the hour. The UI test exercises recreation with different dates and durations for each eye on a fresh test installation.
 
 ### Translation sync
 
-At startup, check for updates if the last successful sync was at least seven days ago, the clock moved backwards past that timestamp, or an installed dictionary needs repair. An update push bypasses the weekly check. Sync runs silently and the UI loads new translations on the next process start.
+At startup, check for updates if the last successful sync was at least seven days ago, the clock moved backwards past that timestamp, or an installed dictionary needs repair. An update push bypasses the weekly check. Older manifest revisions cannot replace a verified newer translation. Only a complete successful sync removes obsolete language metadata, retaining the cached files. Sync runs silently and the UI loads new translations on the next process start.
 
 | Event | Policy |
 | --- | --- |
@@ -42,7 +44,7 @@ Each dictionary is a JSON object of strings. The app validates it before replaci
 
 ### Lens reminders
 
-Open the gear on the home screen to select a daily local time (default 09:00). DataStore persists the time. Android may defer the inexact alarm to save battery.
+Open the gear on the home screen to select a daily local time (default 09:00). DataStore persists the time. Android may defer the inexact alarm to save battery. If storage fails during reconciliation, a separate inexact retry is scheduled after 15 minutes. A successful refresh cancels the retry.
 
 | Event | Behavior |
 | --- | --- |
@@ -60,19 +62,20 @@ The receiver handles system events and app-owned pending intents. It reads the s
 
 ### Data upgrades and recovery
 
-Room 101 introduced the stock and duration state. Room 102 keeps the lens, pair and resource tables. It uses one `lens_state` row for available lenses and the last duration for each eye. Adding a pair consumes two lenses, down to zero. Editing and deactivating a pair leave stock unchanged. Room commits each operation in one transaction.
+Room 101 introduced the stock and duration state. Room 103 keeps the lens, pair and resource tables. It uses one `lens_state` row for available lenses and the last duration for each eye. Adding a pair consumes two lenses, down to zero. Editing and deactivating a pair leave stock unchanged. Room commits each operation in one transaction.
 
 | Starting point | Upgrade |
 | --- | --- |
-| New install | Create schema 102 with zero stock and unset durations. |
-| Exported v1 | Verify the schema identity, then follow 1 → 100 → 101 → 102. The exported 1 and 100 schemas have identical tables. |
-| v100 | Create the state table and continue to 102. |
+| New install | Create schema 103 with zero stock and unset durations. |
+| Exported v1 | Verify the schema identity, then follow 1 → 100 → 101 → 102 → 103. The exported 1 and 100 schemas have identical tables. |
+| v100 | Create the state table and continue to 103. |
 | v101 | Add calendar dates, silence flags and last reminder days to the lens table. Existing rows start unmuted. Preserve the start day as displayed in the device time zone at upgrade because old records carry no original zone. |
+| v102 | Preserve the closing day visible at upgrade. Subsequent closures record the local day alongside the original instant. |
 | Other schemas | Stop opening the database. Preserve it for recovery. |
 
 On first open, Room imports the old stock count. The active pair (or most recent historical pair) supplies both durations because earlier builds could save the left duration for both eyes. If there are no pairs, use the stored defaults. The state row prevents a restart from overwriting newer values. Preferences DataStore migrates only `lastUpdateCheckKey`. Each store removes only its own legacy keys after writing its data.
 
-For a release rollback, ship a corrective build that still reads schema 102 and both DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
+For a release rollback, ship a corrective build that still reads schema 103 and both DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
 
 ### Updates and release preparation
 

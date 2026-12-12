@@ -52,7 +52,7 @@ internal class ResourcesRepository(
         val installed = stored?.lastSynchronized?.takeIf {
             it.millis <= stored.lastUpdated.millis && files.isValid(name)
         }
-        if (installed != null && installed.millis >= version) {
+        if (stored != null && installed != null && installed.millis >= version) {
             if (installed.millis > version || stored.url == resource.url) {
                 if (stored.lastUpdated.millis != installed.millis) {
                     dao.update(Resource(name, stored.url, stored.type, installed, installed).map())

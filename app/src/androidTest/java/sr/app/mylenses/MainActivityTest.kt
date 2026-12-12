@@ -32,6 +32,7 @@ import sr.app.mylenses.ui.stocks.StocksBottomSheetFragment
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.repository.RepositoryManager
+import sr.app.mylenses.view.CarouselTextView
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
@@ -44,6 +45,25 @@ class MainActivityTest {
                 instrumentation.targetContext.packageName,
                 Manifest.permission.POST_NOTIFICATIONS
             )
+        }
+    }
+
+    @Test
+    fun detachingTheCarouselLeavesUnrelatedCallbacksAlone() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val callback = java.util.concurrent.CountDownLatch(1)
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                val carousel = CarouselTextView(activity)
+                carousel.textList = emptyArray()
+                assertEquals("", carousel.randomText)
+                root.addView(carousel)
+                root.post { callback.countDown() }
+                root.removeView(carousel)
+            }
+            assertTrue(callback.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            scenario.recreate()
+            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
         }
     }
 

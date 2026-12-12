@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
 
         appUpdateManager
             .appUpdateInfo
-            .addOnSuccessListener { appUpdateInfo ->
+            .addOnSuccessListener(this) { appUpdateInfo ->
                 if (appUpdateInfo.updateAvailability()
                     == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
                 ) {
@@ -74,23 +74,24 @@ class MainActivity : AppCompatActivity() {
     private fun initInAppUpdate() {
         appUpdateManager = AppUpdateManagerFactory.create(baseContext)
         registerInAppUpdateResultWatcher()
-        registerInstallStateResultWatcher()
+        initInstallStateListener()
         checkUpdates()
     }
 
-    private fun registerInstallStateResultWatcher() {
+    private fun initInstallStateListener() {
         installStateUpdatedListener = InstallStateUpdatedListener { installState ->
-            when (installState.installStatus()) {
-                InstallStatus.DOWNLOADED -> appUpdateManager.completeUpdate()
-                InstallStatus.INSTALLED -> appUpdateManager.unregisterListener(
-                    installStateUpdatedListener
-                )
-
-                else -> {}
-            }
+            if (installState.installStatus() == InstallStatus.DOWNLOADED) appUpdateManager.completeUpdate()
         }
-        appUpdateManager.registerListener(installStateUpdatedListener)
+    }
 
+    override fun onStart() {
+        super.onStart()
+        appUpdateManager.registerListener(installStateUpdatedListener)
+    }
+
+    override fun onStop() {
+        appUpdateManager.unregisterListener(installStateUpdatedListener)
+        super.onStop()
     }
 
     private fun registerInAppUpdateResultWatcher() {
@@ -103,7 +104,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkUpdates() {
-        appUpdateManager.appUpdateInfo.addOnSuccessListener { appUpdateInfo ->
+        appUpdateManager.appUpdateInfo.addOnSuccessListener(this) { appUpdateInfo ->
             if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
                 && appUpdateInfo.isUpdateTypeAllowed(IMMEDIATE)
             ) {
