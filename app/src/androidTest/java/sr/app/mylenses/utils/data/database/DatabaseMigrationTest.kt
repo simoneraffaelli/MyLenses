@@ -95,6 +95,28 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun upgradeFrom102PreservesClosingInstantsAndPinsOnlyClosedDays() {
+        helper.createDatabase(name, 102).use { db ->
+            db.execSQL(
+                """INSERT INTO lens (id, type, duration, init_date, end_date, init_day, reminder_muted)
+                    VALUES (1, 0, 120, 1000, 2000, '1970-01-01', 1),
+                           (2, 1, 31, 3000, NULL, '1970-01-01', 0)"""
+            )
+        }
+        helper.runMigrationsAndValidate(name, 103, true, migration102To103).use { db ->
+            db.query("SELECT end_day, end_date, reminder_muted, duration FROM lens ORDER BY id").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(DateTime(2000L).toLocalDate().toString(), it.getString(0))
+                assertEquals(2000L, it.getLong(1))
+                assertEquals(1, it.getInt(2))
+                assertEquals(120, it.getInt(3))
+                assertTrue(it.moveToNext())
+                assertTrue(it.isNull(0))
+            }
+        }
+    }
+
+    @Test
     fun upgradeFromOneHundredAndOnePreservesStateAndStartsUnmuted() = runBlocking {
         seed(101)
         context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use {
@@ -153,7 +175,7 @@ class DatabaseMigrationTest {
             assertEquals(Duration.monthly, state.rightDuration)
 
             val db = database.openHelper.readableDatabase
-            assertEquals(102, db.version)
+            assertEquals(103, db.version)
             db.query("SELECT id, init_date, end_date FROM lens WHERE id IN (1, 2) ORDER BY id").use {
                 assertEquals(2, it.count)
                 assertTrue(it.moveToFirst())

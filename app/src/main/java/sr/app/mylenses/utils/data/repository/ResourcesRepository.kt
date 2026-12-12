@@ -36,6 +36,11 @@ internal class ResourcesRepository(
                 SyncResult.Failure -> if (result == SyncResult.Success) result = SyncResult.Failure
             }
         }
+        if (result == SyncResult.Success) {
+            currentCoroutineContext().ensureActive()
+            // Only a complete, validated manifest can retire pending rows. Keep cached files readable.
+            dao.removeObsoleteLanguages(resources.map { it.fileName })
+        }
         return result
     }
 
@@ -43,12 +48,21 @@ internal class ResourcesRepository(
         val name = resource.fileName
         val version = resource.lastUpdated.millis
         val stored = dao.getResource(name)
-        if (stored != null && stored.url == resource.url && stored.lastUpdated.millis == version &&
-            stored.lastSynchronized?.millis == version && files.isValid(name)
-        ) return SyncResult.Success
+        // Legacy sync dates were device timestamps. Never use a later device clock as a server revision.
+        val installed = stored?.lastSynchronized?.takeIf {
+            it.millis <= stored.lastUpdated.millis && files.isValid(name)
+        }
+        if (stored != null && installed != null && installed.millis >= version) {
+            if (installed.millis > version || stored.url == resource.url) {
+                if (stored.lastUpdated.millis != installed.millis) {
+                    dao.update(Resource(name, stored.url, stored.type, installed, installed).map())
+                }
+                return SyncResult.Success
+            }
+        }
 
-        // Pending rows survive cancellation. A valid older file stays readable during the download.
-        dao.update(resource.map())
+        // Preserve the installed revision during a failed upgrade so an older manifest cannot replace it.
+        dao.update(Resource(name, resource.url, resource.type, resource.lastUpdated, installed).map())
         val content = api.downloadResource(resource.url).requireBody()
         files.save(name, content)
         currentCoroutineContext().ensureActive()

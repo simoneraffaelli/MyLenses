@@ -49,6 +49,13 @@ internal class LensEditorViewModel(
         viewModelScope.launch {
             try {
                 if (pairId == 0L) {
+                    val latestId = lenses.latestPairId()
+                    val original = handle.get<Long>("latestPairId")
+                    if (original != null && original != latestId) {
+                        state.value = LensEditorUiState(stale = true)
+                        return@launch
+                    }
+                    handle["latestPairId"] = latestId
                     val (left, right) = lenses.lastDurations()
                     val today = now()
                     state.value = LensEditorUiState(
@@ -79,7 +86,7 @@ internal class LensEditorViewModel(
         val day = handle.get<String>("$eye.day")?.let { LocalDate.parse(it) } ?: start.toLocalDate()
         return LensDraft(
             selected.takeUnless { it == Duration.undefined } ?: Duration.weekly,
-            start.withDate(day)
+            start.withDate(minOf(day, now().toLocalDate()))
         ).also { remember(eye, it) }
     }
 
@@ -92,7 +99,9 @@ internal class LensEditorViewModel(
         if (duration != Duration.undefined) change(eye) { it.copy(duration = duration) }
     }
 
-    fun selectDay(eye: Type, day: LocalDate) = change(eye) { it.copy(start = it.start.withDate(day)) }
+    fun selectDay(eye: Type, day: LocalDate) {
+        if (day <= now().toLocalDate()) change(eye) { it.copy(start = it.start.withDate(day)) }
+    }
 
     private fun change(eye: Type, transform: (LensDraft) -> LensDraft) {
         val current = state.value
@@ -111,6 +120,14 @@ internal class LensEditorViewModel(
         if (!current.ready && current.failed) return load()
         val left = current.left ?: return
         val right = current.right ?: return
+        val today = now().toLocalDate()
+        if (left.start.toLocalDate() > today || right.start.toLocalDate() > today) {
+            // The device date changed while the sheet was open. Require a second confirmation.
+            selectDay(Type.Left, minOf(today, left.start.toLocalDate()))
+            selectDay(Type.Right, minOf(today, right.start.toLocalDate()))
+            state.update { it.copy(failed = true) }
+            return
+        }
         val pair = LensPair(
             Lens(Type.Left, left.duration, left.start),
             Lens(Type.Right, right.duration, right.start),
@@ -121,7 +138,7 @@ internal class LensEditorViewModel(
             var stale = false
             val success = attemptWrite {
                 if (pairId == 0L) {
-                    lenses.addPair(pair)
+                    stale = !lenses.addPair(pair, requireNotNull(handle.get<Long>("latestPairId")))
                 } else {
                     stale = !lenses.editActivePair(pair)
                 }

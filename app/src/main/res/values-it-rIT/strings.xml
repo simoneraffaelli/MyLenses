@@ -14,5 +14,5 @@
     <string name="reminder_save_error">Impossibile salvare l’orario. Riprova.</string>
     <string name="reminder_back">Indietro</string>
     <string name="save_error">Impossibile salvare le modifiche. Riprova.</string>
-    <string name="pair_changed">Questa coppia non è più attiva. Riapri la schermata.</string>
+    <string name="pair_changed">La coppia di lenti è cambiata. Riapri la schermata.</string>
 </resources>

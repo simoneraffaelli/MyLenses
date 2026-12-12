@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,6 +33,7 @@ import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.data.repository.LensesRepository
 import sr.app.mylenses.utils.preferences.ReminderPreferences
+import java.io.IOException
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -45,9 +48,10 @@ class ReminderManagerTest {
     private val database = AppDatabase.buildDatabase(context, name, name)
     private val job = Job()
     private val file = context.preferencesDataStoreFile(name)
-    private val preferences = ReminderPreferences(
-        PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job), produceFile = { file })
+    private val store = PreferenceDataStoreFactory.create(
+        scope = CoroutineScope(Dispatchers.IO + job), produceFile = { file }
     )
+    private val preferences = ReminderPreferences(store)
     private var now = ZonedDateTime.of(2032, 1, 8, 8, 0, 0, 0, ZoneId.of("Europe/Rome"))
     private val manager = ReminderManager(context, database, preferences) { now }
     private val repository = LensesRepository(database.lensesDao()) { manager.refresh() }
@@ -97,6 +101,54 @@ class ReminderManagerTest {
                 delay(50)
             }
         }
+    }
+
+    @Test
+    fun retrySameTimeAfterTheSettingWasSavedButTheAlarmWriteFailed() = runBlocking {
+        repository.addPair(pair())
+        val originalSlot = preferences.settings.first().scheduledAt
+        var writes = 0
+        val partial = object : DataStore<Preferences> by store {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                if (++writes == 2) throw IOException("alarm write failed")
+                return store.updateData(transform)
+            }
+        }
+        val subject = ReminderManager(context, database, ReminderPreferences(partial)) { now }
+        val selected = LocalTime.of(10, 0)
+        try {
+            subject.setTime(selected)
+            fail("Expected a failed alarm write")
+        } catch (_: IOException) {
+            assertEquals(selected, subject.time.first())
+            assertEquals(originalSlot, preferences.settings.first().scheduledAt)
+            assertNotNull(pending(NotificationScheduler.retryCode))
+        }
+        subject.setTime(selected)
+        assertEquals(now.withHour(10).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+        assertNull(pending(NotificationScheduler.retryCode))
+        assertNotNull(pending())
+    }
+
+    @Test
+    fun failedRearmAfterDeliverySchedulesRecoveryWithoutReplayingTheNotification() = runBlocking {
+        repository.addPair(pair())
+        now = now.withHour(10)
+        val failing = object : DataStore<Preferences> by store {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                throw IOException("cannot persist next slot")
+            }
+        }
+        val broken = ReminderManager(context, database, ReminderPreferences(failing)) { now }
+        receiver.handle(Intent(actionReminder), broken)
+        expectNotifications(leftLensNotificationId)
+        assertNotNull(pending(NotificationScheduler.retryCode))
+        notifications.cancel(leftLensNotificationId)
+        expectNotifications()
+        receiver.handle(Intent(actionReminder), manager)
+        expectNotifications()
+        assertNull(pending(NotificationScheduler.retryCode))
+        assertEquals(now.plusDays(1).withHour(9).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
     }
 
     @Test

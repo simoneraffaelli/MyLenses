@@ -32,6 +32,7 @@ import sr.app.mylenses.ui.stocks.StocksBottomSheetFragment
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.repository.RepositoryManager
+import sr.app.mylenses.view.CarouselTextView
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
@@ -44,6 +45,25 @@ class MainActivityTest {
                 instrumentation.targetContext.packageName,
                 Manifest.permission.POST_NOTIFICATIONS
             )
+        }
+    }
+
+    @Test
+    fun detachingTheCarouselLeavesUnrelatedCallbacksAlone() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val callback = java.util.concurrent.CountDownLatch(1)
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                val carousel = CarouselTextView(activity)
+                carousel.textList = emptyArray()
+                assertEquals("", carousel.randomText)
+                root.addView(carousel)
+                root.post { callback.countDown() }
+                root.removeView(carousel)
+            }
+            assertTrue(callback.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            scenario.recreate()
+            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
         }
     }
 
@@ -103,7 +123,7 @@ class MainActivityTest {
         runBlocking {
             assertNull(lenses.getActiveLensPair())
             assertEquals(0, lenses.stocks.first())
-            assertTrue(lenses.historySince(DateTime(0L)).first().isEmpty())
+            assertTrue(lenses.historyBetween(DateTime(0L).toLocalDate(), DateTime.now().toLocalDate()).first().isEmpty())
         }
         val leftDay = DateTime.now().minusDays(2).toLocalDate()
         val rightDay = leftDay.plusDays(1)
@@ -203,7 +223,8 @@ class MainActivityTest {
         }
         runBlocking {
             assertNull(lenses.getActiveLensPair())
-            val history = lenses.historySince(DateTime.now().minusDays(90)).first()
+            val today = DateTime.now().toLocalDate()
+            val history = lenses.historyBetween(today.minusDays(89), today).first()
             assertEquals(2, history.size)
             assertTrue(history.all { it.endDate != null })
             assertEquals(6, lenses.stocks.first())

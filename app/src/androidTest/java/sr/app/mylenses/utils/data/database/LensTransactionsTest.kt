@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -78,6 +79,42 @@ class LensTransactionsTest {
             assertTrue(it.moveToFirst())
             assertEquals(4, it.getInt(0))
         }
+    }
+
+    @Test
+    fun addChecksTheOriginalHistoryInsideTheStockTransaction() = runBlocking {
+        repository.setStocks(8)
+        val before = repository.latestPairId()
+        assertTrue(repository.addPair(pair(), before))
+        assertFalse(repository.addPair(pair(), before))
+        assertTrue(repository.deactivateActiveLenses())
+        assertFalse(repository.addPair(pair(), before))
+        assertEquals(6, dao.getLensState().stocks)
+        assertNull(repository.getActiveLensPair())
+        assertTrue(repository.addPair(pair(), repository.latestPairId()))
+        assertEquals(4, dao.getLensState().stocks)
+    }
+
+    @Test
+    fun historyUsesActualWearIncludingBothWindowBoundaries() = runBlocking {
+        val today = DateTime(2026, 12, 12, 12, 0).toLocalDate()
+        val first = today.minusDays(89)
+        fun insert(id: Int, duration: Int, start: String, end: String?) {
+            db.execSQL(
+                """INSERT INTO lens (id, type, duration, init_date, end_date, init_day, end_day)
+                   VALUES (?, 0, ?, ?, ?, ?, ?)""",
+                arrayOf<Any?>(id, duration, id * 1000L, end?.let { 9000L }, start, end)
+            )
+        }
+        insert(1, 365, "2026-01-01", "2026-01-02")
+        insert(2, 7, "2026-08-01", "2026-12-11")
+        insert(3, 31, "2027-01-01", null)
+        insert(4, 14, "2026-08-01", first.toString())
+        insert(5, 120, "2026-08-01", first.minusDays(1).toString())
+        insert(6, 60, today.toString(), null)
+        insert(7, 180, "2026-03-01", null)
+        val history = repository.historyBetween(first, today).first()
+        assertEquals(listOf(7, 14, 60, 180), history.map { it.duration.days })
     }
 
     @Test

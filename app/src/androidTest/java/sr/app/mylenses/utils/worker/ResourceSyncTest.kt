@@ -207,6 +207,50 @@ class ResourceSyncTest {
     }
 
     @Test
+    fun staleManifestCannotReplaceVerifiedFilesEvenAfterAnInterruptedUpgrade() = runBlocking {
+        assertEquals(SyncResult.Success, sync())
+        manifest = { Response.success(listOf(italian.copy(lastUpdated = version.plusDays(1)))) }
+        download = { throw IOException("offline") }
+        assertEquals(SyncResult.Retry, sync())
+        assertTrue(repository.needsRepair())
+        manifest = { Response.success(listOf(italian.copy(lastUpdated = version.minusDays(1)))) }
+        download = { Response.success(labels("Vecchio")) }
+        repeat(2) { assertEquals(SyncResult.Success, sync()) }
+        assertEquals(2, calls.size)
+        assertEquals("Nuovo", files.load(name)["hi"])
+        assertEquals(version.millis, dao.getResource(name)?.lastSynchronized?.millis)
+        assertFalse(repository.needsRepair())
+    }
+
+    @Test
+    fun obsoletePendingRowsRetireOnlyAfterACompleteSyncAndLeaveCachedFilesReadable() = runBlocking {
+        files.save(name, labels("Salve"))
+        dao.update(italian.map().map())
+        manifest = { Response.success(listOf(english)) }
+        download = { throw IOException("offline") }
+        assertEquals(SyncResult.Retry, sync())
+        assertNotNull(dao.getResource(name))
+        download = { Response.success(labels("Hello")) }
+        assertEquals(SyncResult.Success, sync())
+        assertNull(dao.getResource(name))
+        assertEquals("Salve", files.load(name)["hi"])
+        assertFalse(repository.needsRepair())
+    }
+
+    @Test
+    fun legacyLabelsCannotOverrideTheFixedDayIntervals() = runBlocking {
+        files.save(name, labels("Salve").apply {
+            addProperty("quarterly", "Qudrimestrali")
+            addProperty("bimonthly", "Bimensili")
+        })
+        files.save("lang-en.json", labels("Hello").apply { addProperty("quarterly", "Quarterly") })
+        assertEquals("Salve", files.load(name)["hi"])
+        assertEquals("Quadrimestrali", files.load(name)["quarterly"])
+        assertEquals("Bimestrali", files.load(name)["bimonthly"])
+        assertEquals("Four-month", files.load("lang-en.json")["quarterly"])
+    }
+
+    @Test
     fun corruptOrMissingCacheFallsBackAndIsRepairedEvenWithCurrentMetadata() = runBlocking {
         assertEquals(SyncResult.Success, sync())
         val target = File(directory, name)

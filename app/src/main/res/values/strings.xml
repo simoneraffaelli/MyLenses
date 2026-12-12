@@ -15,5 +15,5 @@
     <string name="reminder_save_error">Couldn’t save the reminder time. Please try again.</string>
     <string name="reminder_back">Back</string>
     <string name="save_error">Could not save your changes. Try again.</string>
-    <string name="pair_changed">This pair is no longer active. Reopen the editor.</string>
+    <string name="pair_changed">The lens pair has changed. Reopen the editor.</string>
 </resources>

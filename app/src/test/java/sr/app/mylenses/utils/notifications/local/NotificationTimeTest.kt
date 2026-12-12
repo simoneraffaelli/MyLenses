@@ -84,6 +84,16 @@ class NotificationTimeTest {
     }
 
     @Test
+    fun clockCorrectionDiscardsImpossibleReminderDatesButAllowsDateLineTravel() {
+        val current = ZonedDateTime.parse("2026-12-08T10:00Z")
+        val today = current.toLocalDate()
+        assertEquals(today.plusDays(1),
+            getNotificationTime(today, morning, current, LocalDate.parse("2030-01-01")).toLocalDate())
+        assertEquals(today.plusDays(2),
+            getNotificationTime(today, morning, current, today.plusDays(1)).toLocalDate())
+    }
+
+    @Test
     fun changingTimeZoneKeepsTheCalendarDayAndWallTime() {
         val now = ZonedDateTime.parse("2027-01-19T13:00Z")
         val date = LocalDate.parse("2027-01-20")

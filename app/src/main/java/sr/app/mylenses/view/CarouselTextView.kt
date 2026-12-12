@@ -23,7 +23,7 @@ class CarouselTextView @JvmOverloads constructor(
     private val recycle: Stack<CharSequence> = Stack()
 
     private val defaultDuration = 500
-    private val defaultDelay = 60000L //5min
+    private val defaultDelay = 60_000L
 
     private var _duration: Int? = null
     val duration: Int
@@ -35,6 +35,7 @@ class CarouselTextView @JvmOverloads constructor(
 
     val randomText: CharSequence
         get() {
+            if (textList.isEmpty()) return ""
             recycle.takeIf { it.empty() }?.addAll(textList)
             textStack.takeIf { it.empty() }?.let {
                 while (!recycle.isEmpty()) {
@@ -50,7 +51,7 @@ class CarouselTextView @JvmOverloads constructor(
     private val fadeInAnimation: Animation by lazy {
         AlphaAnimation(0f, 1f).apply {
             interpolator = DecelerateInterpolator()
-            duration = 500
+            duration = this@CarouselTextView.duration.toLong()
             fillAfter = true
 
             setAnimationListener(object : AnimationListener {
@@ -59,9 +60,7 @@ class CarouselTextView @JvmOverloads constructor(
                 }
 
                 override fun onAnimationEnd(animation: Animation) {
-                    handler.postDelayed({
-                        startAnimation(fadeOutAnimation)
-                    }, delay)
+                    if (running) postDelayed(nextSlide, delay)
                 }
 
                 override fun onAnimationRepeat(animation: Animation) {}
@@ -72,14 +71,14 @@ class CarouselTextView @JvmOverloads constructor(
     private val fadeOutAnimation: Animation by lazy {
         AlphaAnimation(1f, 0f).apply {
             interpolator = AccelerateInterpolator()
-            duration = 500
+            duration = this@CarouselTextView.duration.toLong()
             fillAfter = true
 
             setAnimationListener(object : AnimationListener {
                 override fun onAnimationStart(animation: Animation) {}
 
                 override fun onAnimationEnd(animation: Animation) {
-                    startAnimation(fadeInAnimation)
+                    if (running) startAnimation(fadeInAnimation)
                 }
 
                 override fun onAnimationRepeat(animation: Animation) {}
@@ -99,7 +98,7 @@ class CarouselTextView @JvmOverloads constructor(
             duration.takeIf { it > 0 }?.let { _duration = it }
 
             val delay = attrs.getInt(R.styleable.CarouselTextView_delay, -1)
-            delay.takeIf { it > 0 }?.let { _duration = it }
+            delay.takeIf { it > 0 }?.let { _delay = it.toLong() }
 
             val langModel = attrs.getTextArray(R.styleable.CarouselTextView_langModel)
             langModel?.map { StringsManager.get(it.toString()) }
@@ -114,19 +113,26 @@ class CarouselTextView @JvmOverloads constructor(
         }
     }
 
+    private var running = false
+    private val nextSlide = Runnable {
+        if (running) startAnimation(fadeOutAnimation)
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        running = true
         startAnimation(fadeInAnimation)
     }
 
     override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
+        running = false
+        removeCallbacks(nextSlide)
         stopAnimations()
+        super.onDetachedFromWindow()
     }
 
     private fun stopAnimations() {
         clearAnimation()
-        handler.removeCallbacksAndMessages(null)
         fadeInAnimation.apply {
             cancel()
             reset()

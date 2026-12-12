@@ -69,7 +69,23 @@ internal class LanguageFiles(
                 // A missing locale still has the English defaults.
             }
         }
-        cached(name)?.entrySet()?.forEach { (key, value) -> result[key] = value.asString }
+        cached(name)?.entrySet()?.forEach { (key, value) ->
+            // Older downloads can otherwise bring back the wrong interval or a known typo.
+            val text = value.asString
+            val obsolete = when (name) {
+                "lang-it.json" -> when (key) {
+                    "quarterly" -> text == "Qudrimestrali"
+                    "bimonthly" -> text == "Bimensili"
+                    "notifChannelName" -> text == "Promemora Lenti"
+                    "notifChannelDescription" -> "dela scadenza" in text
+                    "lensesDeadlineRespected" -> "la date di scadenza" in text
+                    else -> false
+                }
+                "lang-en.json" -> key == "quarterly" && text == "Quarterly"
+                else -> false
+            }
+            if (!obsolete) result[key] = text
+        }
         return result
     }
 

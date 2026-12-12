@@ -10,9 +10,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.FragmentNavigator
+import kotlinx.coroutines.flow.combine
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.R
 import sr.app.mylenses.databinding.HomeFragmentBinding
+import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.collectState
 import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.utils.lang.StringsManager
@@ -64,7 +66,7 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
             safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToUserInfoTopSheetDialogFragment())
         }
 
-        collectState(viewModel.uiState) { state ->
+        collectState(viewModel.uiState.combine(calendarDays()) { state, _ -> state }) { state ->
             state.stocks?.let { binding.stockAdditonalInfo.text = StringsManager.get("lensesLeft", it) }
             if (state.failed) {
                 Toast.makeText(requireContext(), R.string.save_error, Toast.LENGTH_SHORT).show()
