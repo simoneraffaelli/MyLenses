@@ -1,11 +1,14 @@
 package sr.app.mylenses
 
 import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -14,7 +17,6 @@ import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
-import com.permissionx.guolindev.PermissionX
 import sr.app.mylenses.databinding.ActivityMainBinding
 import sr.app.mylenses.utils.checkUpdatePeriod
 import sr.app.mylenses.utils.log.w
@@ -27,15 +29,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var installStateUpdatedListener: InstallStateUpdatedListener
     private lateinit var activityResultLauncher: ActivityResultLauncher<IntentSenderRequest>
 
-    private val permissions = arrayOf(Manifest.permission.POST_NOTIFICATIONS)
-
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            // The reminder receiver checks the current permission before posting.
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        initPermissions()
+        if (savedInstanceState == null) {
+            requestNotificationPermission()
+        }
         initInAppUpdate()
         checkResourcesUpdate()
     }
@@ -111,10 +117,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun initPermissions() {
-        PermissionX
-            .init(this)
-            .permissions(permissions.toList())
-            .request { allGranted, grantedList, deniedList -> }
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(permission)
+        }
     }
 }
