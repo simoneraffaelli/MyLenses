@@ -60,8 +60,13 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding>(
         dialog?.let { d ->
             d.findViewById<FrameLayout>(R.id.design_bottom_sheet)?.let { fl ->
                 BottomSheetBehavior.from(fl).state = STATE_EXPANDED
-
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+        _baseBinding = null
     }
 }

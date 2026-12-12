@@ -5,13 +5,13 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.view.View
 import androidx.core.text.bold
-import androidx.navigation.navGraphViewModels
+import androidx.fragment.app.viewModels
 import com.google.android.material.transition.MaterialContainerTransform
-import org.joda.time.DateTime
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.R
 import sr.app.mylenses.databinding.ChartsFragmentBinding
-import sr.app.mylenses.ui.MainNavGraphViewModel
+import sr.app.mylenses.ui.collectState
+import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.view.gone
@@ -19,7 +19,8 @@ import sr.app.mylenses.view.visible
 
 class ChartsFragment : BaseFragment<ChartsFragmentBinding>(ChartsFragmentBinding::inflate) {
 
-    private val viewModel: MainNavGraphViewModel by navGraphViewModels(R.id.main_nav_graph)
+    private val viewModel: ChartsViewModel by viewModels { screenViewModels }
+    private val animators = mutableListOf<ValueAnimator>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,61 +34,38 @@ class ChartsFragment : BaseFragment<ChartsFragmentBinding>(ChartsFragmentBinding
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.barChart.animate(listOf())
-        binding.donutChart.animate(listOf())
-
-        viewModel.allLenses.observe(viewLifecycleOwner) { model ->
-            if (model.isEmpty()) {
+        collectState(viewModel.uiState) { state ->
+            stopAnimations()
+            if (state.total == 0) {
                 binding.noDataContainer.visible()
                 binding.scrollview.gone()
-            } else {
-                binding.noDataContainer.gone()
-                binding.scrollview.visible()
-
-                val lensesUsed = model.count()
-                val lensesUsedWithinDeadline =
-                    model.count { (it.endDate ?: DateTime.now()) <= it.expirationDate }
-                val groupedLenses = model.groupBy { it.duration }
-
-                val barSet = listOf(
-                    getBarChartDescription("weekly") to (groupedLenses[Duration.weekly]?.count()
-                        ?.toFloat() ?: 0f),
-                    getBarChartDescription("biweekly") to (groupedLenses[Duration.biWeekly]?.count()
-                        ?.toFloat() ?: 0f),
-                    getBarChartDescription("monthly") to (groupedLenses[Duration.monthly]?.count()
-                        ?.toFloat() ?: 0f),
-                    getBarChartDescription("bimonthly") to (groupedLenses[Duration.biMonthly]?.count()
-                        ?.toFloat()
-                        ?: 0f),
-                    getBarChartDescription("quarterly") to (groupedLenses[Duration.quarterly]?.count()
-                        ?.toFloat()
-                        ?: 0f),
-                    getBarChartDescription("semiannual") to (groupedLenses[Duration.semiAnnual]?.count()
-                        ?.toFloat()
-                        ?: 0f),
-                    getBarChartDescription("annual") to (groupedLenses[Duration.annual]?.count()
-                        ?.toFloat()
-                        ?: 0f)
-                )
-
-                val donutSet = listOf(
-                    lensesUsedWithinDeadline.toFloat(),
-                    (lensesUsed - lensesUsedWithinDeadline).toFloat()
-                )
-                /* Subtitle */
-                animateSubtitleTextView(lensesUsed)
-                /* DonutChartDesc */
-                animateDonutChartDesc(
-                    lensesUsedWithinDeadline,
-                    lensesUsed - lensesUsedWithinDeadline
-                )
-                /* Build Charts */
-                buildLastMonthStats(barSet, donutSet)
+                return@collectState
             }
+            binding.noDataContainer.gone()
+            binding.scrollview.visible()
+            val bars = Duration.entries.filterNot { it == Duration.undefined }.map {
+                getBarChartDescription(it.name.lowercase()) to (state.byDuration[it] ?: 0).toFloat()
+            }
+            animateSubtitleTextView(state.total)
+            animateDonutChartDesc(state.withinDeadline, state.overdue)
+            buildCharts(bars, listOf(state.withinDeadline.toFloat(), state.overdue.toFloat()))
         }
     }
 
-    private fun buildLastMonthStats(barSet: List<Pair<String, Float>>, donutSet: List<Float>) {
+    private fun stopAnimations() {
+        animators.forEach {
+            it.removeAllUpdateListeners()
+            it.cancel()
+        }
+        animators.clear()
+    }
+
+    override fun onDestroyView() {
+        stopAnimations()
+        super.onDestroyView()
+    }
+
+    private fun buildCharts(barSet: List<Pair<String, Float>>, donutSet: List<Float>) {
         /**
          * Bar Chart
          */
@@ -118,6 +96,7 @@ class ChartsFragment : BaseFragment<ChartsFragmentBinding>(ChartsFragmentBinding
                 .bold { append(" ${(animation.animatedValue as Int).coerceAtMost(endValue2)} ") }
                 .append(originalStr[2])
         }
+        animators.add(animator)
         animator.start()
     }
 
@@ -131,6 +110,7 @@ class ChartsFragment : BaseFragment<ChartsFragmentBinding>(ChartsFragmentBinding
                 .bold { append(" ${animation.animatedValue} ") }
                 .append(originalStr[1])
         }
+        animators.add(animator)
         animator.start()
     }
 

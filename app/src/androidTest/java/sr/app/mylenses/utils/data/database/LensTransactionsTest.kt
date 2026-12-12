@@ -1,13 +1,12 @@
 package sr.app.mylenses.utils.data.database
 
 import android.database.sqlite.SQLiteException
-import androidx.lifecycle.Observer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.joda.time.DateTime
 import org.junit.After
@@ -84,8 +83,7 @@ class LensTransactionsTest {
     @Test
     fun stockObserversReceiveManualAndAutomaticUpdates() = runBlocking {
         val values = Channel<Int>(Channel.UNLIMITED)
-        val observer = Observer<Int> { values.trySend(it) }
-        withContext(Dispatchers.Main) { repository.stocks.observeForever(observer) }
+        val observer = launch { repository.stocks.collect { values.send(it) } }
         try {
             withTimeout(10000) {
                 assertEquals(0, values.receive())
@@ -97,8 +95,17 @@ class LensTransactionsTest {
                 assertEquals(0, values.receive())
             }
         } finally {
-            withContext(Dispatchers.Main) { repository.stocks.removeObserver(observer) }
+            observer.cancelAndJoin()
         }
+    }
+
+    @Test
+    fun reminderFailureAfterCommitDoesNotTurnAnInsertIntoARetry() = runBlocking {
+        val failingReminders = LensesRepository(dao) { error("reminders unavailable") }
+        failingReminders.setStocks(8)
+        failingReminders.addPair(pair())
+        assertNotNull(failingReminders.getActiveLensPair())
+        assertEquals(6, dao.getLensState().stocks)
     }
 
     @Test

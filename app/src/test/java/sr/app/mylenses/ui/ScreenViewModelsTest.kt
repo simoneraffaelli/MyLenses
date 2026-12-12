@@ -1,0 +1,291 @@
+package sr.app.mylenses.ui
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.joda.time.DateTime
+import org.joda.time.LocalDate
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import sr.app.mylenses.ui.addnewlenses.LensEditorViewModel
+import sr.app.mylenses.ui.charts.ChartsViewModel
+import sr.app.mylenses.ui.home.HomeViewModel
+import sr.app.mylenses.ui.settings.SettingsViewModel
+import sr.app.mylenses.ui.stocks.StocksViewModel
+import sr.app.mylenses.utils.data.enums.Duration
+import sr.app.mylenses.utils.data.enums.Type
+import sr.app.mylenses.utils.data.model.Lens
+import sr.app.mylenses.utils.data.model.LensPair
+import sr.app.mylenses.utils.data.repository.LensStore
+import java.io.IOException
+import java.time.LocalTime
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ScreenViewModelsTest {
+    private val now = DateTime(2026, 12, 20, 18, 30)
+    private val store = FakeStore()
+    private val models = mutableListOf<ViewModel>()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(StandardTestDispatcher())
+    }
+
+    @After
+    fun cleanUp() {
+        models.forEach { it.viewModelScope.cancel() }
+        Dispatchers.resetMain()
+    }
+
+    private fun <T : ViewModel> T.track() = also { models.add(it) }
+
+    private fun editor(handle: SavedStateHandle = SavedStateHandle()) =
+        LensEditorViewModel(store, handle) { now }.track()
+
+    private fun pair(id: Long) = LensPair(
+        Lens(Type.Left, Duration.weekly, now.minusDays(1)),
+        Lens(Type.Right, Duration.monthly, now.minusDays(2)),
+        isActive = true, id = id
+    )
+
+    @Test
+    fun homeObservesChangesAndDeactivatesOnlyTheDisplayedPairOnce() = runTest {
+        val home = HomeViewModel(store).track()
+        store.activePair.value = pair(12)
+        store.stocks.value = 9
+        runCurrent()
+        assertEquals(9, home.uiState.value.stocks)
+        home.deactivate(11)
+        assertFalse(home.uiState.value.deactivating)
+        home.deactivate(12)
+        home.deactivate(12)
+        runCurrent()
+        assertEquals(listOf(12L), store.closed)
+        assertNull(home.uiState.value.pair)
+        assertEquals(9, home.uiState.value.stocks)
+    }
+
+    @Test
+    fun draftRestoresEachEyeAndAnExplicitNewSessionStartsFresh() = runTest {
+        val handle = SavedStateHandle()
+        val add = editor(handle)
+        runCurrent()
+        assertEquals(Duration.biWeekly, add.uiState.value.left?.duration)
+        assertEquals(Duration.monthly, add.uiState.value.right?.duration)
+        add.selectDuration(Type.Left, Duration.annual)
+        add.selectDuration(Type.Right, Duration.weekly)
+        add.selectDay(Type.Left, LocalDate(2026, 12, 11))
+        add.selectDay(Type.Right, LocalDate(2026, 12, 19))
+        val restored = editor(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }))
+        val fresh = editor()
+        runCurrent()
+        assertEquals(add.uiState.value, restored.uiState.value)
+        assertEquals(Duration.biWeekly, fresh.uiState.value.left?.duration)
+        assertTrue(store.added.isEmpty())
+        restored.save()
+        restored.save()
+        runCurrent()
+        restored.save()
+        runCurrent()
+        val saved = store.added.single()
+        assertEquals(Duration.annual, saved.leftLens.duration)
+        assertEquals(Duration.weekly, saved.rightLens.duration)
+        assertEquals(11, saved.leftLens.initDate.dayOfMonth)
+        assertEquals(19, saved.rightLens.initDate.dayOfMonth)
+        assertTrue(restored.uiState.value.saved)
+    }
+
+    @Test
+    fun failedSaveRetainsSelectionAndRetryCannotSubmitTwice() = runTest {
+        val add = editor()
+        runCurrent()
+        add.selectDuration(Type.Right, Duration.quarterly)
+        store.fail = true
+        add.save()
+        runCurrent()
+        assertTrue(add.uiState.value.failed)
+        assertEquals(Duration.quarterly, add.uiState.value.right?.duration)
+        store.fail = false
+        store.gate = CompletableDeferred()
+        add.save()
+        runCurrent()
+        assertTrue(add.uiState.value.saving)
+        add.save()
+        store.gate?.complete(Unit)
+        runCurrent()
+        assertEquals(Duration.quarterly, store.added.single().rightLens.duration)
+        assertTrue(add.uiState.value.saved)
+    }
+
+    @Test
+    fun editorRejectsAReplacedPairAtLoadAndAtSave() = runTest {
+        store.activePair.value = pair(3)
+        val edit = editor(SavedStateHandle(mapOf("pairId" to 3L)))
+        runCurrent()
+        assertEquals(19, edit.uiState.value.left?.start?.dayOfMonth)
+        store.activePair.value = pair(4)
+        edit.save()
+        val reopened = editor(SavedStateHandle(mapOf("pairId" to 3L)))
+        runCurrent()
+        assertTrue(edit.uiState.value.stale)
+        assertTrue(reopened.uiState.value.stale)
+        assertTrue(store.edited.isEmpty())
+        assertTrue(store.added.isEmpty())
+    }
+
+    @Test
+    fun editKeepsTheOriginalIdAndUntouchedEye() = runTest {
+        val original = pair(3)
+        store.activePair.value = original
+        val edit = editor(SavedStateHandle(mapOf("pairId" to 3L)))
+        runCurrent()
+        edit.selectDuration(Type.Right, Duration.semiAnnual)
+        edit.save()
+        edit.save()
+        runCurrent()
+        val saved = store.edited.single()
+        assertEquals(3L, saved.id)
+        assertEquals(original.leftLens.initDate, saved.leftLens.initDate)
+        assertEquals(Duration.semiAnnual, saved.rightLens.duration)
+        assertTrue(store.added.isEmpty())
+    }
+
+    @Test
+    fun invalidStockDraftSurvivesUpdatesAndOnlyResetClearsStock() = runTest {
+        val handle = SavedStateHandle()
+        val stocks = StocksViewModel(store, handle).track()
+        runCurrent()
+        for (invalid in listOf("-2", "9999999999999", "")) {
+            stocks.edit(invalid)
+            stocks.save()
+            assertNull(stocks.uiState.value.value)
+        }
+        store.stocks.value = 17
+        val restored = StocksViewModel(store, handle).track()
+        runCurrent()
+        assertEquals("", restored.uiState.value.draft)
+        assertTrue(store.stockWrites.isEmpty())
+        restored.reset()
+        restored.reset()
+        runCurrent()
+        assertEquals(listOf(0), store.stockWrites)
+    }
+
+    @Test
+    fun stockErrorPreservesTheTypedValue() = runTest {
+        val stocks = StocksViewModel(store, SavedStateHandle()).track()
+        runCurrent()
+        stocks.edit("24")
+        store.fail = true
+        stocks.save()
+        runCurrent()
+        assertTrue(stocks.uiState.value.failed)
+        assertEquals("24", stocks.uiState.value.draft)
+        store.fail = false
+        stocks.save()
+        stocks.save()
+        runCurrent()
+        assertEquals(listOf(24), store.stockWrites)
+    }
+
+    @Test
+    fun chartsUseNinetyDaysAndTheEntireExpirationDay() = runTest {
+        val charts = ChartsViewModel(store) { now }.track()
+        backgroundScope.launch { charts.uiState.collect {} }
+        runCurrent()
+        assertEquals(now.minusDays(90), store.since)
+        assertEquals(0, charts.uiState.value.total)
+        val morning = now.withHourOfDay(8)
+        store.history.value = listOf(
+            Lens(Type.Left, Duration.weekly, morning.minusDays(7)),
+            Lens(Type.Right, Duration.monthly, morning.minusDays(31), now),
+            Lens(Type.Left, Duration.weekly, morning.minusDays(8), now)
+        )
+        runCurrent()
+        val stats = charts.uiState.value
+        assertEquals(3, stats.total)
+        assertEquals(2, stats.withinDeadline)
+        assertEquals(1, stats.overdue)
+        assertEquals(2, stats.byDuration[Duration.weekly])
+        assertEquals(1, stats.byDuration[Duration.monthly])
+    }
+
+    @Test
+    fun settingsShowWriteFailureAndObserveTheSavedTime() = runTest {
+        val time = MutableStateFlow(LocalTime.of(9, 0))
+        var calls = 0
+        val settings = SettingsViewModel(time) {
+            if (++calls == 1) throw IOException("unavailable")
+            time.value = it
+        }.track()
+        runCurrent()
+        val next = LocalTime.of(14, 30)
+        settings.setTime(next)
+        settings.setTime(next)
+        runCurrent()
+        assertTrue(settings.uiState.value.failed)
+        assertEquals(next, settings.uiState.value.retryTime)
+        assertEquals(LocalTime.of(9, 0), settings.uiState.value.time)
+        settings.setTime(next)
+        runCurrent()
+        assertEquals(next, settings.uiState.value.time)
+        assertNull(settings.uiState.value.retryTime)
+        assertEquals(2, calls)
+    }
+
+    private class FakeStore : LensStore {
+        override val activePair = MutableStateFlow<LensPair?>(null)
+        override val stocks = MutableStateFlow(6)
+        val history = MutableStateFlow(emptyList<Lens>())
+        var since: DateTime? = null
+        var fail = false
+        var gate: CompletableDeferred<Unit>? = null
+        val closed = mutableListOf<Long>()
+        val stockWrites = mutableListOf<Int>()
+        val added = mutableListOf<LensPair>()
+        val edited = mutableListOf<LensPair>()
+
+        override fun historySince(date: DateTime) = history.also { since = date }
+        override suspend fun getActiveLensPair() = activePair.value
+        override suspend fun lastDurations() = Duration.biWeekly to Duration.monthly
+
+        override suspend fun setStocks(stocks: Int) {
+            if (fail) throw IOException("unavailable")
+            stockWrites.add(stocks)
+            this.stocks.value = stocks
+        }
+
+        override suspend fun addPair(pair: LensPair) {
+            if (fail) throw IOException("unavailable")
+            gate?.await()
+            added.add(pair)
+        }
+
+        override suspend fun editActivePair(pair: LensPair): Boolean {
+            if (pair.id != activePair.value?.id) return false
+            edited.add(pair)
+            return true
+        }
+
+        override suspend fun deactivateActiveLenses(expectedId: Long?): Boolean {
+            val current = activePair.value ?: return false
+            if (expectedId != current.id) return false
+            closed.add(current.id)
+            activePair.value = null
+            return true
+        }
+    }
+}

@@ -15,6 +15,7 @@
 
     <com.github.badoualy.datepicker.DatePickerTimeline
         android:id="@+id/datepicker"
+        android:saveEnabled="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
@@ -42,6 +43,7 @@
 
     <androidx.appcompat.widget.AppCompatSpinner
         android:id="@+id/spinner"
+        android:saveEnabled="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:backgroundTint="@color/primaryTextColor" />
