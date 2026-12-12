@@ -11,13 +11,14 @@ import sr.app.mylenses.utils.data.database.dao.LensesDao
 import sr.app.mylenses.utils.data.database.dao.ResourcesDao
 import sr.app.mylenses.utils.data.database.models.LensModel
 import sr.app.mylenses.utils.data.database.models.LensPairModel
+import sr.app.mylenses.utils.data.database.models.LensStateModel
 import sr.app.mylenses.utils.data.database.models.ResourceModel
 import sr.app.mylenses.utils.data.databaseName
 
 @Keep
 @Database(
-    entities = [LensModel::class, LensPairModel::class, ResourceModel::class],
-    version = 100,
+    entities = [LensModel::class, LensPairModel::class, ResourceModel::class, LensStateModel::class],
+    version = 101,
     exportSchema = true,
     autoMigrations = []
 )
@@ -38,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
             context,
             AppDatabase::class.java, databaseName
         )
-            .fallbackToDestructiveMigration(dropAllTables = false) //TODO: REMOVE BEFORE DEPLOY
+            .addMigrations(migration1To100, migration100To101)
             .build()
     }
 }

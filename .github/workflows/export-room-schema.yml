@@ -1,0 +1,26 @@
+name: Generate Room schema
+on:
+  push:
+    branches: [fix/room-upgrades-and-lens-state]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+      - run: |
+          curl -fsSL https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/maven-metadata.xml | grep '<version>' | tail -10
+          ./gradlew :app:kspDebugKotlin
+          if test -f app/schemas/sr.app.mylenses.utils.data.database.AppDatabase/101.json; then
+            echo START-SCHEMA
+            cat app/schemas/sr.app.mylenses.utils.data.database.AppDatabase/101.json
+            echo
+            echo END-SCHEMA
+            git hash-object app/schemas/sr.app.mylenses.utils.data.database.AppDatabase/101.json
+          fi
+          ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin
