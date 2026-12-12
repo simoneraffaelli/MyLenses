@@ -10,7 +10,6 @@ import android.content.pm.PackageManager
 import org.joda.time.DateTime
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.model.LensPair
-import java.util.Calendar
 
 class NotificationScheduler {
     companion object {
@@ -21,17 +20,8 @@ class NotificationScheduler {
             notificationId: Int,
             receiverClass: Class<*> = NotificationsBroadcastReceiver::class.java
         ) {
-            val setCalendar = Calendar.getInstance().apply {
-                this[Calendar.DAY_OF_YEAR] = date.dayOfYear
-                this[Calendar.HOUR_OF_DAY] = date.hourOfDay
-                this[Calendar.MINUTE] = date.minuteOfHour
-                this[Calendar.SECOND] = date.secondOfMinute
-            }
             // cancel already scheduled reminders
             cancelNotification(context, notificationId, receiverClass)
-            if (setCalendar.before(Calendar.getInstance())) {
-                setCalendar.add(Calendar.DATE, 1)
-            }
             // Enable a receiver
             context.packageManager.setComponentEnabledSetting(
                 ComponentName(context, receiverClass),
@@ -43,7 +33,7 @@ class NotificationScheduler {
             }
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setRepeating(
                 AlarmManager.RTC,
-                setCalendar.timeInMillis,
+                getNotificationTime(date.millis),
                 AlarmManager.INTERVAL_DAY,
                 PendingIntent.getBroadcast(
                     context,
