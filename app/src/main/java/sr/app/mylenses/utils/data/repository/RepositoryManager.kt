@@ -2,14 +2,21 @@ package sr.app.mylenses.utils.data.repository
 
 import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.utils.data.database.AppDatabase
+import sr.app.mylenses.utils.notifications.local.ReminderManager
+import sr.app.mylenses.utils.preferences.ReminderPreferences
+import sr.app.mylenses.utils.preferences.reminderDataStore
 
 object RepositoryManager {
 
     private val ctx get() = MyLensesApp.instance
 
+    internal val reminders by lazy {
+        ReminderManager(ctx, AppDatabase(ctx), ReminderPreferences(ctx.reminderDataStore))
+    }
+
     val lensesRepository: LensesRepository by lazy {
         val db = AppDatabase(ctx)
-        LensesRepository(db.lensesDao())
+        LensesRepository(db.lensesDao()) { reminders.refresh() }
     }
 
     val resourcesRepository: ResourcesRepository by lazy {

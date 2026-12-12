@@ -9,7 +9,6 @@ import sr.app.mylenses.BaseBottomSheetDialog
 import sr.app.mylenses.databinding.AddNewLensesBottomSheetFragmentBinding
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.lang.StringsManager
-import sr.app.mylenses.utils.notifications.local.NotificationScheduler
 import sr.app.mylenses.view.gone
 import sr.app.mylenses.view.viewpager.AddNewLensesFragmentAdapter
 import sr.app.mylenses.view.visible
@@ -50,7 +49,6 @@ class AddNewLensesBottomSheetFragment :
             binding.progressBar.visible()
             viewLifecycleOwner.lifecycleScope.launch {
                 RepositoryManager.lensesRepository.addPair(pair)
-                NotificationScheduler.setNotifications(requireContext(), pair)
                 dismiss()
             }
         }

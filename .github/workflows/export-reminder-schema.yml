@@ -1,11 +1,11 @@
-name: Check Room reminder migration
+name: Check reminder build
 on:
   push:
     branches: [fix/reconcile-lens-reminders]
 permissions:
   contents: read
 jobs:
-  export:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -13,11 +13,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-android
-      - run: |
-          ./gradlew :app:kspDebugKotlin
-          echo START-SCHEMA
-          cat app/schemas/sr.app.mylenses.utils.data.database.AppDatabase/102.json
-          echo
-          echo END-SCHEMA
-          git hash-object app/schemas/sr.app.mylenses.utils.data.database.AppDatabase/102.json
-          ./gradlew :app:compileDebugKotlin
+      - run: ./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug

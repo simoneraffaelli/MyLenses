@@ -1,7 +1,9 @@
 package sr.app.mylenses.utils.notifications.local
 
 import sr.app.mylenses.utils.data.enums.Type
-import java.util.Calendar
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
 
 fun getNotificationId(lensType: Type): Int {
     return when (lensType) {
@@ -11,11 +13,15 @@ fun getNotificationId(lensType: Type): Int {
     }
 }
 
-internal fun getNotificationTime(expirationMillis: Long, now: Long = System.currentTimeMillis()): Long {
-    if (expirationMillis >= now) return expirationMillis
+internal fun getNotificationTime(
+    expiration: LocalDate,
+    time: LocalTime,
+    now: ZonedDateTime,
+    lastReminder: LocalDate? = null
+): ZonedDateTime {
+    var day = maxOf(expiration, now.toLocalDate())
+    if (lastReminder != null && day <= lastReminder) day = lastReminder.plusDays(1)
 
-    return Calendar.getInstance().apply {
-        timeInMillis = expirationMillis
-        add(Calendar.DATE, 1)
-    }.timeInMillis
+    val candidate = day.atTime(time).atZone(now.zone)
+    return if (candidate.isBefore(now)) day.plusDays(1).atTime(time).atZone(now.zone) else candidate
 }

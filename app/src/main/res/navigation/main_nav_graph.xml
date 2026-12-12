@@ -14,6 +14,9 @@
             android:id="@+id/action_homeFragment_to_addNewLensesBottomSheetFragment"
             app:destination="@id/addNewLensesBottomSheetFragment" />
         <action
+            android:id="@+id/action_homeFragment_to_settingsFragment"
+            app:destination="@id/settingsFragment" />
+        <action
             android:id="@+id/action_homeFragment_to_userInfoTopSheetDialogFragment"
             app:destination="@id/userInfoTopSheetDialogFragment" />
         <action
