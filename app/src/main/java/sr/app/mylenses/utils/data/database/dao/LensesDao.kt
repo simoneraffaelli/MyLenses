@@ -8,6 +8,7 @@ import sr.app.mylenses.utils.data.database.models.LensPairEmbeddedModel
 import sr.app.mylenses.utils.data.database.models.LensPairModel
 import sr.app.mylenses.utils.data.database.models.LensStateModel
 import sr.app.mylenses.utils.data.enums.Duration
+import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 
 @Dao
@@ -22,6 +23,12 @@ abstract class LensesDao {
 
     @Query("SELECT * FROM lens WHERE init_date > (:dateMillis - (duration * 86400000)) ORDER BY init_date")
     abstract fun getLastMonthLenses(dateMillis: Long): LiveData<List<LensModel>>
+
+    @Query("UPDATE lens SET reminder_muted = 1 WHERE id IN (:ids) AND end_date IS NULL")
+    abstract suspend fun muteReminders(ids: List<Long>): Int
+
+    @Query("UPDATE lens SET reminded_on = :day WHERE id IN (:ids) AND end_date IS NULL")
+    abstract suspend fun markReminded(ids: List<Long>, day: String): Int
 
     @Query("SELECT stocks FROM lens_state WHERE id = 1")
     abstract fun observeStocks(): LiveData<Int>
@@ -70,14 +77,8 @@ abstract class LensesDao {
         val active = getActiveLensPair() ?: return false
         if (active.pair.id != pair.id) return false
 
-        active.leftLens.apply {
-            duration = pair.leftLens.duration
-            initDate = pair.leftLens.initDate
-        }
-        active.rightLens.apply {
-            duration = pair.rightLens.duration
-            initDate = pair.rightLens.initDate
-        }
+        active.leftLens.applyEdit(pair.leftLens)
+        active.rightLens.applyEdit(pair.rightLens)
         check(update(active.leftLens) == 1)
         check(update(active.rightLens) == 1)
         check(updateState(pair.leftLens.duration, pair.rightLens.duration, used = 0) == 1)
@@ -86,6 +87,15 @@ abstract class LensesDao {
 
     @Transaction
     open suspend fun deactivateActiveLenses(expectedId: Long?): Boolean = closeActivePair(expectedId)
+
+    private fun LensModel.applyEdit(lens: Lens) {
+        if (map().expirationDate.toLocalDate() != lens.expirationDate.toLocalDate()) {
+            reminderMuted = false
+        }
+        duration = lens.duration
+        initDate = lens.initDate
+        initDay = lens.initDate.toLocalDate().toString()
+    }
 
     private suspend fun closeActivePair(expectedId: Long?): Boolean {
         val active = getActiveLensPair()?.pair ?: return false
