@@ -5,15 +5,15 @@ import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import androidx.navigation.fragment.navArgs
-import org.joda.time.LocalDate
 import kotlinx.coroutines.flow.combine
+import org.joda.time.DateTime
+import org.joda.time.LocalDate
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.databinding.LensFragmentBinding
 import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.collectState
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
-import java.util.Calendar
 
 class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::inflate) {
     private val args by navArgs<LensFragmentArgs>()
@@ -41,6 +41,7 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
     }
 
     private fun setup(editor: LensEditorViewModel, eye: Type, draft: LensDraft, today: LocalDate) {
+        binding.spinner.onItemSelectedListener = null
         binding.spinner.adapter = ArrayAdapter(
             requireContext(), android.R.layout.simple_spinner_item, Duration.labels
         ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
@@ -55,7 +56,8 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
         val date = draft.start
         binding.datepicker.apply {
             setOnDateSelectedListener(null)
-            setFirstVisibleDate(date.year - 1, Calendar.JANUARY, 1)
+            val first = firstPickerDay(date.year, DateTime.now())
+            setFirstVisibleDate(first.year, first.monthOfYear - 1, first.dayOfMonth)
             setLastVisibleDate(today.year, today.monthOfYear - 1, today.dayOfMonth)
             setSelectedDate(date.year, date.monthOfYear - 1, date.dayOfMonth)
             setOnDateSelectedListener { year, month, day, _ ->
@@ -76,4 +78,14 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
         binding.datepicker.setOnDateSelectedListener(null)
         super.onDestroyView()
     }
+}
+
+// TimelineView counts whole 24-hour intervals. Starting in winter can hide today in summer.
+// Extend the past range to the nearest month with a matching offset, keeping today as the limit.
+internal fun firstPickerDay(openingYear: Int, now: DateTime): LocalDate {
+    val january = LocalDate(minOf(openingYear, now.year) - 1, 1, 1)
+    val offset = now.zone.getOffset(now.millis)
+    return (0..11).asSequence().map { january.minusMonths(it) }.firstOrNull {
+        now.zone.getOffset(it.toDateTimeAtStartOfDay(now.zone).millis) >= offset
+    } ?: january
 }

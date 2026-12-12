@@ -103,7 +103,7 @@ class LensTransactionsTest {
             db.execSQL(
                 """INSERT INTO lens (id, type, duration, init_date, end_date, init_day, end_day)
                    VALUES (?, 0, ?, ?, ?, ?, ?)""",
-                arrayOf(id, duration, id * 1000L, end?.let { 9000L }, start, end)
+                arrayOf<Any?>(id, duration, id * 1000L, end?.let { 9000L }, start, end)
             )
         }
         insert(1, 365, "2026-01-01", "2026-01-02")

@@ -8,6 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -15,12 +17,15 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.joda.time.DateTime
+import org.joda.time.DateTimeZone
+import org.joda.time.Days
 import org.joda.time.LocalDate
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import sr.app.mylenses.ui.addnewlenses.LensEditorViewModel
+import sr.app.mylenses.ui.addnewlenses.firstPickerDay
 import sr.app.mylenses.ui.charts.ChartsViewModel
 import sr.app.mylenses.ui.home.HomeViewModel
 import sr.app.mylenses.ui.settings.SettingsViewModel
@@ -106,6 +111,26 @@ class ScreenViewModelsTest {
         assertEquals(11, saved.leftLens.initDate.dayOfMonth)
         assertEquals(19, saved.rightLens.initDate.dayOfMonth)
         assertTrue(restored.uiState.value.saved)
+    }
+
+    @Test
+    fun pickerIncludesTodayAcrossDaylightSavingChanges() {
+        val zone = DateTimeZone.forID("Europe/Rome")
+        for (month in listOf(1, 7, 12)) {
+            val current = DateTime(2026, month, 20, 12, 0, zone)
+            val first = firstPickerDay(current.year, current)
+            val start = first.toDateTime(current.toLocalTime(), zone)
+            val intervals = (current.millis - start.millis) / 86_400_000L
+            assertEquals(Days.daysBetween(first, current.toLocalDate()).days.toLong(), intervals)
+        }
+    }
+
+    @Test
+    fun calendarChangesAtMidnightWithoutARoomUpdate() = runTest {
+        val start = now.withTime(23, 59, 59, 900)
+        val days = calendarDays { start.plus(testScheduler.currentTime) }.take(2).toList()
+        assertEquals(listOf(start.toLocalDate(), start.plusDays(1).toLocalDate()), days)
+        assertEquals(100L, testScheduler.currentTime)
     }
 
     @Test
