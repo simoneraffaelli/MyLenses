@@ -26,7 +26,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: ['28', '37.0']
+        include:
+          - api: '28'
+            target: google_apis
+          - api: '37.0'
+            target: default
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,16 +38,20 @@ jobs:
       - uses: ./.github/actions/setup-android
       - name: Start emulator
         env:
-          API: ${{ matrix.api }}
+          IMAGE: system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64
         run: |
           sudo setfacl -m "u:$USER:rw" /dev/kvm
-          image="system-images;android-$API;default;x86_64"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          "$tools/sdkmanager" --install "$image" --sdk_root="$ANDROID_HOME"
-          echo no | "$tools/avdmanager" create avd --name smoke --package "$image" --force
-          "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-snapshot \
-            -no-boot-anim -accel on -gpu swiftshader -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$tools/sdkmanager" --install "$IMAGE" --sdk_root="$ANDROID_HOME"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$tools/avdmanager" create avd --name smoke --package "$IMAGE" --device pixel_2 --force
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -list-avds | grep -Fx smoke
+          "$emulator" -avd smoke -no-window -no-audio -no-snapshot -no-boot-anim \
+            -accel on -gpu swiftshader -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 90 "$ANDROID_HOME/platform-tools/adb" wait-for-device
       - name: Build app and tests while Android boots
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Run offline smoke test
