@@ -14,6 +14,9 @@ on:
       - 'app/src/main/java/sr/app/mylenses/utils/preferences/**'
       - 'app/src/main/java/sr/app/mylenses/ui/addnewlenses/**'
       - 'app/src/main/java/sr/app/mylenses/ui/stocks/**'
+      - 'app/src/main/java/sr/app/mylenses/utils/notifications/local/**'
+      - 'app/src/main/java/sr/app/mylenses/ui/settings/**'
+      - 'app/src/main/AndroidManifest.xml'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +28,7 @@ concurrency:
 
 jobs:
   smoke:
-    name: Persistence and navigation (API ${{ matrix.api }})
+    name: Persistence, reminders and navigation (API ${{ matrix.api }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -65,6 +68,17 @@ jobs:
           adb shell input keyevent 82
           adb shell svc wifi disable
           adb shell svc data disable
+          if [[ $(adb shell getprop ro.build.version.sdk) -ge 33 ]]; then
+            # Revoking a permission can stop the app. Run the denied case in a separate process.
+            package=com.raffinato.contactlensreminder
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm revoke "$package" android.permission.POST_NOTIFICATIONS
+            adb shell am instrument -w -e denyNotifications true \
+              -e class 'sr.app.mylenses.utils.notifications.local.ReminderManagerTest#permissionControlsSchedulingAndDelivery' \
+              "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$RUNNER_TEMP/denied.log"
+            grep -F 'OK (1 test)' "$RUNNER_TEMP/denied.log"
+          fi
           ./gradlew :app:connectedDebugAndroidTest
           python3 - <<'PY'
           from pathlib import Path

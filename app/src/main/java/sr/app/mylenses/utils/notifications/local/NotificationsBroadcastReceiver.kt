@@ -15,6 +15,19 @@ import java.util.TimeZone
 class NotificationsBroadcastReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                handle(intent, RepositoryManager.reminders)
+            } catch (failure: Exception) {
+                w(failure)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    internal suspend fun handle(intent: Intent, reminders: ReminderManager) {
         val silenceKey = when (intent.action) {
             actionSilence -> intent.getStringExtra(reminderKey)
             Intent.ACTION_TIMEZONE_CHANGED -> {
@@ -31,15 +44,6 @@ class NotificationsBroadcastReceiver : BroadcastReceiver() {
             else -> return
         }
 
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                RepositoryManager.reminders.refresh(silenceKey)
-            } catch (failure: Exception) {
-                w(failure)
-            } finally {
-                pending.finish()
-            }
-        }
+        reminders.refresh(silenceKey)
     }
 }

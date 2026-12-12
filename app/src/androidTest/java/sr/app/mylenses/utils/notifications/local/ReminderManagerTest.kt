@@ -39,6 +39,7 @@ import java.time.ZonedDateTime
 class ReminderManagerTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+    private val receiver = NotificationsBroadcastReceiver()
     private val denied = InstrumentationRegistry.getArguments().getString("denyNotifications") == "true"
     private val name = "reminders-test"
     private val database = AppDatabase.buildDatabase(context, name, name)
@@ -139,7 +140,7 @@ class ReminderManagerTest {
         assertEquals("2032-01-09", active().leftLens.remindedOn)
         val key = notifications.activeNotifications.single { it.id == leftLensNotificationId }
             .notification.extras.getString(reminderKey)
-        manager.refresh(requireNotNull(key))
+        receiver.handle(Intent(actionSilence).putExtra(reminderKey, requireNotNull(key)), manager)
         expectNotifications()
         val saved = active()
         assertEquals(first.pair.id, saved.pair.id)
@@ -161,7 +162,7 @@ class ReminderManagerTest {
         expectNotifications(lensesNotificationId)
         val old = active()
         val key = old.reminders().single().key
-        manager.refresh(key)
+        receiver.handle(Intent(actionSilence).putExtra(reminderKey, key), manager)
         assertTrue(active().leftLens.reminderMuted)
         assertTrue(active().rightLens.reminderMuted)
         assertNull(pending())
@@ -172,7 +173,7 @@ class ReminderManagerTest {
         assertFalse(active().rightLens.reminderMuted)
         assertNotNull(pending())
         repository.addPair(pair(Duration.weekly))
-        manager.refresh(key)
+        receiver.handle(Intent(actionSilence).putExtra(reminderKey, key), manager)
         assertNotEquals(old.pair.id, active().pair.id)
         assertFalse(active().leftLens.reminderMuted)
         assertFalse(active().rightLens.reminderMuted)
@@ -195,15 +196,20 @@ class ReminderManagerTest {
         repository.addPair(pair())
         assertNull(pending(leftLensNotificationId, null))
         manager.setTime(LocalTime.of(17, 25))
-        NotificationScheduler(context).schedule(null)
-        assertNull(pending())
-        now = now.withZoneSameInstant(ZoneId.of("Asia/Shanghai"))
         val restarted = ReminderManager(context, database, preferences) { now }
-        restarted.refresh()
+        for (event in listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
+            NotificationScheduler(context).schedule(null)
+            assertNull(pending())
+            receiver.handle(Intent(event), restarted)
+            assertNotNull(pending())
+            assertEquals(now.withHour(17).withMinute(25).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+        }
+        now = now.withZoneSameInstant(ZoneId.of("Asia/Shanghai"))
+        receiver.handle(Intent(Intent.ACTION_TIMEZONE_CHANGED), restarted)
         assertNotNull(pending())
         assertEquals(now.withHour(17).withMinute(25).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
         now = now.withHour(18)
-        restarted.refresh()
+        receiver.handle(Intent(actionReminder), restarted)
         expectNotifications(leftLensNotificationId)
         repository.deactivateActiveLenses()
         expectNotifications()
