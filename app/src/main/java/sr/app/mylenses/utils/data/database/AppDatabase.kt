@@ -38,7 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
             context,
             AppDatabase::class.java, databaseName
         )
-            .fallbackToDestructiveMigration() //TODO: REMOVE BEFORE DEPLOY
+            .fallbackToDestructiveMigration(dropAllTables = false) //TODO: REMOVE BEFORE DEPLOY
             .build()
     }
 }

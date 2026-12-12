@@ -2,7 +2,6 @@ package sr.app.mylenses
 
 import android.app.Dialog
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -22,7 +21,7 @@ import androidx.core.graphics.drawable.toDrawable
 
 abstract class BaseBottomSheetDialog<VB : ViewBinding>(
     private val inflate: Inflate<VB>,
-    @StyleRes private val style: Int? = null
+    @param:StyleRes private val style: Int? = null
 ) : BottomSheetDialogFragment() {
 
     private var _baseBinding: BaseBottomSheetLayoutBinding? = null

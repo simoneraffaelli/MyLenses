@@ -13,8 +13,13 @@ inline fun <reified T> SharedPreferences.liveData(
             is Long -> getLong(key, default) as T
             is Boolean -> getBoolean(key, default) as T
             is Float -> getFloat(key, default) as T
-            is Set<*> -> getStringSet(key, default as Set<String>) as T
-            is MutableSet<*> -> getStringSet(key, default as MutableSet<String>) as T
+            is Set<*> -> {
+                val strings = default.mapTo(mutableSetOf()) {
+                    require(it is String) { "SharedPreferences only supports sets of strings." }
+                    it
+                }
+                getStringSet(key, strings) as T
+            }
             else -> throw IllegalArgumentException("Generic type not handled yet.")
         }
     }
