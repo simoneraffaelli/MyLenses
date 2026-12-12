@@ -16,7 +16,7 @@ internal val currentLocale: Locale
     }
 
 fun Locale.isSupported(context: Context): Boolean {
-    return context.assets.list(langAssetPath)?.contains(langFileName(this.language)) == true
+    return context.assets.list(langAssetPath.trimEnd('/'))?.contains(langFileName(this.language)) == true
 }
 
 val curiosities: Array<String>

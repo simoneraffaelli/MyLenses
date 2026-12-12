@@ -12,7 +12,6 @@ import androidx.core.net.toUri
 import sr.app.mylenses.MainActivity
 import sr.app.mylenses.R
 import sr.app.mylenses.utils.data.enums.Type
-import sr.app.mylenses.utils.notifications.local.workers.ProgressModel
 
 class NotificationBuilder {
 
@@ -70,27 +69,6 @@ class NotificationBuilder {
             val notificationManager: NotificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
-        }
-
-        fun buildWorkerServiceNotification(
-            ctx: Context,
-            text: String,
-            cancelIntent: PendingIntent,
-            progressModel: ProgressModel? = null
-        ): NotificationCompat.Builder {
-            createNotificationChannel(ctx)
-            // Create the notification itself
-            return NotificationCompat.Builder(ctx, channelId)
-                .setContentTitle("Download Service")
-                .setContentText(text)
-                .setSmallIcon(R.drawable.ic_download)
-                .setOnlyAlertOnce(true)
-                .addAction(R.drawable.ic_clear, ctx.resources.getString(R.string.notification_cancel_label), cancelIntent)
-                .setProgress(
-                    progressModel?.max?.toInt() ?: 0,
-                    progressModel?.progress?.toInt() ?: 0,
-                    progressModel == null
-                )
         }
     }
 }
