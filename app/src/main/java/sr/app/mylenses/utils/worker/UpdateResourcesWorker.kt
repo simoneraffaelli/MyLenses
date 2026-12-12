@@ -1,7 +1,6 @@
 package sr.app.mylenses.utils.worker
 
 import android.content.Context
-import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -19,24 +18,18 @@ import sr.app.mylenses.utils.notifications.local.workers.ProgressModel
 
 class UpdateResourcesWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
-    private val tag by lazy { this::class.java.simpleName }
-
-    private lateinit var wifiLock: WifiManager.WifiLock
 
     override suspend fun doWork(): Result {
         runCatching {
             displayServiceNotification(createForegroundInfo(StringsManager.get("checkingUpdates")))
-            acquireWifiLock()
             checkForUpdates()
             displayServiceNotification(createForegroundInfo(StringsManager.get("downloadStarting")))
             download()
         }.onFailure {
             w(it)
-            releaseWifiLock()
             return Result.failure()
         }
 
-        releaseWifiLock()
         return Result.success()
     }
 
@@ -102,26 +95,5 @@ class UpdateResourcesWorker(context: Context, parameters: WorkerParameters) :
         )
 
         return ForegroundInfo(downloadWorkerNotificationId, notification.build())
-    }
-
-    private fun acquireWifiLock() {
-        if (!this::wifiLock.isInitialized) {
-            val wifiManager: WifiManager =
-                applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            wifiLock = wifiManager.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, tag)
-        }
-
-        wifiLock.setReferenceCounted(false)
-        if (!wifiLock.isHeld) {
-            wifiLock.acquire()
-        }
-    }
-
-    private fun releaseWifiLock() {
-        if (this::wifiLock.isInitialized && wifiLock.isHeld) {
-            wifiLock.release()
-        } else {
-            w("Unable to release wifi lock.", tag)
-        }
     }
 }

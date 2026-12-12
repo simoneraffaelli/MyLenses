@@ -9,14 +9,14 @@ plugins {
 apply from: './signing.gradle'
 
 android {
-    compileSdk 36
+    compileSdk = 37
 
     defaultConfig {
-        applicationId "com.raffinato.contactlensreminder"
-        minSdk 28
-        targetSdk 36
-        versionCode 107
-        versionName "1.0.0"
+        applicationId = "com.raffinato.contactlensreminder"
+        minSdk = 28
+        targetSdk = 37
+        versionCode = 107
+        versionName = "1.0.0"
 
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas".toString())
@@ -24,84 +24,86 @@ android {
             arg("room.expandProjection", "true")
         }
 
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
-            minifyEnabled true
+            signingConfig = signingConfigs.release
+            minifyEnabled = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             ndk { debugSymbolLevel = 'full' }
         }
 
         debug {
-            versionNameSuffix '-debug'
+            versionNameSuffix = '-debug'
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
-        viewBinding true
+        viewBinding = true
         buildConfig = true
     }
-    packagingOptions {
+    lint {
+        // AGP 9.5.3 crashes in SarifReporter.computeContext when writing this report.
+        sarifReport = false
+    }
+
+    packaging {
         resources {
             excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/license.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/notice.txt', 'META-INF/ASL2.0']
         }
     }
-    namespace 'sr.app.mylenses'
+    namespace = 'sr.app.mylenses'
 }
 
 dependencies {
     //AndroidX
-    implementation 'androidx.core:core-ktx:1.17.0'
-    implementation 'androidx.appcompat:appcompat:1.7.1'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.core:core-ktx:1.19.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'androidx.core:core-splashscreen:1.2.0'
     //Misc
-    implementation 'com.google.android.material:material:1.13.0'
-    implementation 'com.google.android.gms:play-services-auth:21.5.0'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
     //Navigation
-    implementation "androidx.navigation:navigation-fragment-ktx:$nav_version"
-    implementation "androidx.navigation:navigation-ui-ktx:$nav_version"
-    implementation "androidx.navigation:navigation-dynamic-features-fragment:$nav_version"
+    implementation "androidx.navigation:navigation-fragment:${rootProject.ext.nav_version}"
     //Lifecycle
-    implementation "androidx.lifecycle:lifecycle-livedata-ktx:$lifecycle_version"
-    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle_version"
-    implementation "androidx.lifecycle:lifecycle-common-java8:$lifecycle_version"
+    implementation "androidx.lifecycle:lifecycle-livedata:${rootProject.ext.lifecycle_version}"
+    implementation "androidx.lifecycle:lifecycle-viewmodel:${rootProject.ext.lifecycle_version}"
+    implementation "androidx.lifecycle:lifecycle-runtime:${rootProject.ext.lifecycle_version}"
     //Room
-    implementation "androidx.room:room-runtime:$room_version"
-    implementation "androidx.room:room-ktx:$room_version"
-    ksp("androidx.room:room-compiler:$room_version")
+    implementation "androidx.room:room-runtime:${rootProject.ext.room_version}"
+    ksp("androidx.room:room-compiler:${rootProject.ext.room_version}")
     //Gson
-    implementation 'com.google.code.gson:gson:2.13.2'
+    implementation 'com.google.code.gson:gson:2.15.0'
     implementation 'com.fatboyindustrial.gson-jodatime-serialisers:gson-jodatime-serialisers:1.8.0'
-    //Encrypted Shared Preferences
-    implementation 'androidx.security:security-crypto:1.1.0'
     //Timber
     implementation 'com.jakewharton.timber:timber:5.0.1'
     //Loggly
     implementation 'com.github.tony19:loggly-client:1.0.3'
     //Firebase
-    implementation platform('com.google.firebase:firebase-bom:34.8.0')
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
     implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.google.firebase:firebase-messaging'
     implementation 'com.google.firebase:firebase-perf'
     //Retrofit
-    implementation "com.squareup.retrofit2:retrofit:$retrofit_version"
-    implementation "com.squareup.retrofit2:converter-gson:$retrofit_version"
-    implementation 'com.squareup.okhttp3:logging-interceptor:5.3.2'
+    implementation "com.squareup.retrofit2:retrofit:${rootProject.ext.retrofit_version}"
+    implementation "com.squareup.retrofit2:converter-gson:${rootProject.ext.retrofit_version}"
+    implementation "com.squareup.okhttp3:okhttp:${rootProject.ext.okhttp_version}"
+    implementation "com.squareup.okhttp3:logging-interceptor:${rootProject.ext.okhttp_version}"
     //JodaTime
-    implementation 'joda-time:joda-time:2.14.0'
-    //WaveView
-    //implementation 'com.gelitenight.waveview:waveview:1.0.0'
-    implementation 'com.github.gelitenight:WaveView:master'
+    implementation 'joda-time:joda-time:2.15.1'
+    // WaveView has no tagged release. Its view only uses Android framework APIs.
+    implementation('com.github.gelitenight:WaveView:master') {
+        exclude group: 'com.android.support'
+    }
     //WilliamChart
     implementation 'com.diogobernardino:williamchart:3.11.0'
     //DatePickerTimeline
@@ -115,8 +117,7 @@ dependencies {
     //InApp Update
     implementation 'com.google.android.play:app-update:2.1.0'
     //WorkManager
-    implementation "androidx.work:work-runtime-ktx:$work_version"
-    runtimeOnly "androidx.work:work-multiprocess:$work_version"
+    implementation "androidx.work:work-runtime:${rootProject.ext.work_version}"
 
     //Test
     testImplementation 'junit:junit:4.13.2'

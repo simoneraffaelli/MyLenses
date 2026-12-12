@@ -2,7 +2,9 @@ package sr.app.mylenses.utils.worker
 
 import android.content.Context
 import android.os.Build
+import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
@@ -25,6 +27,11 @@ class SyncManager {
             val oneTimeRequest: OneTimeWorkRequest =
                 OneTimeWorkRequestBuilder<UpdateResourcesWorker>()
                     .addTag(tag)
+                    .setConstraints(
+                        Constraints.Builder()
+                            .setRequiredNetworkType(NetworkType.CONNECTED)
+                            .build()
+                    )
                     .apply {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             this.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)

@@ -52,9 +52,7 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         oldDuration?.takeIf { it != Duration.undefined }?.let {
-            runCatching {
-                binding.spinner.setSelection(it.ordinal)
-            }
+            binding.spinner.setSelection(it.ordinal)
         }
     }
 
