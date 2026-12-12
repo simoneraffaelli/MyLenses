@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
@@ -17,6 +18,7 @@ import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
+import kotlinx.coroutines.launch
 import sr.app.mylenses.databinding.ActivityMainBinding
 import sr.app.mylenses.utils.checkUpdatePeriod
 import sr.app.mylenses.utils.log.w
@@ -47,10 +49,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkResourcesUpdate() {
-        SyncManager.lastUpdateCheck?.let {
-            if (it.plusDays(checkUpdatePeriod).isBeforeNow)
+        lifecycleScope.launch {
+            val lastCheck = SyncManager.lastUpdateCheck()
+            if (lastCheck == null || lastCheck.plusDays(checkUpdatePeriod).isBeforeNow) {
                 SyncManager.createDownloadWorker(applicationContext)
-        } ?: SyncManager.createDownloadWorker(applicationContext)
+            }
+        }
     }
 
     override fun onResume() {

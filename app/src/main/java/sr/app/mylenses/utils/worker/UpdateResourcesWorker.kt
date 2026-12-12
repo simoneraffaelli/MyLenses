@@ -45,7 +45,7 @@ class UpdateResourcesWorker(context: Context, parameters: WorkerParameters) :
             RepositoryManager.resourcesRepository.updateFromApi(it.map())
         }
 
-        SyncManager.lastUpdateCheck = DateTime.now()
+        SyncManager.recordUpdateCheck()
     }
 
     private suspend fun download() {
