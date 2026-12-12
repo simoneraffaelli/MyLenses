@@ -69,7 +69,7 @@ android {
     }
 
     sourceSets {
-        getByName("androidTest").assets.srcDir("schemas")
+        getByName("androidTest").assets.directories.add("schemas")
     }
 
     testOptions {

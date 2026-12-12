@@ -14,6 +14,7 @@ import sr.app.mylenses.utils.data.database.models.LensPairModel
 import sr.app.mylenses.utils.data.database.models.LensStateModel
 import sr.app.mylenses.utils.data.database.models.ResourceModel
 import sr.app.mylenses.utils.data.databaseName
+import sr.app.mylenses.utils.preferences.SPFileName
 
 @Keep
 @Database(
@@ -35,11 +36,13 @@ abstract class AppDatabase : RoomDatabase() {
             instance ?: buildDatabase(context).also { instance = it }
         }
 
-        private fun buildDatabase(context: Context) = Room.databaseBuilder(
-            context,
-            AppDatabase::class.java, databaseName
-        )
+        internal fun buildDatabase(
+            context: Context,
+            name: String = databaseName,
+            preferencesName: String = SPFileName
+        ) = Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
             .addMigrations(migration1To100, migration100To101)
+            .addCallback(LensStateImport(context.applicationContext, preferencesName))
             .build()
     }
 }
