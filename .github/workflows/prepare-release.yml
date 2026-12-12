@@ -1,0 +1,52 @@
+name: Prepare unsigned release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: Build unsigned App Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-android
+      - name: Build without signing or uploading mappings
+        run: |
+          test ! -f app/signing/signing.properties
+          ./gradlew :app:bundleRelease -x :app:uploadCrashlyticsMappingFileRelease
+      - name: Verify bundle and prepare draft notes
+        run: |
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          unzip -tq "$bundle"
+          unzip -Z1 "$bundle" > "$RUNNER_TEMP/entries"
+          if grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$' "$RUNNER_TEMP/entries"; then
+            echo "::error::Unexpected signature in bundle"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$bundle" dist/
+          (cd dist && sha256sum app-release.aab > SHA256SUMS)
+          {
+            echo "Unsigned build for $GITHUB_SHA"
+            echo
+            if tag=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null); then
+              echo "Changes since $tag"
+              git log --no-merges --format='- %s (%h)' "$tag..HEAD"
+            else
+              echo "Latest changes"
+              git log -20 --no-merges --format='- %s (%h)'
+            fi
+          } > dist/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

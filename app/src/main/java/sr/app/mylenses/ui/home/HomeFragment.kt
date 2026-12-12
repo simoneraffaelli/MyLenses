@@ -4,6 +4,9 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.FragmentNavigator
 import androidx.navigation.navGraphViewModels
@@ -34,6 +37,11 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
         binding.container.layoutTransition.enableTransitionType(LayoutTransition.CHANGING)
 
         binding.carouselTextView.textList = curiosities
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.button) { view, insets ->
+            view.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
+            insets
+        }
 
         binding.addNewLensesButton.setOnClickListener {
             safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToAddNewLensesBottomSheetFragment())

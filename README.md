@@ -10,6 +10,22 @@ The project uses Kotlin DSL. Edit `gradle/libs.versions.toml` for libraries and 
 
 Only WaveView, AndroidTopSheet and DatePickerTimeline resolve from JitPack. Their AAR and POM checksums are recorded in `gradle/verification-metadata.xml`. When upgrading one, verify the artifact before changing its checksums. WaveView has no tagged release.
 
+### Continuous integration
+
+Android CI runs on PRs and pushes to `2026-update` and `main`. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8` and checks for changed or untracked Room schemas in `app/schemas`. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
+
+New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
+
+The smoke test opens the new lenses dialog and returns home on API 28 and 37. It runs after pushes to both branches, on PRs changing the test or its workflow, and on manual dispatch. For a local run, use a fresh emulator and run `./gradlew :app:connectedDebugAndroidTest`. The test grants notification permission on Android 13 and above.
+
+### Updates and release preparation
+
+Dependabot checks Gradle (including the catalog and wrapper) and GitHub Actions on Mondays at 09:00 Europe/Rome. Each ecosystem can open up to three version update PRs against `2026-update`. Review the wrapper checksum when upgrading Gradle. Update both target branches in `.github/dependabot.yml` when development moves back to `main`.
+
+Run **Prepare unsigned release** manually in Actions to build an unsigned AAB with its SHA-256 checksum and draft notes. This skips Crashlytics mapping upload. The artifact expires after seven days. Signing and distribution remain manual.
+
+GitHub requires the Dependabot configuration and manually dispatched workflows on the default branch before those features become available.
+
 ### Release signing
 
 Debug builds and tests require no signing credentials. Release builds are unsigned unless `app/signing/signing.properties` exists. To sign locally, copy `app/signing.properties.example` to that path and fill in the four values. Use the existing upload keystore for Play updates. Keep the properties file and keystore outside version control.
