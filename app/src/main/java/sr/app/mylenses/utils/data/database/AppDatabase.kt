@@ -19,7 +19,7 @@ import sr.app.mylenses.utils.preferences.SPFileName
 @Keep
 @Database(
     entities = [LensModel::class, LensPairModel::class, ResourceModel::class, LensStateModel::class],
-    version = 101,
+    version = 102,
     exportSchema = true,
     autoMigrations = []
 )
@@ -41,7 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
             name: String = databaseName,
             preferencesName: String = SPFileName
         ) = Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
-            .addMigrations(migration1To100, migration100To101)
+            .addMigrations(migration1To100, migration100To101, migration101To102)
             .addCallback(LensStateImport(context.applicationContext, preferencesName))
             .build()
     }

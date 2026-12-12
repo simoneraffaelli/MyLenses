@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.google.errorprone.annotations.Keep
 import org.joda.time.DateTime
+import org.joda.time.LocalDate
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.mapper.Mapper
@@ -24,9 +25,16 @@ class LensModel(
     var initDate: DateTime,
     @ColumnInfo(name = "end_date")
     val endDate: DateTime?,
+    @ColumnInfo(name = "init_day")
+    var initDay: String? = initDate.toLocalDate().toString(),
+    @ColumnInfo(name = "reminder_muted", defaultValue = "0")
+    var reminderMuted: Boolean = false,
+    @ColumnInfo(name = "reminded_on")
+    val remindedOn: String? = null
 ) : Mapper<Lens> {
     override fun map(): Lens {
-        return Lens(type, duration, initDate, endDate)
+        val start = initDay?.let { initDate.withDate(LocalDate.parse(it)) } ?: initDate
+        return Lens(type, duration, start, endDate)
     }
 
 }

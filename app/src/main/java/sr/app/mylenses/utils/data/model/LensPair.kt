@@ -7,5 +7,5 @@ class LensPair(
     val id: Long = 0
 ) {
     val equalExpiration: Boolean =
-        leftLens.expirationDate.dayOfYear() == rightLens.expirationDate.dayOfYear()
+        leftLens.expirationDate.toLocalDate() == rightLens.expirationDate.toLocalDate()
 }
