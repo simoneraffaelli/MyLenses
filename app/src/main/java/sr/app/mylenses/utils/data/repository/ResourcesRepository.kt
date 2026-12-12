@@ -15,9 +15,12 @@ internal class ResourcesRepository(
     private val api: ApiCallList,
     private val files: LanguageFiles
 ) {
-    suspend fun needsRepair(): Boolean = dao.languages().any {
-        isLanguageFile(it.fileName) &&
-            (it.lastSynchronized?.millis != it.lastUpdated.millis || !files.isValid(it.fileName))
+    suspend fun needsRepair(): Boolean {
+        // Older workers could record a successful check even when the manifest request failed.
+        val languages = dao.languages().filter { isLanguageFile(it.fileName) }
+        return languages.isEmpty() || languages.any {
+            it.lastSynchronized?.millis != it.lastUpdated.millis || !files.isValid(it.fileName)
+        }
     }
 
     suspend fun synchronize(): SyncResult {

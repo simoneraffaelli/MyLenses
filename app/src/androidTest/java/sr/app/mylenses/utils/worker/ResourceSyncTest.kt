@@ -1,11 +1,18 @@
 package sr.app.mylenses.utils.worker
 
+import android.content.Context
 import android.util.AtomicFile
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
 import com.google.gson.JsonObject
 import com.google.gson.JsonSyntaxException
 import kotlinx.coroutines.CancellationException
@@ -33,6 +40,8 @@ import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class ResourceSyncTest {
@@ -78,9 +87,43 @@ class ResourceSyncTest {
         recordSuccess = { preferences.recordUpdateCheck(now) }
     )
 
+    class LocalWorker(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
+        override fun doWork() = Result.success()
+    }
+
+    @Test
+    fun repeatedPushKeepsTheOriginalNetworkConstrainedWork() {
+        val manager = WorkManager.getInstance(context)
+        val tag = "test-sync-" + UUID.randomUUID()
+        var initial = true
+        val queue = SyncQueue {
+            OneTimeWorkRequestBuilder<LocalWorker>().apply {
+                // Keep the first request pending even when this test runs on a connected device.
+                if (initial) setInitialDelay(1, TimeUnit.DAYS)
+            }
+        }
+        fun pending() = manager.getWorkInfosForUniqueWork(tag).get(10, TimeUnit.SECONDS).single()
+        try {
+            queue.enqueue(manager, tag, push = false).result.get(10, TimeUnit.SECONDS)
+            initial = false
+            val original = pending()
+            assertEquals(NetworkType.CONNECTED, original.constraints.requiredNetworkType)
+            repeat(5) {
+                queue.enqueue(manager, tag, push = true).result.get(10, TimeUnit.SECONDS)
+            }
+            val kept = pending()
+            assertEquals(original.id, kept.id)
+            assertEquals(WorkInfo.State.ENQUEUED, kept.state)
+            assertEquals(0, kept.runAttemptCount)
+        } finally {
+            manager.cancelUniqueWork(tag).result.get(10, TimeUnit.SECONDS)
+        }
+    }
+
     @Test
     fun badManifestNeverStartsDownloadsOrAdvancesLastCheck() = runBlocking {
         preferences.recordUpdateCheck(now.minusDays(8))
+        assertTrue(repository.needsRepair())
         manifest = { Response.error(503, "".toResponseBody()) }
         assertEquals(SyncResult.Retry, sync())
         manifest = { Response.success(null) }
@@ -185,7 +228,8 @@ class ResourceSyncTest {
         // Simulate process death before finishWrite or failWrite.
         target.startWrite().use { it.write("{".toByteArray()) }
         assertEquals("Salve", files.load(name)["hi"])
-        dao.update(italian.map().map())
+        val pending = italian.map()
+        dao.update(pending.map())
         assertTrue(repository.needsRepair())
         assertEquals(SyncResult.Success, sync())
         assertEquals("Nuovo", files.load(name)["hi"])
