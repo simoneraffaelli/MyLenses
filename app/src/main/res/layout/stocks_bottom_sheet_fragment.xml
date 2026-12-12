@@ -22,6 +22,7 @@
         android:background="@null"
         android:cursorVisible="false"
         android:inputType="number"
+        android:saveEnabled="false"
         android:padding="4dp"
         android:selectAllOnFocus="true"
         android:textColor="@color/secondaryColor"

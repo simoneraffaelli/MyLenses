@@ -1,7 +1,7 @@
 package sr.app.mylenses.utils.data.database.dao
 
-import androidx.lifecycle.LiveData
 import androidx.room.*
+import kotlinx.coroutines.flow.Flow
 import org.joda.time.DateTime
 import sr.app.mylenses.utils.data.database.models.LensModel
 import sr.app.mylenses.utils.data.database.models.LensPairEmbeddedModel
@@ -15,14 +15,14 @@ import sr.app.mylenses.utils.data.model.LensPair
 abstract class LensesDao {
     @Transaction
     @Query("SELECT * FROM lens_pair WHERE is_active = 1")
-    abstract fun getActiveLensPairLiveData(): LiveData<LensPairEmbeddedModel?>
+    abstract fun observeActivePair(): Flow<LensPairEmbeddedModel?>
 
     @Transaction
     @Query("SELECT * FROM lens_pair WHERE is_active = 1")
     abstract suspend fun getActiveLensPair(): LensPairEmbeddedModel?
 
     @Query("SELECT * FROM lens WHERE init_date > (:dateMillis - (duration * 86400000)) ORDER BY init_date")
-    abstract fun getLastMonthLenses(dateMillis: Long): LiveData<List<LensModel>>
+    abstract fun observeHistory(dateMillis: Long): Flow<List<LensModel>>
 
     @Query("UPDATE lens SET reminder_muted = 1 WHERE id IN (:ids) AND end_date IS NULL")
     abstract suspend fun muteReminders(ids: List<Long>): Int
@@ -31,7 +31,7 @@ abstract class LensesDao {
     abstract suspend fun markReminded(ids: List<Long>, day: String): Int
 
     @Query("SELECT stocks FROM lens_state WHERE id = 1")
-    abstract fun observeStocks(): LiveData<Int>
+    abstract fun observeStocks(): Flow<Int>
 
     @Query("SELECT * FROM lens_state WHERE id = 1")
     abstract suspend fun getLensState(): LensStateModel

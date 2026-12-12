@@ -16,10 +16,12 @@ on:
       - 'app/src/main/java/sr/app/mylenses/utils/lang/**'
       - 'app/src/main/java/sr/app/mylenses/utils/notifications/push/**'
       - 'app/src/main/assets/languages/**'
-      - 'app/src/main/java/sr/app/mylenses/ui/addnewlenses/**'
-      - 'app/src/main/java/sr/app/mylenses/ui/stocks/**'
+      - 'app/src/main/java/sr/app/mylenses/ui/**'
+      - 'app/src/main/java/sr/app/mylenses/view/**'
+      - 'app/src/main/java/sr/app/mylenses/BaseBottomSheetDialog.kt'
+      - 'app/src/main/res/layout/**'
+      - 'app/src/main/res/navigation/**'
       - 'app/src/main/java/sr/app/mylenses/utils/notifications/local/**'
-      - 'app/src/main/java/sr/app/mylenses/ui/settings/**'
       - 'app/src/main/AndroidManifest.xml'
   workflow_dispatch:
 
