@@ -68,6 +68,17 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        animationsDisabled = true
+    }
+
+    lint {
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        // Dependabot checks remote releases independently of source changes.
+        disable += "NewerVersionAvailable"
+    }
+
     packaging {
         resources.excludes += setOf(
             "META-INF/DEPENDENCIES", "META-INF/LICENSE", "META-INF/LICENSE.txt",
@@ -130,4 +141,7 @@ dependencies {
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.espresso.core)
 }
