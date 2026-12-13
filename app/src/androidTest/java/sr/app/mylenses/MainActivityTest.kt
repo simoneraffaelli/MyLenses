@@ -34,19 +34,21 @@ import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.view.CarouselTextView
 
+internal fun grantNotificationPermission() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.grantRuntimePermission(
+            instrumentation.targetContext.packageName,
+            Manifest.permission.POST_NOTIFICATIONS
+        )
+    }
+}
+
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
 
     @Before
-    fun grantNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val instrumentation = InstrumentationRegistry.getInstrumentation()
-            instrumentation.uiAutomation.grantRuntimePermission(
-                instrumentation.targetContext.packageName,
-                Manifest.permission.POST_NOTIFICATIONS
-            )
-        }
-    }
+    fun setUp() = grantNotificationPermission()
 
     @Test
     fun detachingTheCarouselLeavesUnrelatedCallbacksAlone() {

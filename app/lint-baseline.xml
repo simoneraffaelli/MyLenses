@@ -50,15 +50,6 @@
         id="VectorRaster"
         message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more">
         <location
-            file="src/main/res/drawable/ic_comingsoon.xml"
-            line="3"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="VectorRaster"
-        message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more">
-        <location
             file="src/main/res/drawable/ic_logout.xml"
             line="2"
             column="20"/>
