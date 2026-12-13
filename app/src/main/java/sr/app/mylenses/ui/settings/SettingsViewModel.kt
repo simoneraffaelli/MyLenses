@@ -15,22 +15,33 @@ import java.time.LocalTime
 internal data class SettingsUiState(
     val time: LocalTime? = null,
     val retryTime: LocalTime? = null,
+    val readFailed: Boolean = false,
     val saving: Boolean = false,
     val failed: Boolean = false
 )
 
 internal class SettingsViewModel(
-    time: Flow<LocalTime>,
+    private val time: Flow<LocalTime>,
     private val saveTime: suspend (LocalTime) -> Unit
 ) : ViewModel() {
     private val state = MutableStateFlow(SettingsUiState())
     val uiState = state.asStateFlow()
 
     init {
+        observeTime()
+    }
+
+    fun retryRead() {
+        if (!state.value.readFailed) return
+        state.update { it.copy(readFailed = false) }
+        observeTime()
+    }
+
+    private fun observeTime() {
         viewModelScope.launch {
             time.catch { failure ->
                 w(failure)
-                state.update { it.copy(failed = true) }
+                state.update { it.copy(time = null, readFailed = true) }
             }.collect { time -> state.update { it.copy(time = time) } }
         }
     }

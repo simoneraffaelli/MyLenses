@@ -223,6 +223,53 @@ class ResourceSyncTest {
     }
 
     @Test
+    fun omittedLanguageRetainsItsRevisionWhenAnOlderManifestReintroducesIt() = runBlocking {
+        assertEquals(SyncResult.Success, sync())
+        manifest = { Response.success(listOf(english)) }
+        assertEquals(SyncResult.Success, sync())
+        assertNull(dao.getResource(name))
+        manifest = { Response.success(listOf(italian.copy(lastUpdated = version.minusDays(1)))) }
+        download = { Response.success(labels("Vecchio")) }
+        assertEquals(SyncResult.Success, sync())
+        assertEquals(listOf("it.json", "en.json"), calls)
+        assertEquals("Nuovo", files.load(name)["hi"])
+        assertEquals(version.millis, dao.getResource(name)?.lastSynchronized?.millis)
+        assertFalse(repository.needsRepair())
+    }
+
+    @Test
+    fun verifiedLegacyFileKeepsItsRevisionWhenItsRowIsRetired() = runBlocking {
+        files.save(name, labels("Salve"))
+        dao.update(italian.map().map())
+        assertEquals(1, dao.markInstalled(name, version.millis))
+        manifest = { Response.success(listOf(english)) }
+        assertEquals(SyncResult.Success, sync())
+        assertNull(dao.getResource(name))
+        assertEquals(version.millis, files.installedRevision(name, null))
+        assertEquals("Salve", files.load(name)["hi"])
+    }
+
+    @Test
+    fun committedFileSurvivesFailedMetadataWriteAndStaleManifest() = runBlocking {
+        val db = database.openHelper.writableDatabase
+        db.execSQL(
+            """CREATE TRIGGER interrupt BEFORE UPDATE OF sync_date ON resources
+               WHEN NEW.sync_date = NEW.last_updated BEGIN SELECT RAISE(ABORT, 'interrupted'); END"""
+        )
+        assertEquals(SyncResult.Failure, sync())
+        assertNull(requireNotNull(dao.getResource(name)).lastSynchronized)
+        assertEquals("Nuovo", files.load(name)["hi"])
+        db.execSQL("DROP TRIGGER interrupt")
+        manifest = { Response.success(listOf(italian.copy(lastUpdated = version.minusDays(1)))) }
+        download = { Response.success(labels("Vecchio")) }
+        assertEquals(SyncResult.Success, sync())
+        assertEquals(listOf("it.json"), calls)
+        assertEquals("Nuovo", files.load(name)["hi"])
+        assertEquals(version.millis, dao.getResource(name)?.lastSynchronized?.millis)
+        assertFalse(repository.needsRepair())
+    }
+
+    @Test
     fun obsoletePendingRowsRetireOnlyAfterACompleteSyncAndLeaveCachedFilesReadable() = runBlocking {
         files.save(name, labels("Salve"))
         dao.update(italian.map().map())

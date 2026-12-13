@@ -56,9 +56,11 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
         val date = draft.start
         binding.datepicker.apply {
             setOnDateSelectedListener(null)
-            val first = firstPickerDay(date.year, DateTime.now())
+            // Show an existing opening day even when travelling moved the clock back.
+            val last = maxOf(today, date.toLocalDate())
+            val first = firstPickerDay(date.year, DateTime.now().withDate(last))
             setFirstVisibleDate(first.year, first.monthOfYear - 1, first.dayOfMonth)
-            setLastVisibleDate(today.year, today.monthOfYear - 1, today.dayOfMonth)
+            setLastVisibleDate(last.year, last.monthOfYear - 1, last.dayOfMonth)
             setSelectedDate(date.year, date.monthOfYear - 1, date.dayOfMonth)
             setOnDateSelectedListener { year, month, day, _ ->
                 val selected = LocalDate(year, month + 1, day)
@@ -81,7 +83,7 @@ class LensFragment : BaseFragment<LensFragmentBinding>(LensFragmentBinding::infl
 }
 
 // TimelineView counts whole 24-hour intervals. Starting in winter can hide today in summer.
-// Extend the past range to the nearest month with a matching offset, keeping today as the limit.
+// Extend the past range to the nearest month with a matching offset, keeping the selected limit visible.
 internal fun firstPickerDay(openingYear: Int, now: DateTime): LocalDate {
     val january = LocalDate(minOf(openingYear, now.year) - 1, 1, 1)
     val offset = now.zone.getOffset(now.millis)

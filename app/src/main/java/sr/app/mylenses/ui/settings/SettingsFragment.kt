@@ -42,7 +42,11 @@ class SettingsFragment : BaseFragment<SettingsFragmentBinding>(SettingsFragmentB
         }
         collectState(viewModel.uiState, Lifecycle.State.RESUMED) { state ->
             binding.notificationsOff.isVisible = !NotificationsHelper(requireContext()).enabled()
-            binding.time.isEnabled = !state.saving && state.time != null
+            binding.time.isEnabled = !state.saving && (state.time != null || state.readFailed)
+            if (state.readFailed) {
+                binding.time.setText(R.string.reminder_retry_read)
+                binding.time.setOnClickListener { viewModel.retryRead() }
+            }
             state.time?.let { time ->
                 val is24Hour = DateFormat.is24HourFormat(requireContext())
                 val locale = resources.configuration.locales[0]

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -226,6 +227,25 @@ class ScreenViewModelsTest {
     }
 
     @Test
+    fun editingTheOtherEyePreservesAStoredDayAheadOfTheLocalClock() = runTest {
+        val original = Lens(Type.Left, Duration.weekly, now.plusDays(1))
+        store.activePair.value = LensPair(original, pair(3).rightLens, isActive = true, id = 3)
+        val handle = SavedStateHandle(mapOf("pairId" to 3L))
+        val edit = editor(handle)
+        runCurrent()
+        edit.selectDay(Type.Left, now.plusDays(2).toLocalDate())
+        edit.selectDuration(Type.Right, Duration.annual)
+        val restored = editor(SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }))
+        runCurrent()
+        restored.save()
+        runCurrent()
+        val saved = store.edited.single()
+        assertEquals(original.initDate, saved.leftLens.initDate)
+        assertEquals(original.expirationDate, saved.leftLens.expirationDate)
+        assertEquals(Duration.annual, saved.rightLens.duration)
+    }
+
+    @Test
     fun invalidStockDraftSurvivesUpdatesAndOnlyResetClearsStock() = runTest {
         val handle = SavedStateHandle()
         val stocks = StocksViewModel(store, handle).track()
@@ -295,6 +315,25 @@ class ScreenViewModelsTest {
         store.history.value = listOf(Lens(Type.Left, Duration.weekly, start, start.plusDays(8), closed))
         runCurrent()
         assertEquals(1, charts.uiState.value.withinDeadline)
+    }
+
+    @Test
+    fun settingsCanRetryAReadWithoutReopeningTheScreen() = runTest {
+        var reads = 0
+        val time = flow {
+            if (++reads == 1) throw IOException("unavailable")
+            emit(LocalTime.NOON)
+        }
+        val settings = SettingsViewModel(time) {}.track()
+        runCurrent()
+        assertTrue(settings.uiState.value.readFailed)
+        assertFalse(settings.uiState.value.failed)
+        settings.retryRead()
+        settings.retryRead()
+        runCurrent()
+        assertEquals(2, reads)
+        assertFalse(settings.uiState.value.readFailed)
+        assertEquals(LocalTime.NOON, settings.uiState.value.time)
     }
 
     @Test

@@ -37,6 +37,9 @@ abstract class LensesDao {
     @Query("UPDATE lens SET reminded_on = :day WHERE id IN (:ids) AND end_date IS NULL")
     abstract suspend fun markReminded(ids: List<Long>, day: String): Int
 
+    @Query("UPDATE lens SET reminded_on = :previous WHERE id = :id AND reminded_on = :day AND end_date IS NULL")
+    abstract suspend fun restoreReminder(id: Long, day: String, previous: String?)
+
     @Query("SELECT stocks FROM lens_state WHERE id = 1")
     abstract fun observeStocks(): Flow<Int>
 
@@ -106,8 +109,11 @@ abstract class LensesDao {
             reminderMuted = false
         }
         duration = lens.duration
-        initDate = lens.initDate
-        initDay = lens.initDate.toLocalDate().toString()
+        val day = lens.initDate.toLocalDate().toString()
+        if (day != initDay) {
+            initDate = lens.initDate
+            initDay = day
+        }
     }
 
     private suspend fun closeActivePair(expectedId: Long?): Boolean {

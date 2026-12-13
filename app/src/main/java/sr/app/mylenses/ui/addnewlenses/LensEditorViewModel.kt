@@ -18,7 +18,12 @@ import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.data.repository.LensStore
 import sr.app.mylenses.utils.log.w
 
-internal data class LensDraft(val duration: Duration, val start: DateTime)
+internal data class LensDraft(val duration: Duration, val start: DateTime, val originalDay: LocalDate?) {
+    fun needsCorrection(today: LocalDate): Boolean {
+        val day = start.toLocalDate()
+        return day > today && day != originalDay
+    }
+}
 
 internal data class LensEditorUiState(
     val left: LensDraft? = null,
@@ -84,9 +89,12 @@ internal class LensEditorViewModel(
     private fun draft(eye: Type, duration: Duration, start: DateTime): LensDraft {
         val selected = handle.get<Int>("$eye.duration")?.let { Duration.fromInt(it) } ?: duration
         val day = handle.get<String>("$eye.day")?.let { LocalDate.parse(it) } ?: start.toLocalDate()
+        // A stored opening day can be ahead of the local clock after travelling.
+        val original = start.toLocalDate().takeIf { pairId != 0L }
         return LensDraft(
             selected.takeUnless { it == Duration.undefined } ?: Duration.weekly,
-            start.withDate(minOf(day, now().toLocalDate()))
+            if (day == original) start else start.withDate(minOf(day, now().toLocalDate())),
+            original
         ).also { remember(eye, it) }
     }
 
@@ -121,10 +129,10 @@ internal class LensEditorViewModel(
         val left = current.left ?: return
         val right = current.right ?: return
         val today = now().toLocalDate()
-        if (left.start.toLocalDate() > today || right.start.toLocalDate() > today) {
+        if (left.needsCorrection(today) || right.needsCorrection(today)) {
             // The device date changed while the sheet was open. Require a second confirmation.
-            selectDay(Type.Left, minOf(today, left.start.toLocalDate()))
-            selectDay(Type.Right, minOf(today, right.start.toLocalDate()))
+            if (left.needsCorrection(today)) selectDay(Type.Left, today)
+            if (right.needsCorrection(today)) selectDay(Type.Right, today)
             state.update { it.copy(failed = true) }
             return
         }

@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
-import androidx.core.net.toUri
 import sr.app.mylenses.MainActivity
 import sr.app.mylenses.R
 import sr.app.mylenses.utils.data.enums.Type
@@ -30,11 +29,7 @@ class NotificationBuilder {
             val pendingIntent: PendingIntent =
                 PendingIntent.getActivity(context, notificationId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-            val silenceIntent = Intent(context, NotificationsBroadcastReceiver::class.java).apply {
-                action = actionSilence
-                data = "mylenses://reminder/${reminder.key}".toUri()
-                putExtra(reminderKey, reminder.key)
-            }
+            val silenceIntent = NotificationScheduler.silenceIntent(context, reminder.key)
             val silencePendingIntent: PendingIntent =
                 PendingIntent.getBroadcast(context, notificationId, silenceIntent, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 

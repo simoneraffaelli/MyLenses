@@ -1,6 +1,7 @@
 package sr.app.mylenses.utils.notifications.local
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -10,7 +11,10 @@ import androidx.core.content.ContextCompat
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.log.w
 
-internal class NotificationsHelper(private val context: Context) {
+internal class NotificationsHelper(
+    private val context: Context,
+    private val post: (Int, Notification) -> Unit = NotificationManagerCompat.from(context)::notify
+) {
     private val manager = requireNotNull(context.getSystemService(NotificationManager::class.java))
 
     fun enabled(): Boolean {
@@ -35,15 +39,18 @@ internal class NotificationsHelper(private val context: Context) {
 
     fun notify(reminder: Reminder): Boolean {
         if (!enabled()) return false
+        val notification = NotificationBuilder.build(context, reminder)
         return try {
-            NotificationManagerCompat.from(context).notify(
-                reminder.notificationId, NotificationBuilder.build(context, reminder)
-            )
+            post(reminder.notificationId, notification)
             true
         } catch (failure: SecurityException) {
             // Permission may have changed between the check and delivery.
             w(failure)
             false
+        } catch (failure: RuntimeException) {
+            // The system may have accepted the post. Keep today's reservation and arm tomorrow.
+            w(failure)
+            true
         }
     }
 }

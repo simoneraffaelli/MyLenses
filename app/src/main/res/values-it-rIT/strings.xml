@@ -11,6 +11,7 @@
     <string name="reminder_description">Dal giorno della scadenza riceverai un promemoria ogni giorno intorno a questo orario locale. Se le due lenti scadono insieme, riceverai un solo avviso.</string>
     <string name="reminder_silence_info">«Silenzia» interrompe i promemoria per le lenti indicate nella notifica. La coppia attiva e lo storico restano invariati.</string>
     <string name="reminder_disabled">Notifiche disattivate. Apri le impostazioni di Android</string>
+    <string name="reminder_retry_read">Riprova a caricare l’orario</string>
     <string name="reminder_save_error">Impossibile salvare l’orario. Riprova.</string>
     <string name="reminder_back">Indietro</string>
     <string name="save_error">Impossibile salvare le modifiche. Riprova.</string>

@@ -20,7 +20,7 @@ Device tests run on API 28 and 37 after pushes to both branches, on PRs touching
 
 ### Screen state
 
-Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The fragments collect StateFlow while their views are active. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. An empty stock field disables Save and Reset explicitly writes zero.
+Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The fragments collect StateFlow while their views are active. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. The editor rejects new future dates and preserves existing opening days when travel moves the local date back. An empty stock field disables Save and Reset explicitly writes zero.
 
 Lens lifetimes are fixed at 7, 14, 31, 60, 120, 180 and 365 days. The legacy `quarterly` key denotes four months (120 days). Only today or past opening dates can be selected. The countdown reaches zero on the expiry date. An add draft records the latest pair ID so that Room can reject a replay after a previous commit.
 
@@ -40,11 +40,11 @@ At startup, check for updates if the last successful sync was at least seven day
 | Missing or corrupt cache | Read bundled translations and fetch a replacement even if Room has the same version. |
 | Repeated push | Coalesce pending pushes with KEEP. A push after a fetch starts can request a follow-up without interrupting the active fetch. |
 
-Each dictionary is a JSON object of strings. The app validates it before replacing the cached file with AtomicFile. Missing keys fall back to the bundled locale and then bundled English. Room's `sync_date` stores the installed server version (`last_updated`), so the device clock does not affect version comparisons. A legacy timestamp that differs from the server version causes one refresh. DataStore records the device time only after the entire sync succeeds.
+Each dictionary is a JSON object of strings. The app validates it and writes the labels and server revision together using AtomicFile. A newer cached revision survives both manifest omissions and interrupted Room updates. Missing keys fall back to the bundled locale and then bundled English. Room's `sync_date` stores the installed server version (`last_updated`), so the device clock does not affect version comparisons. A legacy timestamp that differs from the server version causes one refresh. DataStore records the device time only after the entire sync succeeds.
 
 ### Lens reminders
 
-Open the gear on the home screen to select a daily local time (default 09:00). DataStore persists the time. Android may defer the inexact alarm to save battery. If storage fails during reconciliation, a separate inexact retry is scheduled after 15 minutes. A successful refresh cancels the retry.
+Open the gear on the home screen to select a daily local time (default 09:00). DataStore persists the time. Android may defer the inexact alarm to save battery. If storage fails during reconciliation, a separate inexact retry is scheduled after 15 minutes. A successful refresh cancels the general retry. A failed Silence write has its own retry keyed to the original pair and expiration. If reading the time fails, tap the retry button in Settings.
 
 | Event | Behavior |
 | --- | --- |
@@ -58,7 +58,7 @@ Open the gear on the home screen to select a daily local time (default 09:00). D
 | Daylight saving | Keep wall time. Move through a spring gap and use the earlier offset in an autumn overlap. |
 | Notifications disabled | Cancel reminders and check again on permission changes or when the app resumes. |
 
-The receiver handles system events and app-owned pending intents. It reads the saved pair before delivery. The download worker keeps its own notification ID.
+The receiver handles system events and app-owned pending intents. Room reserves the day before Android receives the notification. A definite rejection releases the reservation. If the process stops after the reservation or delivery is uncertain, that day's alert may be missed. Recovery keeps the reservation to avoid duplicates and schedules the next day. The download worker keeps its own notification ID.
 
 ### Data upgrades and recovery
 

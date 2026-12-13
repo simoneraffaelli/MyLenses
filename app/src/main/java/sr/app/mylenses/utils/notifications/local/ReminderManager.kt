@@ -22,11 +22,11 @@ internal class ReminderManager(
     context: Context,
     private val database: AppDatabase,
     private val preferences: ReminderPreferences,
+    private val notifications: NotificationsHelper = NotificationsHelper(context),
     private val now: () -> ZonedDateTime = { ZonedDateTime.now() }
 ) {
     private val mutex = Mutex()
     private val scheduler = NotificationScheduler(context)
-    private val notifications = NotificationsHelper(context)
     private val dao = database.lensesDao()
 
     val time = preferences.settings.map { it.time }.distinctUntilChanged()
@@ -39,54 +39,89 @@ internal class ReminderManager(
     }
 
     suspend fun refresh(silenceKey: String? = null) = mutex.withLock {
-        refreshLocked(silenceKey)
+        withContext(NonCancellable) {
+            refreshLocked(silenceKey)
+        }
     }
 
     private suspend fun refreshLocked(silenceKey: String? = null, reportFailure: Boolean = false) {
+        var pendingSilence = silenceKey
         try {
-            reconcile(silenceKey)
+            if (silenceKey != null) {
+                silence(silenceKey)
+                pendingSilence = null
+                scheduler.cancelSilenceRetry(silenceKey)
+            }
+            reconcile()
         } catch (failure: Exception) {
             if (failure !is IOException && failure !is SQLiteException) throw failure
             // The one-shot wake-up may already have fired. Retry even if the app stays closed.
-            scheduler.retry()
+            scheduler.retry(pendingSilence)
             if (reportFailure) throw failure
             w(failure)
         }
     }
 
-    private suspend fun reconcile(silenceKey: String? = null) = withContext(Dispatchers.IO) {
+    private suspend fun silence(key: String) {
+        // Persist the action even if DataStore is unavailable. Revalidate delayed actions in Room.
+        val today = now().toLocalDate()
+        val remaining = database.withTransaction {
+            val reminders = dao.getActiveLensPair()?.reminders(today).orEmpty()
+            reminders.firstOrNull { it.key == key }?.let {
+                check(dao.muteReminders(it.lensIds) == it.lensIds.size)
+            }
+            reminders.filter { it.key != key && it.expiration <= today }
+        }
+        notifications.clearObsolete(remaining)
+    }
+
+    private suspend fun reconcile() = withContext(Dispatchers.IO) {
         val settings = preferences.settings.first()
         val current = now()
         val today = current.toLocalDate()
         val slot = today.atTime(settings.time).atZone(current.zone)
         val enabled = notifications.enabled()
 
-        // Resolve every wake-up and action against Room, including alarms from older builds.
-        val reminders = database.withTransaction {
-            val active = dao.getActiveLensPair() ?: return@withTransaction emptyList<Reminder>()
-            val pending = active.reminders(today)
-            pending.firstOrNull { it.key == silenceKey }?.let {
-                check(dao.muteReminders(it.lensIds) == it.lensIds.size)
-            }
-            val valid = pending.filter { it.key != silenceKey && it.expiration <= today }
-            notifications.clearObsolete(if (enabled) valid else emptyList())
+        val slotReached = settings.scheduledAt == slot.toInstant().toEpochMilli() && !current.isBefore(slot)
+        // Keep a wake-up for rearming if the process dies between reservation and delivery.
+        if (enabled && slotReached) scheduler.retry()
 
-            // Only deliver a slot we actually armed for this pair and this local day.
-            // A delayed alarm can still arrive today, but we never replay missed days.
-            if (enabled && settings.scheduledPair == active.pair.id &&
-                settings.scheduledAt == slot.toInstant().toEpochMilli() && !current.isBefore(slot)
-            ) {
-                valid.filter { it.dueOn(today) }.forEach {
-                    if (notifications.notify(it)) {
-                        check(dao.markReminded(it.lensIds, today.toString()) == it.lensIds.size)
-                    }
-                }
+        // Commit the delivery day before posting. A rollback must never replay a dismissed alert.
+        val (original, due) = database.withTransaction {
+            val active = dao.getActiveLensPair()
+            val due = if (enabled && slotReached && active != null && settings.scheduledPair == active.pair.id) {
+                active.reminders(today).filter { it.dueOn(today) }
+            } else emptyList()
+            for (reminder in due) {
+                check(dao.markReminded(reminder.lensIds, today.toString()) == reminder.lensIds.size)
             }
-            dao.getActiveLensPair()?.reminders(today).orEmpty()
+            active to due
         }
 
-        if (reminders.isEmpty()) notifications.clearObsolete(emptyList())
-        val next = if (enabled) reminders.minOfOrNull { it.next(settings.time, current) } else null
+        // A concurrent edit can change the pair or its expiration after the reservation.
+        val active = if (due.isEmpty()) original else dao.getActiveLensPair()
+        val reminders = active?.reminders(today).orEmpty()
+        val valid = if (enabled) reminders.filter { it.expiration <= today } else emptyList()
+        notifications.clearObsolete(valid)
+        val rejected = due.filter { reminder ->
+            valid.any { it.key == reminder.key } && !notifications.notify(reminder)
+        }
+        if (rejected.isNotEmpty()) {
+            // Only a definite rejection can release a reservation. Keep the original slot for retry.
+            database.withTransaction {
+                val ids = rejected.flatMap { it.lensIds }
+                for (lens in listOfNotNull(original?.leftLens, original?.rightLens)) {
+                    if (lens.id in ids) dao.restoreReminder(lens.id, today.toString(), lens.remindedOn)
+                }
+            }
+            if (notifications.enabled()) {
+                scheduler.retry()
+                return@withContext
+            }
+        }
+        val next = if (enabled && rejected.isEmpty()) {
+            reminders.minOfOrNull { it.next(settings.time, current) }
+        } else null
         val at = next?.toInstant()?.toEpochMilli()
         val pairId = if (at != null) reminders.first().pairId else null
         if (settings.scheduledAt != at || settings.scheduledPair != pairId) {

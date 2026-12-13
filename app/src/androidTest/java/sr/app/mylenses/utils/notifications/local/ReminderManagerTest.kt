@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.joda.time.DateTime
@@ -128,6 +129,106 @@ class ReminderManagerTest {
         assertEquals(now.withHour(10).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
         assertNull(pending(NotificationScheduler.retryCode))
         assertNotNull(pending())
+    }
+
+    @Test
+    fun onlyDefiniteRejectionReleasesTheDeliveryDay() = runBlocking {
+        repository.addPair(pair(Duration.weekly))
+        val initial = active()
+        database.lensesDao().markReminded(listOf(initial.leftLens.id), "2032-01-07")
+        now = now.withHour(10)
+        var posts = 0
+        val helper = NotificationsHelper(context) { _, _ ->
+            if (++posts == 1) throw SecurityException("permission changed")
+            throw IllegalStateException("unknown result")
+        }
+        val subject = ReminderManager(context, database, preferences, helper) { now }
+        subject.refresh()
+        assertEquals("2032-01-07", active().leftLens.remindedOn)
+        assertNull(active().rightLens.remindedOn)
+        assertNotNull(pending(NotificationScheduler.retryCode))
+        subject.refresh()
+        assertEquals("2032-01-08", active().leftLens.remindedOn)
+        assertEquals("2032-01-08", active().rightLens.remindedOn)
+        assertEquals(now.plusDays(1).withHour(9).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+        subject.refresh()
+        assertEquals(2, posts)
+        assertNull(pending(NotificationScheduler.retryCode))
+    }
+
+    @Test
+    fun failedDeliveryTransactionCannotPostBeforeRetry() = runBlocking {
+        repository.addPair(pair())
+        now = now.withHour(10)
+        val db = database.openHelper.writableDatabase
+        db.execSQL(
+            """CREATE TRIGGER interrupt BEFORE UPDATE OF reminded_on ON lens
+               BEGIN SELECT RAISE(ABORT, 'interrupted'); END"""
+        )
+        var posts = 0
+        val helper = NotificationsHelper(context) { _, _ -> posts++ }
+        ReminderManager(context, database, preferences, helper) { now }.refresh()
+        assertEquals(0, posts)
+        assertNull(active().leftLens.remindedOn)
+        assertNotNull(pending(NotificationScheduler.retryCode))
+        expectNotifications()
+        db.execSQL("DROP TRIGGER interrupt")
+        receiver.handle(Intent(actionReminder), manager)
+        expectNotifications(leftLensNotificationId)
+        assertEquals("2032-01-08", active().leftLens.remindedOn)
+        notifications.cancel(leftLensNotificationId)
+        expectNotifications()
+        manager.refresh()
+        expectNotifications()
+        assertNull(pending(NotificationScheduler.retryCode))
+    }
+
+    @Test
+    fun silenceDoesNotDependOnReadingSettings() = runBlocking {
+        repository.addPair(pair())
+        now = now.withHour(10)
+        manager.refresh()
+        expectNotifications(leftLensNotificationId)
+        val key = active().reminders().first().key
+        val failing = object : DataStore<Preferences> by store {
+            override val data = flow<Preferences> { throw IOException("settings unavailable") }
+        }
+        val subject = ReminderManager(context, database, ReminderPreferences(failing)) { now }
+        receiver.handle(NotificationScheduler.silenceIntent(context, key), subject)
+        assertTrue(active().leftLens.reminderMuted)
+        expectNotifications()
+        assertNotNull(pending(NotificationScheduler.retryCode))
+        receiver.handle(Intent(actionReminder), manager)
+        assertTrue(active().leftLens.reminderMuted)
+        assertFalse(active().rightLens.reminderMuted)
+        assertNull(pending(NotificationScheduler.retryCode))
+    }
+
+    @Test
+    fun failedSilenceKeepsItsKeyAndRechecksTheActivePair() = runBlocking {
+        val db = database.openHelper.writableDatabase
+        for (replace in listOf(false, true)) {
+            repository.addPair(pair())
+            val key = active().reminders().first().key
+            val intent = NotificationScheduler.silenceIntent(context, key)
+            fun retry() = PendingIntent.getBroadcast(
+                context, NotificationScheduler.retryCode, intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
+            )
+            db.execSQL(
+                """CREATE TRIGGER interrupt BEFORE UPDATE OF reminder_muted ON lens
+                   BEGIN SELECT RAISE(ABORT, 'interrupted'); END"""
+            )
+            receiver.handle(intent, manager)
+            assertFalse(active().leftLens.reminderMuted)
+            db.execSQL("DROP TRIGGER interrupt")
+            if (replace) repository.addPair(pair()) else manager.refresh()
+            assertNotNull(retry())
+            receiver.handle(intent, manager)
+            assertEquals(!replace, active().leftLens.reminderMuted)
+            assertFalse(active().rightLens.reminderMuted)
+            assertNull(retry())
+        }
     }
 
     @Test

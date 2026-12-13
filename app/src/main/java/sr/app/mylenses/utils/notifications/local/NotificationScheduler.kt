@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import androidx.core.net.toUri
 import sr.app.mylenses.utils.data.enums.Type
 import java.util.concurrent.TimeUnit
 
@@ -13,8 +14,9 @@ internal class NotificationScheduler(private val context: Context) {
     private val receiver = Intent(context, NotificationsBroadcastReceiver::class.java)
 
     // A separate PendingIntent keeps a still-valid daily alarm intact during recovery.
-    fun retry() {
-        val intent = Intent(receiver).setAction(actionReminder)
+    fun retry(silenceKey: String? = null) {
+        val intent = if (silenceKey == null) Intent(receiver).setAction(actionReminder)
+        else silenceIntent(context, silenceKey)
         val pending = PendingIntent.getBroadcast(
             context, retryCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -24,6 +26,8 @@ internal class NotificationScheduler(private val context: Context) {
             pending
         )
     }
+
+    fun cancelSilenceRetry(key: String) = cancelExisting(retryCode, silenceIntent(context, key))
 
     fun schedule(at: Long?) {
         // Old builds used one repeating, action-less PendingIntent for each notification ID.
@@ -45,6 +49,14 @@ internal class NotificationScheduler(private val context: Context) {
 
     companion object {
         const val retryCode = 1
+
+        // Action and data are part of PendingIntent identity. Each silence retry is independent.
+        fun silenceIntent(context: Context, key: String) =
+            Intent(context, NotificationsBroadcastReceiver::class.java).apply {
+                action = actionSilence
+                data = "mylenses://reminder/${key}".toUri()
+                putExtra(reminderKey, key)
+            }
     }
 
     private fun cancelExisting(code: Int, intent: Intent) {

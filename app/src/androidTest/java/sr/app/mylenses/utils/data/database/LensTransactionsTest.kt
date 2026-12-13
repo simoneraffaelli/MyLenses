@@ -82,6 +82,24 @@ class LensTransactionsTest {
     }
 
     @Test
+    fun editingTheRightEyePreservesTheLeftOpeningInstantAndMuteAfterTravel() = runBlocking {
+        repository.addPair(pair())
+        val active = requireNotNull(dao.getActiveLensPair())
+        dao.muteReminders(listOf(active.leftLens.id))
+        // Simulate a change of time zone where the recorded day is now tomorrow.
+        val opening = active.leftLens.initDate.plusDays(1).toLocalDate().toString()
+        db.execSQL("UPDATE lens SET init_day = ? WHERE id = ?", arrayOf<Any?>(opening, active.leftLens.id))
+        val before = requireNotNull(repository.getActiveLensPair())
+        val right = Lens(Type.Right, Duration.annual, before.rightLens.initDate)
+        assertTrue(repository.editActivePair(LensPair(before.leftLens, right, true, before.id)))
+        val left = requireNotNull(dao.getActiveLensPair()).leftLens
+        assertEquals(active.leftLens.initDate.millis, left.initDate.millis)
+        assertEquals(opening, left.initDay)
+        assertEquals(before.leftLens.expirationDate, left.map().expirationDate)
+        assertTrue(left.reminderMuted)
+    }
+
+    @Test
     fun addChecksTheOriginalHistoryInsideTheStockTransaction() = runBlocking {
         repository.setStocks(8)
         val before = repository.latestPairId()

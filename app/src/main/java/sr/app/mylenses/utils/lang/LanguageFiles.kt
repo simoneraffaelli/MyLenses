@@ -49,9 +49,17 @@ internal class LanguageFiles(
         }
     }
 
-    private fun cached(name: String): JsonObject? = try {
+    private data class CachedLanguage(val labels: JsonObject, val revision: Long?)
+
+    private fun cached(name: String): CachedLanguage? = try {
         file(name).openRead().bufferedReader().use {
-            gson.fromJson(it, JsonObject::class.java)?.takeIf(::valid)
+            val json = gson.fromJson(it, JsonObject::class.java) ?: return@use null
+            // Legacy files contain only the flat dictionary.
+            if (valid(json)) return@use CachedLanguage(json, null)
+            val labels = json.get("labels")?.takeIf { it.isJsonObject }?.asJsonObject ?: return@use null
+            val revision = json.get("revision")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.asString?.toLongOrNull() ?: return@use null
+            labels.takeIf(::valid)?.let { CachedLanguage(it, revision) }
         }
     } catch (_: IOException) {
         null
@@ -69,7 +77,7 @@ internal class LanguageFiles(
                 // A missing locale still has the English defaults.
             }
         }
-        cached(name)?.entrySet()?.forEach { (key, value) ->
+        cached(name)?.labels?.entrySet()?.forEach { (key, value) ->
             // Older downloads can otherwise bring back the wrong interval or a known typo.
             val text = value.asString
             val obsolete = when (name) {
@@ -92,10 +100,22 @@ internal class LanguageFiles(
     @Synchronized
     fun isValid(name: String) = cached(name) != null
 
-    suspend fun save(name: String, json: JsonObject) {
+    suspend fun installedRevision(name: String, legacy: Long?): Long? {
+        val existing = synchronized(this) { cached(name) } ?: return null
+        existing.revision?.let { return it }
+        // Preserve a verified legacy revision before Room removes or replaces its row.
+        if (legacy != null) save(name, existing.labels, legacy)
+        return legacy
+    }
+
+    suspend fun save(name: String, json: JsonObject, revision: Long? = null) {
         require(valid(json)) { "Invalid language resource: $name" }
         val context = currentCoroutineContext()
-        val bytes = json.toString().toByteArray()
+        val content = if (revision == null) json else JsonObject().apply {
+            addProperty("revision", revision)
+            add("labels", json)
+        }
+        val bytes = content.toString().toByteArray()
         synchronized(this) {
             context.ensureActive()
             val target = file(name)
