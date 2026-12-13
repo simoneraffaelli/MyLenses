@@ -22,4 +22,17 @@
     <string name="reminder_back">Back</string>
     <string name="save_error">Could not save your changes. Try again.</string>
     <string name="pair_changed">The lens pair has changed. Reopen the editor.</string>
+    <string name="sheet_close">Close</string>
+    <string name="stocks_title">Stock</string>
+    <string name="stocks_prompt">How many lenses do you have left?</string>
+    <string name="stocks_available">Available lenses</string>
+    <string name="stocks_decrease">Remove one lens</string>
+    <string name="stocks_increase">Add one lens</string>
+    <string name="stocks_invalid">Enter a valid whole number, starting from zero.</string>
+    <string name="stocks_save">Save stock</string>
+    <string name="stocks_reset">Reset stock to zero</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">lens</item>
+        <item quantity="other">lenses</item>
+    </plurals>
 </resources>

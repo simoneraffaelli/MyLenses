@@ -267,6 +267,35 @@ class ScreenViewModelsTest {
     }
 
     @Test
+    fun stockDraftSurvivesAStoreUpdateAndPendingSaveIgnoresFurtherActions() = runTest {
+        val handle = SavedStateHandle()
+        val stocks = StocksViewModel(store, handle).track()
+        runCurrent()
+        stocks.edit("8")
+        store.stocks.value = 12
+        runCurrent()
+        assertEquals(12, stocks.uiState.value.stocks)
+        assertEquals("8", stocks.uiState.value.draft)
+        val restored = StocksViewModel(store, handle).track()
+        runCurrent()
+        assertEquals(8, restored.uiState.value.value)
+        val gate = CompletableDeferred<Unit>()
+        store.gate = gate
+        restored.save()
+        runCurrent()
+        assertTrue(restored.uiState.value.saving)
+        restored.edit("1")
+        restored.reset()
+        restored.save()
+        assertEquals("8", restored.uiState.value.draft)
+        assertTrue(store.stockWrites.isEmpty())
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(8), store.stockWrites)
+        assertTrue(restored.uiState.value.saved)
+    }
+
+    @Test
     fun stockErrorPreservesTheTypedValue() = runTest {
         val stocks = StocksViewModel(store, SavedStateHandle()).track()
         runCurrent()
@@ -402,6 +431,7 @@ class ScreenViewModelsTest {
 
         override suspend fun setStocks(stocks: Int) {
             if (fail) throw IOException("unavailable")
+            gate?.await()
             stockWrites.add(stocks)
             this.stocks.value = stocks
         }

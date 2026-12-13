@@ -21,7 +21,8 @@ import androidx.core.graphics.drawable.toDrawable
 
 abstract class BaseBottomSheetDialog<VB : ViewBinding>(
     private val inflate: Inflate<VB>,
-    @param:StyleRes private val style: Int? = null
+    @param:StyleRes private val style: Int? = null,
+    private val useCard: Boolean = true
 ) : BottomSheetDialogFragment() {
 
     private var _baseBinding: BaseBottomSheetLayoutBinding? = null
@@ -49,6 +50,10 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding>(
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        if (!useCard) {
+            _binding = inflate(inflater, container, false)
+            return binding.root
+        }
         _baseBinding = BaseBottomSheetLayoutBinding.inflate(inflater, container, false)
         _binding = inflate.invoke(layoutInflater, baseBinding.card, true)
         return baseBinding.root
