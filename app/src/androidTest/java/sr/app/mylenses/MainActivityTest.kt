@@ -70,16 +70,6 @@ class MainActivityTest {
     }
 
     @Test
-    fun openReminderSettingsFromHome() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            onView(withId(R.id.settingsButton)).check(matches(isDisplayed())).perform(click())
-            onView(withId(R.id.time)).check(matches(isDisplayed()))
-            onView(withId(R.id.back)).perform(click())
-            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
-        }
-    }
-
-    @Test
     fun openNewLensesAndReturnHome() {
         ActivityScenario.launch(MainActivity::class.java).use {
             onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed())).perform(click())

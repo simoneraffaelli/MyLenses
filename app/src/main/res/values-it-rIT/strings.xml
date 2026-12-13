@@ -6,6 +6,11 @@
     <string name="notification_silence_label">Silenzia</string>
     <string name="notification_left_title">La lente sinistra è scaduta</string>
     <string name="notification_right_title">La lente destra è scaduta</string>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
     <string name="reminder_settings">Promemoria lenti</string>
     <string name="reminder_time">Orario del promemoria</string>
     <string name="reminder_description">Dal giorno della scadenza riceverai un promemoria ogni giorno intorno a questo orario locale. Se le due lenti scadono insieme, riceverai un solo avviso.</string>
