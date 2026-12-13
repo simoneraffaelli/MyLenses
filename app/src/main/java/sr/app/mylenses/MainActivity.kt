@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,13 +21,12 @@ import com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import kotlinx.coroutines.launch
-import sr.app.mylenses.databinding.ActivityMainBinding
+import sr.app.mylenses.ui.navigation.MyLensesNavigation
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.worker.SyncManager
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityMainBinding
 
     private lateinit var appUpdateManager: AppUpdateManager
     private lateinit var installStateUpdatedListener: InstallStateUpdatedListener
@@ -39,7 +39,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
-        super.onCreate(savedInstanceState)
+        // A pre-Compose task may still contain a NavHostFragment and open DialogFragments.
+        // Never restore these windows over the new host. Keep normal saved state thereafter.
+        super.onCreate(composeHostState(savedInstanceState))
         // The platform remembers the splash theme from Android 12. On older devices, wait
         // briefly for DataStore without blocking the main thread or delaying a warm start.
         val theme = MyLensesApp.instance.appTheme
@@ -47,13 +49,17 @@ class MainActivity : AppCompatActivity() {
             val deadline = SystemClock.uptimeMillis() + 1000L
             splash.setKeepOnScreenCondition { theme.value == null && SystemClock.uptimeMillis() < deadline }
         }
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContent { MyLensesNavigation() }
         if (savedInstanceState == null) {
             requestNotificationPermission()
         }
         initInAppUpdate()
         lifecycleScope.launch { SyncManager.checkOnStartup(applicationContext) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(COMPOSE_HOST, true)
     }
 
     private fun refreshReminders() {
@@ -135,3 +141,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
+private const val COMPOSE_HOST = "sr.app.mylenses.composeHost"
+
+internal fun composeHostState(saved: Bundle?): Bundle? = saved?.takeIf { it.getBoolean(COMPOSE_HOST) }

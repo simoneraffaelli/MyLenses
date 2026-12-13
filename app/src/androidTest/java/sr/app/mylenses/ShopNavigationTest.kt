@@ -1,5 +1,6 @@
 package sr.app.mylenses
 
+import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -15,14 +16,12 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import sr.app.mylenses.utils.lang.StringsManager
-import sr.app.mylenses.utils.navigation.safeNavController
 
 @RunWith(AndroidJUnit4::class)
 class ShopNavigationTest {
@@ -60,31 +59,48 @@ class ShopNavigationTest {
                 val tab = compose.onNodeWithContentDescription(label)
                 tab.performClick()
                 tab.assertIsSelected().performClick()
-                scenario.onActivity { activity ->
-                    val nav = requireNotNull(activity.safeNavController)
-                    val destination = if (label == stats) R.id.chartsFragment else R.id.comingSoonFragment
-                    assertEquals(destination, nav.currentDestination?.id)
-                    assertEquals(R.id.homeFragment, nav.previousBackStackEntry?.destination?.id)
-                }
                 compose.onNodeWithContentDescription(app.getString(R.string.editor_add)).performClick()
                 val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
                 compose.waitUntil(10_000) {
                     var ready = false
                     scenario.onActivity {
-                        ready = it.safeNavController?.currentDestination?.id == R.id.lensEditor && !it.hasWindowFocus()
+                        ready = !it.hasWindowFocus()
                     }
                     val save = hasText(app.getString(R.string.editor_save_new)) and isEnabled()
                     ready && compose.onAllNodes(save).fetchSemanticsNodes().isNotEmpty()
                 }
-                close.performClick()
+                if (label == shop) pressBack() else close.performClick()
                 compose.waitUntil(10_000) {
                     var focused = false
-                    scenario.onActivity { focused = it.hasWindowFocus() && it.safeNavController?.currentDestination?.id != R.id.lensEditor }
+                    scenario.onActivity { focused = it.hasWindowFocus() }
                     focused
                 }
                 tab.assertIsSelected()
             }
+            pressBack()
+            scenario.checkHome()
+            compose.onNodeWithContentDescription(shop).performClick()
             compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).performClick()
+            scenario.checkHome()
+        }
+    }
+
+    @Test
+    fun cancelledBackKeepsShopUntilTheNextCompletedBack() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            checkShop()
+            scenario.onActivity {
+                it.onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 60f, 0f, BackEventCompat.EDGE_LEFT))
+            }
+            compose.waitForIdle()
+            scenario.onActivity {
+                it.onBackPressedDispatcher.dispatchOnBackProgressed(BackEventCompat(90f, 60f, 0.6f, BackEventCompat.EDGE_LEFT))
+            }
+            compose.waitForIdle()
+            scenario.onActivity { it.onBackPressedDispatcher.dispatchOnBackCancelled() }
+            checkShop()
+            pressBack()
             scenario.checkHome()
         }
     }
@@ -97,10 +113,11 @@ class ShopNavigationTest {
     private fun ActivityScenario<MainActivity>.checkHome() {
         compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_home))
             .assertIsSelected().assertIsDisplayed()
+        // Play services can attach a headless Fragment. No Fragment should host the UI.
         onActivity { activity ->
-            val nav = requireNotNull(activity.safeNavController)
-            assertEquals(R.id.homeFragment, nav.currentDestination?.id)
-            assertNull(nav.previousBackStackEntry)
+            assertTrue(activity.supportFragmentManager.fragments.none { it.view != null })
         }
+        compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.settings_title))
+            .assertIsDisplayed()
     }
 }
