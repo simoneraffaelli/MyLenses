@@ -8,6 +8,8 @@ import sr.app.mylenses.ui.addnewlenses.EditorLabels
 import sr.app.mylenses.ui.addnewlenses.LensDraft
 import sr.app.mylenses.ui.addnewlenses.LensEditorSheet
 import sr.app.mylenses.ui.addnewlenses.LensEditorUiState
+import sr.app.mylenses.ui.charts.ChartsScreen
+import sr.app.mylenses.ui.charts.ChartsUiState
 import sr.app.mylenses.ui.comingsoon.ShopScreen
 import sr.app.mylenses.ui.settings.SettingsScreen
 import sr.app.mylenses.ui.stocks.StocksSheetContent
@@ -91,6 +93,26 @@ private fun LensEditorPreview() {
             onCancelRemoval = {},
             onConfirmRemoval = {},
             onClose = {}
+        )
+    }
+}
+
+@Preview(name = "Light", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Dark", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Large text", widthDp = 320, heightDp = 640, fontScale = 2f, locale = "it-rIT")
+@Composable
+private fun StatisticsPreview() {
+    val durations = mapOf(Duration.monthly to 12, Duration.biWeekly to 6, Duration.weekly to 2)
+    val labels = mapOf(
+        Duration.monthly to "Mensili", Duration.biWeekly to "Bisettimanali", Duration.weekly to "Settimanali"
+    )
+    IndacoScreen {
+        ChartsScreen(
+            state = ChartsUiState(total = 20, withinDeadline = 17, byDuration = durations),
+            title = "Statistiche",
+            emptyMessage = "Nessuna lente nel periodo",
+            durationName = labels::getValue,
+            onBack = {}
         )
     }
 }

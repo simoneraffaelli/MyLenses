@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -435,6 +436,50 @@ class ScreenViewModelsTest {
         assertEquals(1, stats.overdue)
         assertEquals(2, stats.byDuration[Duration.weekly])
         assertEquals(1, stats.byDuration[Duration.monthly])
+    }
+
+    @Test
+    fun chartsRecheckActiveLensesAndMoveTheWindowAtMidnightWithoutDatabaseWrites() = runTest {
+        val start = now.withTimeAtStartOfDay().plusDays(1).minusMillis(100)
+        store.history.value = listOf(
+            Lens(Type.Left, Duration.weekly, start.minusDays(7)),
+            Lens(Type.Right, Duration.monthly, start.minusDays(32))
+        )
+        val charts = ChartsViewModel(store) { start.plus(testScheduler.currentTime) }.track()
+        backgroundScope.launch { charts.uiState.collect {} }
+        runCurrent()
+        val before = charts.uiState.value
+        assertEquals(2, before.total)
+        assertEquals(1, before.withinDeadline)
+        assertEquals(1, before.overdue)
+        assertEquals(start.toLocalDate().minusDays(89), store.since)
+        advanceTimeBy(100L)
+        runCurrent()
+        val after = charts.uiState.value
+        assertEquals(0, after.withinDeadline)
+        assertEquals(2, after.overdue)
+        assertEquals(before.byDuration, after.byDuration)
+        assertEquals(start.toLocalDate().minusDays(88), store.since)
+        assertEquals(start.toLocalDate().plusDays(1), store.through)
+    }
+
+    @Test
+    fun chartsCountEachLensOnceAcrossAllDurationsAndClearOldCounts() = runTest {
+        val charts = ChartsViewModel(store) { now }.track()
+        backgroundScope.launch { charts.uiState.collect {} }
+        val durations = Duration.entries.filterNot { it == Duration.undefined }
+        store.history.value = durations.map { Lens(Type.Left, it, now.minusDays(it.days)) }
+        runCurrent()
+        val stats = charts.uiState.value
+        assertEquals(7, stats.total)
+        assertEquals(stats.total, stats.withinDeadline)
+        assertEquals(0, stats.overdue)
+        assertEquals(durations.associateWith { 1 }, stats.byDuration)
+        assertEquals(stats.total, stats.byDuration.values.sum())
+        store.history.value = emptyList()
+        runCurrent()
+        assertEquals(0, charts.uiState.value.total)
+        assertTrue(charts.uiState.value.byDuration.isEmpty())
     }
 
     @Test

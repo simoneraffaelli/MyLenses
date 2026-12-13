@@ -40,11 +40,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import sr.app.mylenses.ui.addnewlenses.LensEditorBottomSheetFragment
+import sr.app.mylenses.ui.charts.ChartsFragment
 import sr.app.mylenses.ui.stocks.StocksBottomSheetFragment
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.view.CarouselTextView
+import java.text.NumberFormat
 
 internal fun grantNotificationPermission() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -273,10 +275,25 @@ class MainActivityTest {
             assertEquals(Duration.quarterly, edited.rightLens.duration)
             assertEquals(rightDay, edited.rightLens.initDate.toLocalDate())
             scenario.onActivity { it.findViewById<View>(R.id.history).performClick() }
-            scenario.await("history chart") { it.findViewById<View>(R.id.barChart)?.isShown == true }
+            scenario.await("statistics screen") {
+                it.screens.any { screen -> screen is ChartsFragment && screen.isResumed }
+            }
+            val locale = app.resources.configuration.locales[0]
+            val numbers = NumberFormat.getIntegerInstance(locale)
+            val total = hasText(app.getString(R.string.charts_total)) and hasText(numbers.format(2))
+            compose.waitUntil(10_000) { compose.onAllNodes(total).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasText(app.getString(R.string.charts_within)) and hasText(numbers.format(2))).assertExists()
+            compose.onNode(hasText(app.getString(R.string.charts_overdue)) and hasText(numbers.format(0))).assertExists()
+            val percent = NumberFormat.getPercentInstance(locale)
+            compose.onNodeWithText(percent.format(1.0)).assertExists()
+            for (duration in listOf(Duration.biWeekly, Duration.quarterly)) {
+                val label = StringsManager.get(duration.name.lowercase())
+                compose.onNode(hasText(label) and hasText(numbers.format(1))).assertExists()
+            }
             pressBack()
             scenario.await("home after charts") {
-                it.hasStock(6) && it.findViewById<View>(R.id.lensesArea).isClickable
+                it.hasStock(6) && it.findViewById<View>(R.id.lensesArea).isClickable &&
+                    it.editor() == null && it.sheet() == null && it.hasWindowFocus()
             }
             scenario.editPair()
             clickEditorAction(R.string.editor_remove)
