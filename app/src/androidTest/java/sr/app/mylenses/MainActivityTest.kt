@@ -34,9 +34,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import sr.app.mylenses.ui.addnewlenses.LensEditorBottomSheetFragment
-import sr.app.mylenses.ui.charts.ChartsFragment
-import sr.app.mylenses.ui.stocks.StocksBottomSheetFragment
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.lang.StringsManager
@@ -77,15 +74,17 @@ class MainActivityTest {
             cancel.assertDoesNotExist()
             scenario.awaitEditor(R.string.editor_save_new)
             eye("left").assertIsSelected()
+            eye("right").performScrollTo().performClick()
+            eye("right").assertIsSelected()
             pressBack()
-            scenario.await("closed editor") { it.editor() == null && it.hasWindowFocus() }
-            addButton().assertIsDisplayed()
+            scenario.await("closed editor") { it.hasWindowFocus() }
+            addButton().assertIsDisplayed().performClick()
+            scenario.awaitEditor(R.string.editor_save_new)
+            eye("left").assertIsSelected()
+            compose.onNodeWithContentDescription(app.getString(R.string.sheet_close)).performClick()
+            scenario.await("second editor closed") { it.hasWindowFocus() }
         }
     }
-
-    private val MainActivity.screens
-        get() = supportFragmentManager.findFragmentById(R.id.main_activity_nav_host_fragment)
-            ?.childFragmentManager?.fragments.orEmpty()
 
     private fun ActivityScenario<MainActivity>.await(description: String, ready: (MainActivity) -> Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 10000
@@ -98,11 +97,8 @@ class MainActivityTest {
         fail("Timed out waiting for $description")
     }
 
-    private fun MainActivity.sheet() = screens.filterIsInstance<StocksBottomSheetFragment>()
-        .firstOrNull { it.isResumed }?.view
-
     private fun ActivityScenario<MainActivity>.awaitStockInput() {
-        await("focused stock dialog") { it.sheet()?.hasWindowFocus() == true }
+        await("focused stock dialog") { !it.hasWindowFocus() }
         val label = app.getString(R.string.stocks_available)
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasContentDescription(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
@@ -114,13 +110,10 @@ class MainActivityTest {
         awaitStockInput()
     }
 
-    private fun MainActivity.editor() = screens.filterIsInstance<LensEditorBottomSheetFragment>()
-        .singleOrNull { it.isResumed }
-
     private fun ActivityScenario<MainActivity>.awaitEditor(action: Int) {
         compose.waitUntil(10_000) {
             var focused = false
-            onActivity { focused = it.editor()?.view?.hasWindowFocus() == true }
+            onActivity { focused = !it.hasWindowFocus() }
             focused
         }
         val label = app.getString(action)
@@ -159,7 +152,7 @@ class MainActivityTest {
         compose.onNodeWithText(app.getString(label)).performScrollTo().performClick()
 
     private fun ActivityScenario<MainActivity>.awaitHome(count: Int, active: Boolean) {
-        await("focused Home without sheets") { it.hasWindowFocus() && it.editor() == null && it.sheet() == null }
+        await("focused Home without sheets") { it.hasWindowFocus() }
         val stock = hasText(app.resources.getQuantityString(R.plurals.home_stock, count, count))
         val edit = hasContentDescription(app.getString(R.string.home_edit_left))
         val add = hasText(app.getString(R.string.home_add))
@@ -195,7 +188,7 @@ class MainActivityTest {
             field.assertTextEquals("0")
             plus.performClick()
             compose.onNodeWithContentDescription(app.getString(R.string.sheet_close)).performClick()
-            scenario.await("discarded stock draft") { it.sheet() == null && it.hasWindowFocus() }
+            scenario.await("discarded stock draft") { it.hasWindowFocus() }
             assertEquals(0, runBlocking { lenses.stocks.first() })
 
             scenario.openStockSheet()
@@ -251,16 +244,14 @@ class MainActivityTest {
             compose.onNodeWithText(durationLabel(Duration.quarterly)).assertExists()
             assertEquals(original.id, runBlocking { lenses.getActiveLensPair()?.id })
             clickEditorAction(R.string.editor_save_changes)
-            scenario.await("editor closed") { it.editor() == null && it.hasWindowFocus() }
+            scenario.await("editor closed") { it.hasWindowFocus() }
             val edited = runBlocking { requireNotNull(lenses.getActiveLensPair()) }
             assertEquals(original.id, edited.id)
             assertEquals(Duration.biWeekly, edited.leftLens.duration)
             assertEquals(Duration.quarterly, edited.rightLens.duration)
             assertEquals(rightDay, edited.rightLens.initDate.toLocalDate())
             compose.onNodeWithContentDescription(StringsManager.get("stats")).performClick()
-            scenario.await("statistics screen") {
-                it.screens.any { screen -> screen is ChartsFragment && screen.isResumed }
-            }
+            compose.onNodeWithContentDescription(StringsManager.get("stats")).assertIsSelected()
             val locale = app.resources.configuration.locales[0]
             val numbers = NumberFormat.getIntegerInstance(locale)
             val total = hasText(app.getString(R.string.charts_total)) and hasText(numbers.format(2))
@@ -276,6 +267,11 @@ class MainActivityTest {
             pressBack()
             scenario.awaitHome(6, true)
             scenario.editPair(right = true)
+            scenario.recreate()
+            scenario.awaitEditor(R.string.editor_save_changes)
+            eye("right").assertIsSelected()
+            day(rightDay).assertIsSelected()
+            compose.onNodeWithText(durationLabel(Duration.quarterly)).assertExists()
             clickEditorAction(R.string.editor_remove)
             compose.onNodeWithText(app.getString(R.string.editor_remove_title)).assertExists()
             pressBack()

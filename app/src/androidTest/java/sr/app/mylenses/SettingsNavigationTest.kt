@@ -1,8 +1,7 @@
 package sr.app.mylenses
 
-import android.app.TimePickerDialog
-import android.content.DialogInterface
 import android.content.res.Configuration
+import android.view.View
 import android.widget.TimePicker
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,9 +17,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.core.view.allViews
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.UiController
+import androidx.test.espresso.ViewAction
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
+import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -33,7 +38,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import sr.app.mylenses.ui.settings.ReminderTimeDialog
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.UiPreferences
@@ -59,24 +63,24 @@ class SettingsNavigationTest {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 openSettings()
                 openPicker()
-                scenario.withPicker { _, picker ->
+                scenario.withPicker { picker ->
                     picker.hour = next.hour
                     picker.minute = next.minute
                 }
                 scenario.recreate()
-                scenario.withPicker { dialog, picker ->
+                scenario.withPicker { picker ->
                     assertEquals(next, LocalTime.of(picker.hour, picker.minute))
-                    dialog.clickButton(DialogInterface.BUTTON_NEGATIVE)
                 }
+                onView(withId(android.R.id.button2)).inRoot(isDialog()).perform(click())
                 scenario.awaitPickerDismissal()
                 assertEquals(original, runBlocking { reminders.time.first() })
                 openPicker()
-                scenario.withPicker { dialog, picker ->
+                scenario.withPicker { picker ->
                     assertEquals(original, LocalTime.of(picker.hour, picker.minute))
                     picker.hour = next.hour
                     picker.minute = next.minute
-                    dialog.clickButton(DialogInterface.BUTTON_POSITIVE)
                 }
+                onView(withId(android.R.id.button1)).inRoot(isDialog()).perform(click())
                 scenario.awaitPickerDismissal()
                 runBlocking { withTimeout(10_000) { reminders.time.first { it == next } } }
                 compose.onNodeWithContentDescription(app.getString(R.string.reminder_back)).performClick()
@@ -141,6 +145,7 @@ class SettingsNavigationTest {
     private fun openSettings() {
         compose.onNodeWithContentDescription(app.getString(R.string.settings_title)).assertIsDisplayed().performClick()
         compose.onNodeWithText(app.getString(R.string.settings_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).assertDoesNotExist()
     }
 
     private fun openPicker() {
@@ -168,40 +173,28 @@ class SettingsNavigationTest {
             }
     }
 
-    private fun MainActivity.timeDialog(): TimePickerDialog? {
-        val host = supportFragmentManager.findFragmentById(R.id.main_activity_nav_host_fragment)
-        val screen = host?.childFragmentManager?.primaryNavigationFragment ?: return null
-        return screen.childFragmentManager.fragments.filterIsInstance<ReminderTimeDialog>()
-            .singleOrNull()?.dialog as? TimePickerDialog
-    }
-
-    // Espresso can pick the unfocused Activity while the restored dialog owns the window.
-    private fun ActivityScenario<MainActivity>.withPicker(action: (TimePickerDialog, TimePicker) -> Unit) {
+    private fun ActivityScenario<MainActivity>.withPicker(action: (TimePicker) -> Unit) {
         compose.waitUntil(10_000) {
-            var handled = false
-            onActivity { activity ->
-                val dialog = activity.timeDialog() ?: return@onActivity
-                val decor = dialog.window?.decorView ?: return@onActivity
-                if (!dialog.isShowing || !decor.hasWindowFocus()) return@onActivity
-                val picker = decor.allViews.filterIsInstance<TimePicker>().single()
-                assertTrue(picker.isShown && picker.isEnabled)
-                action(dialog, picker)
-                handled = true
-            }
-            handled
+            var showing = false
+            onActivity { showing = !it.hasWindowFocus() }
+            showing
         }
-    }
-
-    private fun TimePickerDialog.clickButton(which: Int) {
-        val button = getButton(which)
-        assertTrue(button.isShown && button.isEnabled)
-        assertTrue(button.performClick())
+        // Scope Espresso to the platform window, independent of how the destination is hosted.
+        onView(isAssignableFrom(TimePicker::class.java)).inRoot(isDialog()).perform(object : ViewAction {
+            override fun getConstraints() = isAssignableFrom(TimePicker::class.java)
+            override fun getDescription() = "Read or change the reminder picker"
+            override fun perform(controller: UiController, view: View) {
+                val picker = view as TimePicker
+                assertTrue(picker.isShown && picker.isEnabled)
+                action(picker)
+            }
+        })
     }
 
     private fun ActivityScenario<MainActivity>.awaitPickerDismissal() {
         compose.waitUntil(10_000) {
             var dismissed = false
-            onActivity { dismissed = it.timeDialog() == null && it.hasWindowFocus() }
+            onActivity { dismissed = it.hasWindowFocus() }
             dismissed
         }
     }
