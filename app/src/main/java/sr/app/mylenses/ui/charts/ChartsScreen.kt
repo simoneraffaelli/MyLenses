@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.motion.indacoEntrance
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.enums.Duration
@@ -143,7 +144,7 @@ private fun DeadlineRing(fraction: Double, colors: ChartColors) {
                 .semantics(mergeDescendants = true) {},
             contentAlignment = Alignment.Center
         ) {
-            Canvas(Modifier.matchParentSize()) {
+            Canvas(Modifier.matchParentSize().indacoEntrance(fraction)) {
                 val unit = size.minDimension / 180f
                 val width = 12f * unit
                 val radius = 79f * unit
@@ -217,7 +218,7 @@ private fun DurationRow(label: String, value: String, fraction: Float, colors: C
 @Composable
 private fun DurationBar(fraction: Float, colors: ChartColors, modifier: Modifier) {
     Box(modifier.height(9.dp).background(colors.track, CircleShape)) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(colors.onTime, CircleShape))
+        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().indacoEntrance(fraction).background(colors.onTime, CircleShape))
     }
 }
 

@@ -8,14 +8,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import kotlin.math.PI
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import sr.app.mylenses.ui.motion.Artwork
+import sr.app.mylenses.ui.motion.HomeMotion
+import sr.app.mylenses.ui.motion.MotionFrame
+import sr.app.mylenses.ui.motion.RibbonMesh
+import sr.app.mylenses.ui.motion.ribbonPose
+import sr.app.mylenses.ui.motion.motionTarget
+import sr.app.mylenses.ui.motion.motionTouch
+import sr.app.mylenses.ui.motion.waveHeight
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -33,13 +47,16 @@ private val fabrics = listOf(
 )
 
 private data class Mist(val center: Offset, val radius: Float, val brush: Brush)
-private data class ThreadLine(val path: Path, val brush: Brush, val stroke: Stroke, val alpha: Float)
 
-// The four projected ribbons at rest in Indaco Seta II's 384-unit coordinate system.
-// Build paths and gradients only for the current drawing size. No frame clock or sensors.
+// Project the four translucent fabrics once. A fixed resolution bounds the shared cache
+// to 4 × 320 × 320 × 4 bytes, independent of screen size and number of Home visits.
+private const val TextureEdge = 320
+private const val TextureScale = TextureEdge / 304f
+private val ribbonTextures by lazy { fabrics.map { renderRibbon(it) } }
+
 @Composable
-internal fun IndacoOrb(dark: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.drawWithCache {
+internal fun IndacoOrb(motion: HomeMotion, dark: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.motionTarget(motion, Artwork.Orb).motionTouch(motion, orb = true).drawWithCache {
         val scale = size.minDimension / 384f
         if (scale <= 0f) return@drawWithCache onDrawBehind {}
         fun mist(x: Int, y: Int, radius: Int, color: Color, alpha: Float): Mist {
@@ -61,82 +78,95 @@ internal fun IndacoOrb(dark: Boolean, modifier: Modifier = Modifier) {
             mist(123, 181, 96, Color(0xFF9967FF), 0.83f),
             mist(175, 256, 97, Color(0xFF617AFF), 0.78f)
         )
-        val lines = fabrics.flatMap { it.project(scale) }
-        val halo = Stroke(7f * scale)
+        val ribbons = ribbonTextures
+        val unit = scale / TextureScale
+        val origin = Offset(-TextureEdge / 2f, -TextureEdge / 2f)
         onDrawBehind {
-            rotate(8.4f) {
-                for (mist in glow) {
-                    drawCircle(mist.brush, mist.radius, mist.center, alpha = if (dark) 0.83f else 0.91f)
-                }
-            }
-            translate(center.x, center.y) {
-                for (line in lines) {
-                    if (line.alpha > 0.8f) drawPath(line.path, line.brush, alpha = 0.24f, style = halo)
-                    drawPath(line.path, line.brush, alpha = line.alpha, style = line.stroke)
+            val frame = motion.frame
+            val time = frame.seconds
+            val offsetX = size.width * (frame.roll * 0.021f + sin(time) * 0.0076f)
+            val offsetY = size.height * (frame.pitch * 0.0195f + (cos(time * 0.86f) - 1f) * 0.0112f)
+            val zoom = 1f + 0.028f * sin(time * 0.8f) + 0.06f * frame.pulse
+            translate(offsetX, offsetY) {
+                scale(zoom) {
+                    rotate((0.33f * sin(time * 0.455f + 0.46f) + frame.roll * 0.55f) * 57.29578f) {
+                        for (mist in glow) {
+                            drawCircle(mist.brush, mist.radius, mist.center, alpha = if (dark) 0.83f else 0.91f)
+                        }
+                    }
+                    translate(center.x, center.y) {
+                        for (i in fabrics.indices) {
+                            val fabric = fabrics[i]
+                            val pose = ribbonPose(fabric.tilt, fabric.turn, fabric.seed, frame)
+                            rotate(pose.degrees, Offset.Zero) {
+                                scale(unit * pose.width, unit * pose.height, Offset.Zero) {
+                                    drawImage(ribbons[i], topLeft = origin)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
     })
 }
 
-private fun Fabric.project(scale: Float): List<ThreadLine> {
-    val time = 0.46
-    val phase = seed + time
-    val roll = tilt + time * 0.34 + 0.32 * sin(phase)
-    val pitch = turn + 0.29 * cos(phase * 0.82)
-    val cr = cos(roll)
-    val sr = sin(roll)
-    val cp = cos(pitch)
-    val sp = sin(pitch)
-    val end = Offset(cr.toFloat(), sr.toFloat()) * (115f * scale)
-    val fill = Brush.linearGradient(
-        0f to tint.copy(alpha = 0.4f), 0.31f to base, 0.78f to tint, 1f to shine.copy(alpha = 0.73f),
-        start = -end, end = end
-    )
-    val edge = Brush.linearGradient(
-        0f to shine.copy(alpha = 0f), 0.44f to tint, 0.7f to shine, 1f to shine.copy(alpha = 0.2f),
-        start = -end, end = end
-    )
-    return List(19) { index ->
-        val k = index / 18.0
-        val w = k * 2 - 1
+private fun renderRibbon(fabric: Fabric): ImageBitmap = with(fabric) {
+    val scale = TextureScale
+    val mesh = RibbonMesh(turn, seed, scale)
+    val image = ImageBitmap(TextureEdge, TextureEdge)
+    val size = Size(TextureEdge.toFloat(), TextureEdge.toFloat())
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
+        val end = Offset(115f * scale, 0f)
+        val fill = Brush.linearGradient(
+            0f to tint.copy(alpha = 0.4f), 0.31f to base, 0.78f to tint, 1f to shine.copy(alpha = 0.73f),
+            start = -end, end = end
+        )
+        val edge = Brush.linearGradient(
+            0f to shine.copy(alpha = 0f), 0.44f to tint, 0.7f to shine, 1f to shine.copy(alpha = 0.2f),
+            start = -end, end = end
+        )
         val path = Path()
-        for (sample in 0 until 76) {
-            val a = sample * 2 * PI / 76
-            val wave = 0.44 * sin(2 * a + phase) + 0.17 * cos(3 * a - time + seed)
-            val bend = wave + 0.15 * sin(phase * 0.83) + w * (0.32 + 0.23 * sin(a + time * 0.61 + seed))
-            val r = 105 + 6 * cos(3 * a + phase * 0.73 + seed) + 6 * sin(2 * a - phase) + w * 6
-            val x = r * cos(a) * cos(bend)
-            val y = r * sin(a) * cos(bend)
-            val z = r * sin(bend)
-            val py = y * cp - z * sp
-            val perspective = (1.04 + 0.0012 * (y * sp + z * cp)) * scale
-            val px = ((x * cr - py * sr) * perspective).toFloat()
-            val screenY = ((x * sr + py * cr) * perspective).toFloat()
-            if (sample == 0) path.moveTo(px, screenY) else path.lineTo(px, screenY)
+        val halo = Stroke(7f * scale)
+        translate(center.x, center.y) {
+            for (index in mesh.paths.indices) {
+                val last = RibbonMesh.LINES - 1
+                val k = index.toDouble() / last
+                val width = when (index) {
+                    0 -> 1.3f
+                    last -> 2.45f
+                    else -> 6.3f
+                }
+                val opacity = when (index) {
+                    0 -> 0.34f
+                    last -> 0.9f
+                    else -> (0.048 + 0.17 * k * k + 0.12 * k.pow(10)).toFloat()
+                }
+                val brush = if (index == 0 || index == last) edge else fill
+                val points = mesh.paths[index]
+                path.rewind()
+                path.moveTo(points[0], points[1])
+                for (p in 2 until points.size step 2) path.lineTo(points[p], points[p + 1])
+                path.close()
+                if (index == last) drawPath(path, brush, alpha = 0.24f, style = halo)
+                drawPath(path, brush, alpha = opacity, style = Stroke(width * scale, join = StrokeJoin.Round))
+            }
         }
-        path.close()
-        val width = when (index) {
-            0 -> 1.3f
-            18 -> 2.45f
-            else -> 6.3f
-        }
-        val opacity = when (index) {
-            0 -> 0.34f
-            18 -> 0.9f
-            else -> (0.048 + 0.17 * k * k + 0.12 * k.pow(10)).toFloat()
-        }
-        ThreadLine(path, if (index == 0 || index == 18) edge else fill, Stroke(width * scale, join = StrokeJoin.Round), opacity)
     }
+    image.prepareToDraw()
+    image
 }
 
 @Composable
-internal fun LiquidLevel(fraction: Float, right: Boolean, dark: Boolean, modifier: Modifier = Modifier) {
+internal fun LiquidLevel(
+    motion: HomeMotion, fraction: Float, right: Boolean, dark: Boolean, modifier: Modifier = Modifier
+) {
     val track = if (dark) Color(0xFF3C425F) else Color(0xFFE1E4F2)
-    Box(modifier.clip(CircleShape).background(track).drawWithCache {
+    val part = if (right) Artwork.Right else Artwork.Left
+    val target = if (fraction > 0f && fraction < 1f) modifier.motionTarget(motion, part) else modifier
+    Box(target.clip(CircleShape).background(track).drawWithCache {
         if (fraction <= 0f || size.isEmpty()) return@drawWithCache onDrawBehind {}
         val y = size.height * (1f - fraction)
-        val amplitude = minOf(y, size.height - y, size.height * 0.23f)
         val front = Brush.linearGradient(
             0f to if (dark) Color(0xFFD5DCFF) else Color(0xFF6572DD),
             0.44f to if (dark) Color(0xFFA5AFFF) else Color(0xFF5364E0),
@@ -145,22 +175,27 @@ internal fun LiquidLevel(fraction: Float, right: Boolean, dark: Boolean, modifie
         )
         val back = if (dark) Color(0xFF6D7BC2) else Color(0xFFA6AFF9)
         val edge = if (dark) Color(0xFFE5E9FF) else Color(0xFF8090ED)
-        fun wave(layer: Int) = Path().apply {
+        val far = Path()
+        val near = Path()
+        val rim = Stroke(width = size.width / 72f)
+        fun wave(path: Path, layer: Int, frame: MotionFrame) {
+            path.rewind()
             for (step in 0..36) {
                 val u = step / 36f
-                val ripple = 5 * sin(u * 2 * PI + (if (right) 1 else 0) + layer * 2)
-                val height = y + amplitude * ((ripple - layer * 9 - 6 * (2 * u - 1).pow(8)) / 82).toFloat()
-                if (step == 0) moveTo(0f, height) else lineTo(size.width * u, height)
+                val height = size.height * waveHeight(fraction, u, right, layer, frame)
+                if (step == 0) path.moveTo(0f, height) else path.lineTo(size.width * u, height)
             }
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
+            path.lineTo(size.width, size.height)
+            path.lineTo(0f, size.height)
+            path.close()
         }
-        val far = wave(1)
-        val near = wave(0)
-        val rim = Stroke(width = size.width / 72f)
         onDrawBehind {
-            if (fraction == 1f) drawRect(front) else {
+            if (fraction == 1f) {
+                drawRect(front)
+            } else {
+                val frame = motion.frame
+                wave(far, 1, frame)
+                wave(near, 0, frame)
                 drawPath(far, back)
                 drawPath(near, front)
                 drawPath(near, edge, style = rim)

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -16,11 +17,27 @@ internal enum class AppTheme(val key: String) {
     SYSTEM("system"), LIGHT("light"), DARK("dark")
 }
 
+internal data class MotionPreferences(val animations: Boolean = true, val tilt: Boolean = false)
+
 internal class UiPreferences(private val store: DataStore<Preferences>) {
     private val themeKey = stringPreferencesKey("theme")
 
     private val rotationKey = booleanPreferencesKey("autoRotateCuriosities")
     val autoRotateCuriosities = store.data.map { it[rotationKey] ?: true }
+
+    private val animationsKey = booleanPreferencesKey("animations")
+    private val tiltKey = booleanPreferencesKey("tilt")
+    val motion = store.data.map {
+        MotionPreferences(animations = it[animationsKey] ?: true, tilt = it[tiltKey] ?: false)
+    }.distinctUntilChanged()
+
+    suspend fun setAnimations(enabled: Boolean) {
+        store.edit { it[animationsKey] = enabled }
+    }
+
+    suspend fun setTilt(enabled: Boolean) {
+        store.edit { it[tiltKey] = enabled }
+    }
 
     suspend fun setAutoRotateCuriosities(enabled: Boolean) {
         store.edit { it[rotationKey] = enabled }

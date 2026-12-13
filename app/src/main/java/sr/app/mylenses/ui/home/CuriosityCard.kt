@@ -46,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.motion.indacoEntrance
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.lang.Curiosity
 import kotlin.math.abs
@@ -111,7 +112,7 @@ internal fun CuriosityCard(
             onClick = advance
         )
     IndacoPanel(modifier) {
-        BoxWithConstraints(Modifier.fillMaxWidth().then(gestures).padding(16.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().then(gestures).indacoEntrance(fact.id).padding(16.dp)) {
             val compact = maxWidth < 265.dp || LocalDensity.current.fontScale > 1.25f
             val label = MaterialTheme.colorScheme.onSurfaceVariant
             val ink = if (isSystemInDarkTheme()) Color(0xFFB7BFFF) else Color(0xFF3E4AB0)
