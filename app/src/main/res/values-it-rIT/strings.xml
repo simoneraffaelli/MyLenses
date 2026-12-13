@@ -57,4 +57,12 @@
     <string name="editor_remove_title">Rimuovere le lenti in uso?</string>
     <string name="editor_remove_message">Entrambe le lenti saranno rimosse dalla Home e i relativi promemoria verranno annullati. Lo storico e le scorte resteranno invariati.</string>
     <string name="editor_cancel">Annulla</string>
+    <string name="charts_period">Lenti utilizzate negli ultimi 90 giorni</string>
+    <string name="charts_on_time">in tempo</string>
+    <string name="charts_within">Entro la scadenza</string>
+    <string name="charts_overdue">Oltre la scadenza</string>
+    <string name="charts_total">Totale</string>
+    <string name="charts_by_duration">Lenti per durata</string>
+    <string name="charts_unknown_duration">Durata non disponibile</string>
+    <string name="charts_note">Ogni lente viene contata singolarmente, comprese quelle ancora in uso.</string>
 </resources>

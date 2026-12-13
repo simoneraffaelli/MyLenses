@@ -56,4 +56,12 @@
     <string name="editor_remove_title">Remove the current lenses?</string>
     <string name="editor_remove_message">Both lenses will be removed from Home and their reminders will be cancelled. Your history and stock will be kept.</string>
     <string name="editor_cancel">Cancel</string>
+    <string name="charts_period">Lenses used in the last 90 days</string>
+    <string name="charts_on_time">on time</string>
+    <string name="charts_within">By the expiry date</string>
+    <string name="charts_overdue">Past the expiry date</string>
+    <string name="charts_total">Total</string>
+    <string name="charts_by_duration">Lenses by duration</string>
+    <string name="charts_unknown_duration">Unknown duration</string>
+    <string name="charts_note">Each lens is counted separately, including lenses still in use.</string>
 </resources>
