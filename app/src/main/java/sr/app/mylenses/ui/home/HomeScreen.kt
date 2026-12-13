@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.joda.time.LocalDate
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.motion.HomeMotion
+import sr.app.mylenses.ui.motion.motionTouch
+import sr.app.mylenses.ui.motion.rememberHomeMotion
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.lang.Curiosity
@@ -63,6 +66,7 @@ internal fun HomeScreen(
     onEdit: (Long, Type) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val motion = rememberHomeMotion()
     val scroll = rememberScrollState()
     val pair = state.pair
     val readings = remember(pair, today) { pair?.let { HomeReadings(it, today) } }
@@ -75,17 +79,17 @@ internal fun HomeScreen(
         Column(
             Modifier.fillMaxWidth().verticalScroll(scroll).padding(bottom = 8.dp)
         ) {
-            Summary(readings, state.stocks == null, dark, short, onSettings)
+            Summary(motion, readings, state.stocks == null, dark, short, onSettings)
             val count = state.stocks ?: return@Column
             Column(Modifier.fillMaxWidth().padding(horizontal = 17.dp)) {
                 if (readings == null || pair == null) {
                     EmptyPair(onAdd)
                 } else {
                     val left: @Composable (Modifier) -> Unit = {
-                        EyeCard(labels.left, readings.left, today, false, dark, { onEdit(pair.id, Type.Left) }, it)
+                        EyeCard(motion, labels.left, readings.left, today, false, dark, { onEdit(pair.id, Type.Left) }, it)
                     }
                     val right: @Composable (Modifier) -> Unit = {
-                        EyeCard(labels.right, readings.right, today, true, dark, { onEdit(pair.id, Type.Right) }, it)
+                        EyeCard(motion, labels.right, readings.right, today, true, dark, { onEdit(pair.id, Type.Right) }, it)
                     }
                     if (stacked) {
                         left(Modifier)
@@ -107,6 +111,7 @@ internal fun HomeScreen(
 
 @Composable
 private fun Summary(
+    motion: HomeMotion,
     readings: HomeReadings?,
     loading: Boolean,
     dark: Boolean,
@@ -142,6 +147,7 @@ private fun Summary(
         val inset = (maxWidth * 0.065f).coerceAtMost(30.dp)
         val orb = if (largeText) diameter * 0.65f else diameter
         IndacoOrb(
+            motion,
             dark,
             Modifier.align(Alignment.BottomEnd)
                 .offset(x = orb * 0.09f, y = orb * 0.1f)
@@ -189,6 +195,7 @@ private fun dateLabel(day: LocalDate, skeleton: String): String {
 
 @Composable
 private fun EyeCard(
+    motion: HomeMotion,
     label: String,
     reading: Reading,
     today: LocalDate,
@@ -220,7 +227,7 @@ private fun EyeCard(
                 }
             }
             Row(
-                Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().motionTouch(motion, orb = false).padding(end = 8.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -237,7 +244,7 @@ private fun EyeCard(
                         color = colors.onSurfaceVariant
                     )
                 }
-                LiquidLevel(reading.level, right, dark, Modifier.size(34.dp, 84.dp))
+                LiquidLevel(motion, reading.level, right, dark, Modifier.size(34.dp, 84.dp))
             }
             Text(expiry, Modifier.padding(end = 6.dp), style = typography.bodyMedium, color = colors.onSurfaceVariant)
         }

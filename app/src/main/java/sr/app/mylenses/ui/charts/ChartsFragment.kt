@@ -9,9 +9,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.databinding.ChartsFragmentBinding
 import sr.app.mylenses.ui.screenViewModels
-import sr.app.mylenses.ui.navigation.IndacoTabs
+import sr.app.mylenses.ui.navigation.IndacoRoute
 import sr.app.mylenses.ui.navigation.Tab
-import sr.app.mylenses.ui.navigation.addPair
 import sr.app.mylenses.ui.navigation.selectTab
 import sr.app.mylenses.utils.lang.StringsManager
 
@@ -23,7 +22,7 @@ class ChartsFragment : BaseFragment<ChartsFragmentBinding>(ChartsFragmentBinding
         binding.root.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         binding.root.setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            IndacoTabs(Tab.Stats, { selectTab(Tab.Stats, it) }, { addPair(Tab.Stats) }) {
+            IndacoRoute(Tab.Stats) {
                 ChartsScreen(
                     state = state,
                     title = StringsManager.get("stats"),

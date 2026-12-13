@@ -1,25 +1,41 @@
 package sr.app.mylenses
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.text.NumberFormat
+import java.util.Locale
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import org.junit.Assert.assertEquals
@@ -30,14 +46,18 @@ import sr.app.mylenses.ui.home.CuriosityCard
 import sr.app.mylenses.ui.home.HomeLabels
 import sr.app.mylenses.ui.home.HomeScreen
 import sr.app.mylenses.ui.home.HomeUiState
+import sr.app.mylenses.ui.motion.Artwork
+import sr.app.mylenses.ui.motion.HomeMotion
+import sr.app.mylenses.ui.motion.LocalMotion
+import sr.app.mylenses.ui.motion.MotionPolicy
+import sr.app.mylenses.ui.motion.motionTarget
+import sr.app.mylenses.ui.motion.motionTouch
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.lang.Curiosity
-import java.text.NumberFormat
-import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
@@ -45,6 +65,33 @@ class HomeScreenTest {
     val compose = createComposeRule(ComposeUiTestConfig())
 
     private val app get() = MyLensesApp.instance
+
+    @Test
+    fun verticalGestureOverArtworkScrollsAndStopsVisibilityTracking() {
+        lateinit var motion: HomeMotion
+        compose.setContent {
+            CompositionLocalProvider(LocalMotion provides MotionPolicy(1f, true)) {
+                motion = remember { HomeMotion() }
+                Column(Modifier.height(180.dp).testTag("scroll").verticalScroll(rememberScrollState())) {
+                    Box(
+                        Modifier.size(160.dp).testTag("orb")
+                            .motionTarget(motion, Artwork.Orb).motionTouch(motion, true)
+                    )
+                    Spacer(Modifier.height(480.dp))
+                }
+            }
+        }
+        compose.waitUntil(5_000) { motion.inViewport }
+        val orb = compose.onNodeWithTag("orb")
+        orb.assertIsDisplayed().performTouchInput { swipeUp(durationMillis = 120) }
+        // Even a display that suppresses fling must carry the item completely out of the viewport.
+        compose.onNodeWithTag("scroll").performTouchInput { swipeUp() }
+        compose.waitUntil(5_000) { !motion.inViewport }
+        orb.assertIsNotDisplayed()
+        orb.performScrollTo()
+        compose.waitUntil(5_000) { motion.inViewport }
+        orb.assertIsDisplayed()
+    }
 
     @Test
     fun swissItalianUsesItalianLabelsAndPluralForms() {

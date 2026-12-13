@@ -11,13 +11,11 @@ import androidx.navigation.fragment.findNavController
 import org.joda.time.LocalDate
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.MyLensesApp
-import sr.app.mylenses.R
 import sr.app.mylenses.databinding.HomeFragmentBinding
 import sr.app.mylenses.ui.calendarDays
-import sr.app.mylenses.ui.navigation.IndacoTabs
+import sr.app.mylenses.ui.navigation.IndacoRoute
 import sr.app.mylenses.ui.navigation.Tab
 import sr.app.mylenses.ui.navigation.addPair
-import sr.app.mylenses.ui.navigation.selectTab
 import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.lang.curiosities
@@ -35,18 +33,16 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val today by remember { calendarDays() }.collectAsStateWithLifecycle(LocalDate.now())
             val rotate by MyLensesApp.instance.autoRotateCuriosities.collectAsStateWithLifecycle(false)
-            // A DialogFragment may leave the Home Fragment resumed underneath it.
-            val entry by nav.currentBackStackEntryFlow.collectAsStateWithLifecycle(nav.currentBackStackEntry)
             val labels = remember {
                 HomeLabels(StringsManager.get("left"), StringsManager.get("right"), StringsManager.get("didYouKnow"))
             }
-            IndacoTabs(Tab.Home, { selectTab(Tab.Home, it) }, add) {
+            IndacoRoute(Tab.Home) { visible ->
                 HomeScreen(
                     state = state,
                     today = today,
                     labels = labels,
                     facts = curiosities,
-                    autoRotate = rotate && entry?.destination?.id == R.id.homeFragment,
+                    autoRotate = rotate && visible,
                     onSettings = { nav.safeNavigate(HomeFragmentDirections.actionHomeFragmentToSettingsFragment()) },
                     onStocks = { nav.safeNavigate(HomeFragmentDirections.actionHomeFragmentToStocksBottomSheetFragment()) },
                     onAdd = add,

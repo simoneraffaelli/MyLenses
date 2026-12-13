@@ -5,9 +5,8 @@ import android.view.View
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.databinding.ComingSoonFragmentBinding
-import sr.app.mylenses.ui.navigation.IndacoTabs
+import sr.app.mylenses.ui.navigation.IndacoRoute
 import sr.app.mylenses.ui.navigation.Tab
-import sr.app.mylenses.ui.navigation.addPair
 import sr.app.mylenses.ui.navigation.selectTab
 import sr.app.mylenses.utils.lang.StringsManager
 
@@ -18,7 +17,7 @@ class ComingSoonFragment :
         super.onViewCreated(view, savedInstanceState)
         binding.root.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         binding.root.setContent {
-            IndacoTabs(Tab.Shop, { selectTab(Tab.Shop, it) }, { addPair(Tab.Shop) }) {
+            IndacoRoute(Tab.Shop) {
                 ShopScreen(
                     title = StringsManager.get("store"),
                     message = StringsManager.get("comingSoon"),
