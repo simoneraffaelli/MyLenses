@@ -2,7 +2,6 @@ package sr.app.mylenses
 
 import android.Manifest
 import android.os.Build
-import android.os.SystemClock
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -70,7 +69,7 @@ class MainActivityTest {
             compose.onNodeWithContentDescription(app.getString(R.string.editor_calendar)).performClick()
             val cancel = compose.onNodeWithText(app.getString(R.string.editor_cancel))
             cancel.performClick()
-            // Let Compose dispose the calendar window before checking native dialog focus.
+            // Let Compose dispose the calendar window before checking the editor.
             cancel.assertDoesNotExist()
             scenario.awaitEditor(R.string.editor_save_new)
             eye("left").assertIsSelected()
@@ -87,21 +86,19 @@ class MainActivityTest {
     }
 
     private fun ActivityScenario<MainActivity>.await(description: String, ready: (MainActivity) -> Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 10000
-        while (SystemClock.elapsedRealtime() < deadline) {
+        compose.waitUntil(description, 10_000) {
             var done = false
             onActivity { done = ready(it) }
-            if (done) return
-            SystemClock.sleep(50)
+            done
         }
-        fail("Timed out waiting for $description")
     }
 
     private fun ActivityScenario<MainActivity>.awaitStockInput() {
-        await("focused stock dialog") { !it.hasWindowFocus() }
         val label = app.getString(R.string.stocks_available)
         compose.waitUntil(10_000) {
-            compose.onAllNodes(hasContentDescription(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            var focused = false
+            onActivity { focused = !it.hasWindowFocus() }
+            focused && compose.onAllNodes(hasContentDescription(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
     }
 

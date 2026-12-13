@@ -113,6 +113,11 @@ class ShopNavigationTest {
     private fun ActivityScenario<MainActivity>.checkHome() {
         compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_home))
             .assertIsSelected().assertIsDisplayed()
-        onActivity { assertTrue(it.supportFragmentManager.fragments.isEmpty()) }
+        // Play services can attach a headless Fragment. No Fragment should host the UI.
+        onActivity { activity ->
+            assertTrue(activity.supportFragmentManager.fragments.none { it.view != null })
+        }
+        compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.settings_title))
+            .assertIsDisplayed()
     }
 }

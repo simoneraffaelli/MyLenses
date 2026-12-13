@@ -8,7 +8,6 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.firebase.performance)
-    alias(libs.plugins.navigation.safe.args)
 }
 
 val logglyToken = providers.gradleProperty("MYLENSES_LOGGLY_TOKEN")
@@ -119,7 +118,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.savedstate)
-    implementation(libs.androidx.navigation.fragment)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
@@ -160,7 +158,6 @@ dependencies {
     implementation(libs.retrofit.gson)
     implementation(libs.timber)
 
-    implementation(libs.android.top.sheet)
     implementation(libs.datepicker.timeline)
     implementation(libs.lottie)
     implementation(libs.waveview) {
