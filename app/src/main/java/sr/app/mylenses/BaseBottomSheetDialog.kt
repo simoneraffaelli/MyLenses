@@ -2,7 +2,6 @@ package sr.app.mylenses
 
 import android.app.Dialog
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -18,10 +17,11 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import sr.app.mylenses.databinding.BaseBottomSheetLayoutBinding
 import sr.app.mylenses.utils.Inflate
+import androidx.core.graphics.drawable.toDrawable
 
 abstract class BaseBottomSheetDialog<VB : ViewBinding>(
     private val inflate: Inflate<VB>,
-    @StyleRes private val style: Int? = null
+    @param:StyleRes private val style: Int? = null
 ) : BottomSheetDialogFragment() {
 
     private var _baseBinding: BaseBottomSheetLayoutBinding? = null
@@ -39,7 +39,7 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding>(
         val dialog = super.onCreateDialog(savedInstanceState)
         dialog.setOnShowListener {
             (it as? BottomSheetDialog)?.findViewById<View>(R.id.design_bottom_sheet)?.background =
-                ColorDrawable(Color.TRANSPARENT)
+                Color.TRANSPARENT.toDrawable()
         }
         return dialog
     }
@@ -60,8 +60,13 @@ abstract class BaseBottomSheetDialog<VB : ViewBinding>(
         dialog?.let { d ->
             d.findViewById<FrameLayout>(R.id.design_bottom_sheet)?.let { fl ->
                 BottomSheetBehavior.from(fl).state = STATE_EXPANDED
-
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+        _baseBinding = null
     }
 }

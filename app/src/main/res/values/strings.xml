@@ -3,7 +3,18 @@
     <string name="notification_title">Lenses have expired!</string>
     <string name="notification_body">Open app to check it out.</string>
     <string name="notification_silence_label">Silence</string>
-    <string name="notification_cancel_label">Cancel</string>
 
     <string name="download_worker_service_tag" translatable="false">download_worker_service_tag</string>
+    <string name="notification_left_title">Your left lens has expired</string>
+    <string name="notification_right_title">Your right lens has expired</string>
+    <string name="reminder_settings">Lens reminders</string>
+    <string name="reminder_time">Daily reminder time</string>
+    <string name="reminder_description">Starting on the expiry date, you’ll get a reminder every day at about this local time. If both lenses expire on the same day, you’ll get one notification.</string>
+    <string name="reminder_silence_info">Silence stops reminders for the lens or lenses in that notification. Your active pair and history stay unchanged.</string>
+    <string name="reminder_disabled">Notifications are off. Open Android settings</string>
+    <string name="reminder_retry_read">Retry loading reminder time</string>
+    <string name="reminder_save_error">Couldn’t save the reminder time. Please try again.</string>
+    <string name="reminder_back">Back</string>
+    <string name="save_error">Could not save your changes. Try again.</string>
+    <string name="pair_changed">The lens pair has changed. Reopen the editor.</string>
 </resources>

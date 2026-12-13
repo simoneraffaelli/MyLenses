@@ -2,6 +2,97 @@
 Another repository for the app that tracks your contact lenses, lol. Here's play store link:
 <a href='https://play.google.com/store/apps/details?id=com.raffinato.contactlensreminder&pcampaignid=MKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png'/></a>
 
+## Building the Android app
+
+Use JDK 17, Android SDK 37 and the checked-in Gradle wrapper. Run `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` or use `gradlew.bat` on Windows.
+
+The project uses Kotlin DSL. Edit `gradle/libs.versions.toml` for libraries and project plugins. The Firebase BoM manages Firebase SDK versions. The settings plugin and Gradle wrapper keep their own versions.
+
+Only WaveView, AndroidTopSheet and DatePickerTimeline resolve from JitPack. Their AAR and POM checksums are recorded in `gradle/verification-metadata.xml`. When upgrading one, verify the artifact before changing its checksums. WaveView has no tagged release.
+
+### Continuous integration
+
+Android CI runs on PRs and pushes to `2026-update` and `main`. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8` and checks for changed or untracked Room schemas in `app/schemas`. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
+
+New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
+
+Device tests run on API 28 and 37 after pushes to both branches, on PRs touching the tests, persistence code, translation sync, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
+
+### Screen state
+
+Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The fragments collect StateFlow while their views are active. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. The editor rejects new future dates and preserves existing opening days when travel moves the local date back. An empty stock field disables Save and Reset explicitly writes zero.
+
+Lens lifetimes are fixed at 7, 14, 31, 60, 120, 180 and 365 days. The legacy `quarterly` key denotes four months (120 days). Only today or past opening dates can be selected. The countdown reaches zero on the expiry date. An add draft records the latest pair ID so that Room can reject a replay after a previous commit.
+
+The charts include wear overlapping any of the last 90 local dates, including today. A lens worn until its expiration day counts as on time, regardless of the hour. The UI test exercises recreation with different dates and durations for each eye on a fresh test installation.
+
+### Translation sync
+
+At startup, check for updates if the last successful sync was at least seven days ago, the clock moved backwards past that timestamp, or an installed dictionary needs repair. An update push bypasses the weekly check. Older manifest revisions cannot replace a verified newer translation. Only a complete successful sync removes obsolete language metadata, retaining the cached files. Sync runs silently and the UI loads new translations on the next process start.
+
+| Event | Policy |
+| --- | --- |
+| No connection | WorkManager waits for connectivity. |
+| Timeout, temporary I/O error, HTTP 408, 429 or 5xx | Up to four attempts per work request with exponential backoff starting at 30 seconds (30, 60, 120 seconds). |
+| Other HTTP errors, invalid manifest or invalid translations | Reject the response and keep the last valid file. No retry for this error alone. |
+| Partial failure | Keep completed files. On retry, skip verified versions. |
+| Cancellation | Propagate cancellation. Leave incomplete versions pending and preserve the previous success timestamp. |
+| Missing or corrupt cache | Read bundled translations and fetch a replacement even if Room has the same version. |
+| Repeated push | Coalesce pending pushes with KEEP. A push after a fetch starts can request a follow-up without interrupting the active fetch. |
+
+Each dictionary is a JSON object of strings. The app validates it and writes the labels and server revision together using AtomicFile. A newer cached revision survives both manifest omissions and interrupted Room updates. Missing keys fall back to the bundled locale and then bundled English. Room's `sync_date` stores the installed server version (`last_updated`), so the device clock does not affect version comparisons. A legacy timestamp that differs from the server version causes one refresh. DataStore records the device time only after the entire sync succeeds.
+
+### Lens reminders
+
+Open the gear on the home screen to select a daily local time (default 09:00). DataStore persists the time. Android may defer the inexact alarm to save battery. If storage fails during reconciliation, a separate inexact retry is scheduled after 15 minutes. A successful refresh cancels the general retry. A failed Silence write has its own retry keyed to the original pair and expiration. If reading the time fails, tap the retry button in Settings.
+
+| Event | Behavior |
+| --- | --- |
+| Same expiration date | One notification for both eyes. |
+| Different dates | Each lens starts its own daily reminders on its expiration date. |
+| Already expired when added | Use the next available local slot. Never replay a backlog. |
+| Silence | Mute the lens or both lenses in the displayed notification. Leave the pair, history and stock unchanged. |
+| Edit | Reset silence only for an eye whose expiration date changed. At most one reminder per eye per local day. |
+| Replace or end a pair | Remove obsolete notifications and reject actions from the old pair. |
+| Reboot, update, clock or time zone change, app resume | Reconcile the current pair, remove legacy alarms and arm one new wake-up. A delayed slot can be delivered later on the same day. |
+| Daylight saving | Keep wall time. Move through a spring gap and use the earlier offset in an autumn overlap. |
+| Notifications disabled | Cancel reminders and check again on permission changes or when the app resumes. |
+
+The receiver handles system events and app-owned pending intents. Room reserves the day before Android receives the notification. A definite rejection releases the reservation. If the process stops after the reservation or delivery is uncertain, that day's alert may be missed. Recovery keeps the reservation to avoid duplicates and schedules the next day. The download worker keeps its own notification ID.
+
+### Data upgrades and recovery
+
+Room 101 introduced the stock and duration state. Room 103 keeps the lens, pair and resource tables. It uses one `lens_state` row for available lenses and the last duration for each eye. Adding a pair consumes two lenses, down to zero. Editing and deactivating a pair leave stock unchanged. Room commits each operation in one transaction.
+
+| Starting point | Upgrade |
+| --- | --- |
+| New install | Create schema 103 with zero stock and unset durations. |
+| Exported v1 | Verify the schema identity, then follow 1 → 100 → 101 → 102 → 103. The exported 1 and 100 schemas have identical tables. |
+| v100 | Create the state table and continue to 103. |
+| v101 | Add calendar dates, silence flags and last reminder days to the lens table. Existing rows start unmuted. Preserve the start day as displayed in the device time zone at upgrade because old records carry no original zone. |
+| v102 | Preserve the closing day visible at upgrade. Subsequent closures record the local day alongside the original instant. |
+| Other schemas | Stop opening the database. Preserve it for recovery. |
+
+On first open, Room imports the old stock count. The active pair (or most recent historical pair) supplies both durations because earlier builds could save the left duration for both eyes. If there are no pairs, use the stored defaults. The state row prevents a restart from overwriting newer values. Preferences DataStore migrates only `lastUpdateCheckKey`. Each store removes only its own legacy keys after writing its data.
+
+For a release rollback, ship a corrective build that still reads schema 103 and both DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
+
+### Updates and release preparation
+
+Dependabot checks Gradle (including the catalog and wrapper) and GitHub Actions on Mondays at 09:00 Europe/Rome. Each ecosystem can open up to three version update PRs against `2026-update`. Review the wrapper checksum when upgrading Gradle. Update both target branches in `.github/dependabot.yml` when development moves back to `main`.
+
+Run **Prepare unsigned release** manually in Actions to build an unsigned AAB with its SHA-256 checksum and draft notes. This skips Crashlytics mapping upload. The artifact expires after seven days. Signing and distribution remain manual.
+
+GitHub requires the Dependabot configuration and manually dispatched workflows on the default branch before those features become available.
+
+### Release signing
+
+Debug builds and tests require no signing credentials. Release builds are unsigned unless `app/signing/signing.properties` exists. To sign locally, copy `app/signing.properties.example` to that path and fill in the four values. Use the existing upload keystore for Play updates. Keep the properties file and keystore outside version control.
+
+### Release logging
+
+To enable Loggly for release builds, set `MYLENSES_LOGGLY_TOKEN` in your user-level Gradle properties or environment. Use a client ingestion token only. It will be present in the release APK. With no token, Crashlytics stays enabled and Loggly is skipped. Debug builds use local logging.
+
 # Contributing
 If you want to contribute to this project just fork the project, make your modifications and then open a pull request. All should be configured the right way, just let me know if you can't :)
 To report an issue send me an email or open a new issue in the "Issues" section here on Github.

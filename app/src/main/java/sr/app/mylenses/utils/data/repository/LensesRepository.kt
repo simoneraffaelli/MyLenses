@@ -1,53 +1,78 @@
 package sr.app.mylenses.utils.data.repository
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.map
-import org.joda.time.DateTime
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import org.joda.time.LocalDate
 import sr.app.mylenses.utils.data.database.dao.LensesDao
+import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
+import sr.app.mylenses.utils.log.w
 
-class LensesRepository(private val dao: LensesDao) {
+interface LensStore {
+    val activePair: Flow<LensPair?>
+    val stocks: Flow<Int>
+    fun historyBetween(firstDay: LocalDate, throughDay: LocalDate): Flow<List<Lens>>
+    suspend fun getActiveLensPair(): LensPair?
+    suspend fun lastDurations(): Pair<Duration, Duration>
+    suspend fun setStocks(stocks: Int)
+    suspend fun latestPairId(): Long
+    suspend fun addPair(pair: LensPair, expectedLatestId: Long? = null): Boolean
+    suspend fun editActivePair(pair: LensPair): Boolean
+    suspend fun deactivateActiveLenses(expectedId: Long? = null): Boolean
+}
 
-    val activeLensPair by lazy {
-        dao.getActiveLensPair()?.map()
+class LensesRepository(
+    private val dao: LensesDao,
+    private val onPairChanged: suspend () -> Unit = {}
+) : LensStore {
+
+    override suspend fun getActiveLensPair(): LensPair? = dao.getActiveLensPair()?.map()
+
+    override val stocks by lazy { dao.observeStocks().distinctUntilChanged() }
+
+    override suspend fun setStocks(stocks: Int) {
+        check(dao.setStocks(stocks.coerceAtLeast(0)) == 1)
     }
 
-    val activeLensPairLiveData by lazy {
-        dao.getActiveLensPairLiveData().map { it?.map() }
+    override suspend fun lastDurations(): Pair<Duration, Duration> {
+        val state = dao.getLensState()
+        return state.leftDuration to state.rightDuration
     }
 
-    fun getLensesHistory(lastPeriod: Boolean = true): LiveData<List<Lens>> {
-        val now = DateTime.now()
-        val dateFilter = if (lastPeriod) now.minusDays(90).millis else 0
-        return dao.getLastMonthLenses(dateFilter).map { it.map { it.map() } }
+    override val activePair by lazy {
+        dao.observeActivePair().map { it?.map() }
     }
 
-    fun addPair(pair: LensPair) {
-        dao.addNewLenses(pair)
+    override fun historyBetween(firstDay: LocalDate, throughDay: LocalDate) =
+        dao.observeHistory(firstDay.toString(), throughDay.toString()).map { rows -> rows.map { it.map() } }
+
+    override suspend fun latestPairId() = dao.latestPairId()
+
+    override suspend fun addPair(pair: LensPair, expectedLatestId: Long?): Boolean = withContext(NonCancellable) {
+        dao.addNewLenses(pair, expectedLatestId).also { if (it) refreshReminders() }
     }
 
-    fun editActivePair(pair: LensPair) {
-        val dbPair = dao.getActiveLensPair()
-        dbPair?.let {
-            val leftLens = it.leftLens.apply {
-                this.duration = pair.leftLens.duration
-                this.initDate = pair.leftLens.initDate
-            }
+    override suspend fun editActivePair(pair: LensPair): Boolean = withContext(NonCancellable) {
+        dao.editActivePair(pair).also { if (it) refreshReminders() }
+    }
 
-            val rightLens = it.rightLens.apply {
-                this.duration = pair.rightLens.duration
-                this.initDate = pair.rightLens.initDate
-            }
+    override suspend fun deactivateActiveLenses(expectedId: Long?): Boolean = withContext(NonCancellable) {
+        dao.deactivateActiveLenses(expectedId).also { if (it) refreshReminders() }
+    }
 
-            dao.update(leftLens)
-            dao.update(rightLens)
+    private suspend fun refreshReminders() {
+        // Room already committed. Reporting a failed save here would let a retry consume two more lenses.
+        try {
+            onPairChanged()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            w(failure)
         }
-
-    }
-
-    fun deactivateActiveLenses() {
-        dao.setEndDateForActiveLenses(DateTime.now())
-        dao.deactivateLensPair()
     }
 }

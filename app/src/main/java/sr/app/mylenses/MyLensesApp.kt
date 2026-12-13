@@ -5,7 +5,6 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.log.tree.loggly.LogglyTree
 import sr.app.mylenses.utils.log.tree.loggly.formatters.json.LogglyJsonFormatter
-import sr.app.mylenses.utils.logglyToken
 import sr.app.mylenses.utils.notifications.push.PushNotificationsHelper
 import timber.log.Timber
 
@@ -31,8 +30,10 @@ class MyLensesApp : Application() {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         } else {
-            Timber.plant(LogglyTree(logglyToken, LogglyJsonFormatter()))
-            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(true)
+            if (BuildConfig.LOGGLY_TOKEN.isNotBlank()) {
+                Timber.plant(LogglyTree(BuildConfig.LOGGLY_TOKEN, LogglyJsonFormatter()))
+            }
+            FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = true
         }
     }
 }

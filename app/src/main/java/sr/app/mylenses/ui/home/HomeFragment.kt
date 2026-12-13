@@ -4,28 +4,28 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
-import androidx.lifecycle.lifecycleScope
+import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.FragmentNavigator
-import androidx.navigation.navGraphViewModels
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.combine
 import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.R
 import sr.app.mylenses.databinding.HomeFragmentBinding
-import sr.app.mylenses.ui.MainNavGraphViewModel
-import sr.app.mylenses.utils.data.repository.RepositoryManager
+import sr.app.mylenses.ui.calendarDays
+import sr.app.mylenses.ui.collectState
+import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.lang.curiosities
 import sr.app.mylenses.utils.navigation.safeNavController
 import sr.app.mylenses.utils.navigation.safeNavigate
-import sr.app.mylenses.utils.notifications.local.NotificationScheduler
-import sr.app.mylenses.utils.preferences.SharedPreferencesManager
 import sr.app.mylenses.view.lensesarea.LensesAreaItem
 
 class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::inflate) {
 
-    private val viewModel: MainNavGraphViewModel by navGraphViewModels(R.id.main_nav_graph)
+    private val viewModel: HomeViewModel by viewModels { screenViewModels }
 
     @SuppressLint("SetTextI18n")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -35,8 +35,13 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
 
         binding.carouselTextView.textList = curiosities
 
+        ViewCompat.setOnApplyWindowInsetsListener(binding.button) { view, insets ->
+            view.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
+            insets
+        }
+
         binding.addNewLensesButton.setOnClickListener {
-            safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToAddNewLensesBottomSheetFragment())
+            safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToLensEditor())
         }
 
         binding.shop.setOnClickListener {
@@ -49,28 +54,36 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
             )
         }
 
+        ViewCompat.setOnApplyWindowInsetsListener(binding.topbar) { view, insets ->
+            view.updatePadding(top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top)
+            insets
+        }
+        binding.settingsButton.setOnClickListener {
+            safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToSettingsFragment())
+        }
+
         binding.userIcon.setOnClickListener {
             safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToUserInfoTopSheetDialogFragment())
         }
 
-        viewModel.activeLenses.observe(viewLifecycleOwner) { pair ->
-            pair?.let {
+        collectState(viewModel.uiState.combine(calendarDays()) { state, _ -> state }) { state ->
+            state.stocks?.let { binding.stockAdditonalInfo.text = StringsManager.get("lensesLeft", it) }
+            if (state.failed) {
+                Toast.makeText(requireContext(), R.string.save_error, Toast.LENGTH_SHORT).show()
+                viewModel.errorShown()
+            }
+            state.pair?.let { pair ->
                 binding.lensesArea.addLenses(
-                    LensesAreaItem(it.leftLens),
-                    LensesAreaItem(it.rightLens)
+                    LensesAreaItem(pair.leftLens),
+                    LensesAreaItem(pair.rightLens)
                 )
 
                 binding.lensesArea.deleteButtonClickListener = View.OnClickListener {
-                    lifecycleScope.launch(Dispatchers.Default) {
-                        RepositoryManager.lensesRepository.deactivateActiveLenses()
-                        withContext(Dispatchers.Main) {
-                            NotificationScheduler.clearNotifications(requireContext())
-                        }
-                    }
+                    viewModel.deactivate(pair.id)
                 }
 
                 binding.lensesArea.editButtonClickListener = View.OnClickListener {
-                    safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToEditLensesBottomSheetFragment())
+                    safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToLensEditor(pair.id))
                 }
             } ?: binding.lensesArea.reset()
         }
@@ -87,11 +100,6 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
                 HomeFragmentDirections.actionHomeFragmentToChartsFragment(),
                 extras
             )
-        }
-
-        SharedPreferencesManager.stocksSPLiveData.observe(viewLifecycleOwner) {
-            binding.stockAdditonalInfo.text =
-                StringsManager.get("lensesLeft", it.takeIf { it > 0 } ?: 0)
         }
     }
 

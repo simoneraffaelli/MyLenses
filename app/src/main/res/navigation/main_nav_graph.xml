@@ -11,8 +11,11 @@
         android:label="home_fragment"
         tools:layout="@layout/home_fragment" >
         <action
-            android:id="@+id/action_homeFragment_to_addNewLensesBottomSheetFragment"
-            app:destination="@id/addNewLensesBottomSheetFragment" />
+            android:id="@+id/action_homeFragment_to_lensEditor"
+            app:destination="@id/lensEditor" />
+        <action
+            android:id="@+id/action_homeFragment_to_settingsFragment"
+            app:destination="@id/settingsFragment" />
         <action
             android:id="@+id/action_homeFragment_to_userInfoTopSheetDialogFragment"
             app:destination="@id/userInfoTopSheetDialogFragment" />
@@ -25,14 +28,16 @@
         <action
             android:id="@+id/action_homeFragment_to_chartsFragment"
             app:destination="@id/chartsFragment" />
-        <action
-            android:id="@+id/action_homeFragment_to_editLensesBottomSheetFragment"
-            app:destination="@id/editLensesBottomSheetFragment" />
     </fragment>
     <dialog
-        android:id="@+id/addNewLensesBottomSheetFragment"
-        android:name="sr.app.mylenses.ui.addnewlenses.AddNewLensesBottomSheetFragment"
-        android:label="AddNewLensesBottomSheetFragment" />
+        android:id="@+id/lensEditor"
+        android:name="sr.app.mylenses.ui.addnewlenses.LensEditorBottomSheetFragment"
+        android:label="LensEditorBottomSheetFragment">
+        <argument
+            android:name="pairId"
+            app:argType="long"
+            android:defaultValue="0L" />
+    </dialog>
     <fragment
         android:id="@+id/lensFragment2"
         android:name="sr.app.mylenses.ui.addnewlenses.LensFragment"
@@ -40,14 +45,6 @@
         <argument
             android:name="lensTypeArgKey"
             app:argType="sr.app.mylenses.utils.data.enums.Type" />
-        <argument
-            android:name="lensDurationArgKey"
-            app:argType="sr.app.mylenses.utils.data.enums.Duration"
-            android:defaultValue="undefined" />
-        <argument
-            android:name="lensStartDateArgKey"
-            app:argType="long"
-            android:defaultValue="-1L" />
     </fragment>
     <fragment
         android:id="@+id/settingsFragment"
@@ -73,8 +70,4 @@
         android:id="@+id/chartsFragment"
         android:name="sr.app.mylenses.ui.charts.ChartsFragment"
         android:label="ChartsFragment" />
-    <dialog
-        android:id="@+id/editLensesBottomSheetFragment"
-        android:name="sr.app.mylenses.ui.addnewlenses.EditLensesBottomSheetFragment"
-        android:label="EditLensesBottomSheetFragment" />
 </navigation>

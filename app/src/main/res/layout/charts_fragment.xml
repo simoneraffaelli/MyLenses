@@ -75,7 +75,6 @@
                 app:chart_barsColor="@color/secondaryLightColor"
                 app:chart_barsRadius="10dp"
                 app:chart_labelsColor="@color/primaryTextColor"
-                app:chart_labelsFont="@font/lato"
                 app:chart_labelsSize="8sp"
                 app:chart_spacing="18dp" />
 

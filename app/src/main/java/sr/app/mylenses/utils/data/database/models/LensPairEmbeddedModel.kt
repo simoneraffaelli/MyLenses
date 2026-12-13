@@ -24,7 +24,8 @@ data class LensPairEmbeddedModel(
         return LensPair(
             rightLens = this.rightLens.map(),
             leftLens = this.leftLens.map(),
-            isActive = this.pair.isActive
+            isActive = this.pair.isActive,
+            id = this.pair.id
         )
     }
 }
