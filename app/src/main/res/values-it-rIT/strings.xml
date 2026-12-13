@@ -21,4 +21,17 @@
     <string name="reminder_back">Indietro</string>
     <string name="save_error">Impossibile salvare le modifiche. Riprova.</string>
     <string name="pair_changed">La coppia di lenti è cambiata. Riapri la schermata.</string>
+    <string name="sheet_close">Chiudi</string>
+    <string name="stocks_title">Scorte</string>
+    <string name="stocks_prompt">Quante lenti hai ancora a disposizione?</string>
+    <string name="stocks_available">Lenti disponibili</string>
+    <string name="stocks_decrease">Togli una lente</string>
+    <string name="stocks_increase">Aggiungi una lente</string>
+    <string name="stocks_invalid">Inserisci un numero intero valido, a partire da zero.</string>
+    <string name="stocks_save">Salva scorte</string>
+    <string name="stocks_reset">Azzera scorte</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">lente</item>
+        <item quantity="other">lenti</item>
+    </plurals>
 </resources>

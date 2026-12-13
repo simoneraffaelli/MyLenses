@@ -4,9 +4,22 @@ import android.Manifest
 import android.os.Build
 import android.os.SystemClock
 import android.view.View
-import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -23,6 +36,7 @@ import kotlinx.coroutines.runBlocking
 import org.joda.time.DateTime
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import sr.app.mylenses.ui.addnewlenses.LensEditorBottomSheetFragment
@@ -46,6 +60,10 @@ internal fun grantNotificationPermission() {
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
+    @get:Rule
+    val compose = createEmptyComposeRule(ComposeUiTestConfig())
+
+    private val app get() = MyLensesApp.instance
 
     @Before
     fun setUp() = grantNotificationPermission()
@@ -97,6 +115,19 @@ class MainActivityTest {
     private fun MainActivity.sheet() = screens.filterIsInstance<StocksBottomSheetFragment>()
         .firstOrNull { it.isResumed }?.view
 
+    private fun ActivityScenario<MainActivity>.awaitStockInput() {
+        await("focused stock dialog") { it.sheet()?.hasWindowFocus() == true }
+        val label = app.getString(R.string.stocks_available)
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasContentDescription(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.openStockSheet() {
+        onActivity { it.findViewById<View>(R.id.stocks).performClick() }
+        awaitStockInput()
+    }
+
     private fun MainActivity.pages(): Map<Type, View> {
         val editor = screens.filterIsInstance<LensEditorBottomSheetFragment>()
             .firstOrNull { it.isResumed } ?: return emptyMap()
@@ -121,19 +152,32 @@ class MainActivityTest {
         val rightDay = leftDay.plusDays(1)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.await("home stock") { it.hasStock(0) }
-            scenario.onActivity { it.findViewById<View>(R.id.stocks).performClick() }
-            scenario.await("stock input") { it.sheet()?.findViewById<EditText>(R.id.stocks)?.isEnabled == true }
-            scenario.onActivity { it.sheet()!!.findViewById<EditText>(R.id.stocks).setText("") }
-            scenario.await("disabled Save") { it.sheet()?.findViewById<View>(R.id.save)?.isEnabled == false }
-            scenario.onActivity { it.sheet()!!.findViewById<EditText>(R.id.stocks).setText("8") }
+            scenario.openStockSheet()
+            val field = compose.onNodeWithContentDescription(app.getString(R.string.stocks_available))
+            val minus = compose.onNodeWithContentDescription(app.getString(R.string.stocks_decrease))
+            val plus = compose.onNodeWithContentDescription(app.getString(R.string.stocks_increase))
+            val save = compose.onNodeWithText(app.getString(R.string.stocks_save))
+            minus.assertIsNotEnabled()
+            plus.performClick()
+            field.assertTextEquals("1")
+            minus.performClick()
+            field.assertTextEquals("0")
+            plus.performClick()
+            compose.onNodeWithContentDescription(app.getString(R.string.sheet_close)).performClick()
+            scenario.await("discarded stock draft") { it.sheet() == null && it.hasWindowFocus() }
+            assertEquals(0, runBlocking { lenses.stocks.first() })
+
+            scenario.openStockSheet()
+            field.assertTextEquals("0").performClick().performTextClearance()
+            save.assertIsNotEnabled()
+            field.performTextReplacement("8")
+            field.performImeAction()
+            field.assertTextEquals("8")
             scenario.recreate()
-            scenario.await("restored stock draft") {
-                val sheet = it.sheet() ?: return@await false
-                sheet.findViewById<EditText>(R.id.stocks).text.toString() == "8" &&
-                    sheet.findViewById<View>(R.id.save).isEnabled
-            }
-            scenario.onActivity { it.sheet()!!.findViewById<View>(R.id.save).performClick() }
-            scenario.await("saved stock") { it.hasStock(8) && it.sheet() == null }
+            scenario.awaitStockInput()
+            field.assertTextEquals("8")
+            save.assertIsEnabled().performScrollTo().performClick()
+            scenario.await("saved stock") { it.hasStock(8) && it.sheet() == null && it.hasWindowFocus() }
             onView(withId(R.id.addNewLensesButton)).perform(click())
             scenario.await("both lens pages") { activity ->
                 val pages = activity.pages()
@@ -212,6 +256,10 @@ class MainActivityTest {
                 it.findViewById<View>(R.id.deatcivateBtn).performClick()
             }
             scenario.await("deactivated pair") { !it.findViewById<View>(R.id.lensesArea).isClickable }
+            assertEquals(6, runBlocking { lenses.stocks.first() })
+            scenario.openStockSheet()
+            compose.onNodeWithText(app.getString(R.string.stocks_reset)).performScrollTo().performClick()
+            scenario.await("stock reset") { it.sheet() == null && it.hasStock(0) && it.hasWindowFocus() }
         }
         runBlocking {
             assertNull(lenses.getActiveLensPair())
@@ -219,8 +267,7 @@ class MainActivityTest {
             val history = lenses.historyBetween(today.minusDays(89), today).first()
             assertEquals(2, history.size)
             assertTrue(history.all { it.endDate != null })
-            assertEquals(6, lenses.stocks.first())
-            lenses.setStocks(0)
+            assertEquals(0, lenses.stocks.first())
         }
     }
 }
