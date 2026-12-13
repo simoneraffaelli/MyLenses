@@ -20,6 +20,7 @@ import sr.app.mylenses.utils.log.tree.loggly.formatters.json.LogglyJsonFormatter
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.notifications.push.PushNotificationsHelper
 import sr.app.mylenses.utils.preferences.AppTheme
+import sr.app.mylenses.utils.preferences.MotionPreferences
 import sr.app.mylenses.utils.preferences.UiPreferences
 import sr.app.mylenses.utils.preferences.uiDataStore
 import timber.log.Timber
@@ -77,10 +78,22 @@ class MyLensesApp : Application() {
         }
     }
 
-    internal fun setAutoRotateCuriosities(enabled: Boolean) {
+    internal val motion by lazy {
+        preferences.motion.catch {
+            if (it !is IOException) throw it
+            w(it)
+            emit(MotionPreferences(animations = false))
+        }
+    }
+
+    internal fun setAnimations(enabled: Boolean) = savePreference { setAnimations(enabled) }
+    internal fun setTilt(enabled: Boolean) = savePreference { setTilt(enabled) }
+    internal fun setAutoRotateCuriosities(enabled: Boolean) = savePreference { setAutoRotateCuriosities(enabled) }
+
+    private fun savePreference(write: suspend UiPreferences.() -> Unit) {
         appScope.launch {
             try {
-                preferences.setAutoRotateCuriosities(enabled)
+                preferences.write()
             } catch (failure: IOException) {
                 w(failure)
                 Toast.makeText(this@MyLensesApp, R.string.save_error, Toast.LENGTH_SHORT).show()
