@@ -28,12 +28,6 @@ class LensesArea @JvmOverloads constructor(
     private lateinit var leftLensWaveHelper: WaveHelper
     private lateinit var rightLensWaveHelper: WaveHelper
 
-    var deleteButtonClickListener: OnClickListener? = null
-        set(value) {
-            field = value
-            binding.deatcivateBtn.setOnClickListener(field)
-        }
-
     var editButtonClickListener: OnClickListener? = null
         set(value) {
             field = value
@@ -109,7 +103,6 @@ class LensesArea @JvmOverloads constructor(
         rightLensWaveHelper.changeLevel(0f)
         /*  Disable Action Area */
         binding.actionArea.gone()
-        deleteButtonClickListener = null
         editButtonClickListener = null
         this.isClickable = false
     }

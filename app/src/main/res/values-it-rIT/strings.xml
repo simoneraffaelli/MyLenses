@@ -35,4 +35,26 @@
         <item quantity="many">lenti</item>
         <item quantity="other">lenti</item>
     </plurals>
+    <string name="editor_add">Nuove lenti</string>
+    <string name="editor_edit">Modifica lenti</string>
+    <string name="editor_save_new">Aggiungi coppia</string>
+    <string name="editor_save_changes">Salva modifiche</string>
+    <string name="editor_retry">Riprova</string>
+    <string name="editor_type">Tipo di lenti</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d giorno</item>
+        <item quantity="many">%1$s · %2$d giorni</item>
+        <item quantity="other">%1$s · %2$d giorni</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d gg</string>
+    <string name="editor_calendar">Scegli data di apertura</string>
+    <string name="editor_day_strip">Giorni di apertura</string>
+    <string name="editor_today">Oggi</string>
+    <string name="editor_expiry">Scadenza</string>
+    <string name="editor_expired">Già scaduta</string>
+    <string name="editor_expires_today">Scade oggi</string>
+    <string name="editor_remove">Rimuovi lenti e promemoria</string>
+    <string name="editor_remove_title">Rimuovere le lenti in uso?</string>
+    <string name="editor_remove_message">Entrambe le lenti saranno rimosse dalla Home e i relativi promemoria verranno annullati. Lo storico e le scorte resteranno invariati.</string>
+    <string name="editor_cancel">Annulla</string>
 </resources>

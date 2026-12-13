@@ -3,12 +3,19 @@ package sr.app.mylenses.ui
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import org.joda.time.DateTime
+import sr.app.mylenses.ui.addnewlenses.EditorLabels
+import sr.app.mylenses.ui.addnewlenses.LensDraft
+import sr.app.mylenses.ui.addnewlenses.LensEditorSheet
+import sr.app.mylenses.ui.addnewlenses.LensEditorUiState
 import sr.app.mylenses.ui.comingsoon.ShopScreen
 import sr.app.mylenses.ui.settings.SettingsScreen
 import sr.app.mylenses.ui.stocks.StocksSheetContent
 import sr.app.mylenses.ui.stocks.StocksUiState
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.ui.theme.IndacoTheme
+import sr.app.mylenses.utils.data.enums.Duration
+import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.preferences.AppTheme
 
 @Preview(name = "Light", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_NO)
@@ -53,6 +60,36 @@ private fun StocksPreview() {
             onStep = {},
             onSave = {},
             onReset = {},
+            onClose = {}
+        )
+    }
+}
+
+@Preview(name = "Light", widthDp = 390, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Dark", widthDp = 390, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Large text", widthDp = 320, heightDp = 580, fontScale = 2f, locale = "it-rIT")
+@Composable
+private fun LensEditorPreview() {
+    val now = DateTime(2026, 12, 13, 12, 0)
+    IndacoTheme {
+        LensEditorSheet(
+            state = LensEditorUiState(
+                left = LensDraft(Duration.monthly, now.minusDays(3), null),
+                right = LensDraft(Duration.annual, now.minusDays(1), null)
+            ),
+            editing = true,
+            initialEye = Type.Left,
+            today = now.toLocalDate(),
+            labels = EditorLabels(
+                "Sinistra", "Destra", "Data di apertura",
+                listOf("Settimanali", "Bisettimanali", "Mensili", "Bimestrali", "Quadrimestrali", "Semestrali", "Annuali")
+            ),
+            onDay = { _, _ -> },
+            onDuration = { _, _ -> },
+            onSave = {},
+            onRemove = {},
+            onCancelRemoval = {},
+            onConfirmRemoval = {},
             onClose = {}
         )
     }

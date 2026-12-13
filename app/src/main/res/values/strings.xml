@@ -35,4 +35,25 @@
         <item quantity="one">lens</item>
         <item quantity="other">lenses</item>
     </plurals>
+    <string name="editor_add">New lenses</string>
+    <string name="editor_edit">Edit lenses</string>
+    <string name="editor_save_new">Add pair</string>
+    <string name="editor_save_changes">Save changes</string>
+    <string name="editor_retry">Try again</string>
+    <string name="editor_type">Lens type</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d day</item>
+        <item quantity="other">%1$s · %2$d days</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d d</string>
+    <string name="editor_calendar">Choose opening date</string>
+    <string name="editor_day_strip">Opening dates</string>
+    <string name="editor_today">Today</string>
+    <string name="editor_expiry">Expiry date</string>
+    <string name="editor_expired">Already expired</string>
+    <string name="editor_expires_today">Expires today</string>
+    <string name="editor_remove">Remove lenses and reminders</string>
+    <string name="editor_remove_title">Remove the current lenses?</string>
+    <string name="editor_remove_message">Both lenses will be removed from Home and their reminders will be cancelled. Your history and stock will be kept.</string>
+    <string name="editor_cancel">Cancel</string>
 </resources>

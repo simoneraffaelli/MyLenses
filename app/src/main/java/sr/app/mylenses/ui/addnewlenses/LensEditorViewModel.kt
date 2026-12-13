@@ -31,9 +31,11 @@ internal data class LensEditorUiState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val failed: Boolean = false,
+    val confirmingRemoval: Boolean = false,
     val stale: Boolean = false
 ) {
     val ready get() = left != null && right != null
+    val busy get() = saving || saved || stale
 }
 
 internal class LensEditorViewModel(
@@ -42,6 +44,7 @@ internal class LensEditorViewModel(
     private val now: () -> DateTime = { DateTime.now() }
 ) : ViewModel() {
     private val pairId = handle.get<Long>("pairId") ?: 0L
+    val editing get() = pairId != 0L
     private val state = MutableStateFlow(LensEditorUiState())
     val uiState = state.asStateFlow()
 
@@ -113,7 +116,7 @@ internal class LensEditorViewModel(
 
     private fun change(eye: Type, transform: (LensDraft) -> LensDraft) {
         val current = state.value
-        if (current.saving || current.saved || current.stale) return
+        if (current.busy || current.confirmingRemoval) return
         val original = if (eye == Type.Left) current.left else current.right
         val updated = transform(original ?: return)
         if (updated == original) return
@@ -124,7 +127,7 @@ internal class LensEditorViewModel(
 
     fun save() {
         val current = state.value
-        if (current.saving || current.saved || current.stale) return
+        if (current.busy || current.confirmingRemoval) return
         if (!current.ready && current.failed) return load()
         val left = current.left ?: return
         val right = current.right ?: return
@@ -141,18 +144,49 @@ internal class LensEditorViewModel(
             Lens(Type.Right, right.duration, right.start),
             isActive = true, id = pairId
         )
+        write {
+            if (editing) lenses.editActivePair(pair)
+            else lenses.addPair(pair, requireNotNull(handle.get<Long>("latestPairId")))
+        }
+    }
+
+    fun requestRemoval() {
+        val current = state.value
+        if (!editing || !current.ready || current.busy || current.confirmingRemoval) return
+        state.value = current.copy(confirmingRemoval = true, failed = false)
+    }
+
+    fun cancelRemoval() {
+        val current = state.value
+        if (!current.confirmingRemoval || current.busy) return
+        state.value = current.copy(confirmingRemoval = false, failed = false)
+    }
+
+    fun confirmRemoval() {
+        if (!editing || !state.value.confirmingRemoval) return
+        write { lenses.deactivateActiveLenses(pairId) }
+    }
+
+    // Both operations must target the original pair and share the same in-flight guard.
+    private fun write(operation: suspend () -> Boolean) {
+        val current = state.value
+        if (!current.ready || current.busy) return
         state.value = current.copy(saving = true, failed = false)
         viewModelScope.launch {
             var stale = false
             val success = attemptWrite {
-                if (pairId == 0L) {
-                    stale = !lenses.addPair(pair, requireNotNull(handle.get<Long>("latestPairId")))
-                } else {
-                    stale = !lenses.editActivePair(pair)
-                }
+                stale = !operation()
                 !stale
             }
-            state.update { it.copy(saving = false, saved = success, failed = !success && !stale, stale = stale) }
+            state.update {
+                it.copy(
+                    saving = false,
+                    saved = success,
+                    failed = !success && !stale,
+                    stale = stale,
+                    confirmingRemoval = it.confirmingRemoval && !stale
+                )
+            }
         }
     }
 }

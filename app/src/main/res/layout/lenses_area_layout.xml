@@ -182,24 +182,14 @@
             android:id="@+id/editBtn"
             style="@style/ActionButton"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:layout_marginHorizontal="20dp"
+            android:layout_marginBottom="10dp"
             android:textColor="@color/primaryTextColor"
             app:icon="@drawable/ic_edit"
             app:iconTint="@color/primaryTextColor"
             app:langKey="edit" />
-
-        <sr.app.mylenses.view.MaterialButton
-            android:id="@+id/deatcivateBtn"
-            style="@style/ActionButton"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginBottom="10dp"
-            android:textColor="@color/danger"
-            app:icon="@drawable/ic_delete"
-            app:iconTint="@color/danger"
-            app:langKey="remove" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.appcompat.widget.LinearLayoutCompat>
