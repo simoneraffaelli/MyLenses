@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,8 +38,15 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // The platform remembers the splash theme from Android 12. On older devices, wait
+        // briefly for DataStore without blocking the main thread or delaying a warm start.
+        val theme = MyLensesApp.instance.appTheme
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && theme.value == null) {
+            val deadline = SystemClock.uptimeMillis() + 1000L
+            splash.setKeepOnScreenCondition { theme.value == null && SystemClock.uptimeMillis() < deadline }
+        }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         if (savedInstanceState == null) {

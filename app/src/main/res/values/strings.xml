@@ -7,6 +7,11 @@
     <string name="download_worker_service_tag" translatable="false">download_worker_service_tag</string>
     <string name="notification_left_title">Your left lens has expired</string>
     <string name="notification_right_title">Your right lens has expired</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="reminder_settings">Lens reminders</string>
     <string name="reminder_time">Daily reminder time</string>
     <string name="reminder_description">Starting on the expiry date, you’ll get a reminder every day at about this local time. If both lenses expire on the same day, you’ll get one notification.</string>

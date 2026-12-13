@@ -85,6 +85,21 @@ private val IndacoTypography = Typography(
         fontSize = 20.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.03).em
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = DmSans,
+        fontSize = 16.sp,
+        lineHeight = 23.sp
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = DmSans,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = DmSans,
+        fontSize = 15.sp,
+        lineHeight = 21.sp
     )
 )
 
