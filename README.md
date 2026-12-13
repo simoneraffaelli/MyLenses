@@ -12,11 +12,11 @@ Only WaveView, AndroidTopSheet and DatePickerTimeline resolve from JitPack. Thei
 
 ### Continuous integration
 
-Android CI runs on PRs and pushes to `2026-update` and `main`. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8` and checks for changed or untracked Room schemas in `app/schemas`. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
+Open feature and fix PRs against `develop`. For a release, open a PR from `develop` to `main`. Android CI runs on PRs targeting either branch and on manual dispatch. Direct pushes and merges do not trigger a separate build. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8` and checks for changed or untracked Room schemas in `app/schemas`. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
 
 New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
 
-Device tests run on API 28 and 37 after pushes to both branches, on PRs touching the tests, persistence code, translation sync, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
+Device tests run on API 28 and 37 on PRs to `develop` or `main` touching the tests, persistence code, translation sync, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
 
 ### Screen state
 
@@ -79,7 +79,7 @@ For a release rollback, ship a corrective build that still reads schema 103 and 
 
 ### Updates and release preparation
 
-Dependabot checks Gradle (including the catalog and wrapper) and GitHub Actions on Mondays at 09:00 Europe/Rome. Each ecosystem can open up to three version update PRs against `2026-update`. Review the wrapper checksum when upgrading Gradle. Update both target branches in `.github/dependabot.yml` when development moves back to `main`.
+Dependabot checks Gradle (including the catalog and wrapper) and GitHub Actions on Mondays at 09:00 Europe/Rome. Each ecosystem can open up to three version update PRs against `develop`. Review the wrapper checksum when upgrading Gradle.
 
 Run **Prepare unsigned release** manually in Actions to build an unsigned AAB with its SHA-256 checksum and draft notes. This skips Crashlytics mapping upload. The artifact expires after seven days. Signing and distribution remain manual.
 

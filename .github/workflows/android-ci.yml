@@ -2,9 +2,8 @@ name: Android CI
 
 on:
   pull_request:
-    branches: [2026-update, main]
-  push:
-    branches: [2026-update, main]
+    branches: [develop, main]
+  workflow_dispatch:
 
 permissions:
   contents: read

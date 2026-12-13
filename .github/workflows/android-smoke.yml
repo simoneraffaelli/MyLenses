@@ -1,10 +1,8 @@
 name: Android device tests
 
 on:
-  push:
-    branches: [2026-update, main]
   pull_request:
-    branches: [2026-update, main]
+    branches: [develop, main]
     paths:
       - '.github/workflows/android-smoke.yml'
       - '.github/actions/setup-android/**'
