@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.log.tree.loggly.LogglyTree
@@ -65,6 +66,25 @@ class MyLensesApp : Application() {
                 Timber.plant(LogglyTree(BuildConfig.LOGGLY_TOKEN, LogglyJsonFormatter()))
             }
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = true
+        }
+    }
+
+    internal val autoRotateCuriosities by lazy {
+        preferences.autoRotateCuriosities.catch {
+            if (it !is IOException) throw it
+            w(it)
+            emit(false)
+        }
+    }
+
+    internal fun setAutoRotateCuriosities(enabled: Boolean) {
+        appScope.launch {
+            try {
+                preferences.setAutoRotateCuriosities(enabled)
+            } catch (failure: IOException) {
+                w(failure)
+                Toast.makeText(this@MyLensesApp, R.string.save_error, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
