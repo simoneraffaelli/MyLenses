@@ -21,8 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -32,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import sr.app.mylenses.R
 
-// The native BottomSheetDialog owns the scrim, Back handling and swipe gesture.
+// ModalBottomSheet handles the outer gestures and consumes its own insets.
 @Composable
 internal fun IndacoSheet(
     title: String,
@@ -50,7 +48,6 @@ internal fun IndacoSheet(
             Column(
                 modifier = Modifier
                     .safeDrawingPadding()
-                    .nestedScroll(rememberNestedScrollInteropConnection())
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)

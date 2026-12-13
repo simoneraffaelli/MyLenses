@@ -41,7 +41,7 @@ import sr.app.mylenses.utils.lang.StringsManager
 
 @Composable
 internal fun IndacoTabs(
-    active: Tab,
+    active: Tab?,
     onSelect: (Tab) -> Unit,
     onAdd: () -> Unit,
     stats: String = StringsManager.get("stats"),
@@ -51,6 +51,7 @@ internal fun IndacoTabs(
     IndacoScreen {
         Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content() }
+            if (active == null) return@Column
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 val colors = MaterialTheme.colorScheme
                 val fab = (maxWidth * 0.175f).coerceIn(52.dp, 64.dp)
