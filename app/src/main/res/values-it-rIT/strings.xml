@@ -41,7 +41,11 @@
     <string name="editor_save_changes">Salva modifiche</string>
     <string name="editor_retry">Riprova</string>
     <string name="editor_type">Tipo di lenti</string>
-    <string name="editor_duration">%1$s · %2$d giorni</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d giorno</item>
+        <item quantity="many">%1$s · %2$d giorni</item>
+        <item quantity="other">%1$s · %2$d giorni</item>
+    </plurals>
     <string name="editor_summary">%1$s · %2$d gg</string>
     <string name="editor_calendar">Scegli data di apertura</string>
     <string name="editor_day_strip">Giorni di apertura</string>

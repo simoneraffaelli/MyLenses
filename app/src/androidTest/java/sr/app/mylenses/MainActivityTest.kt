@@ -92,8 +92,12 @@ class MainActivityTest {
             scenario.awaitEditor(R.string.editor_save_new)
             compose.onNodeWithText(app.getString(R.string.editor_remove)).assertDoesNotExist()
             compose.onNodeWithContentDescription(app.getString(R.string.editor_calendar)).performClick()
-            compose.onNodeWithText(app.getString(R.string.editor_cancel)).performClick()
+            val cancel = compose.onNodeWithText(app.getString(R.string.editor_cancel))
+            cancel.performClick()
+            // Let Compose dispose the calendar window before checking native dialog focus.
+            cancel.assertDoesNotExist()
             scenario.awaitEditor(R.string.editor_save_new)
+            eye("left").assertIsSelected()
             pressBack()
             scenario.await("closed editor") { it.editor() == null && it.hasWindowFocus() }
             onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
@@ -135,7 +139,11 @@ class MainActivityTest {
         .singleOrNull { it.isResumed }
 
     private fun ActivityScenario<MainActivity>.awaitEditor(action: Int) {
-        await("focused lens editor") { it.editor()?.view?.hasWindowFocus() == true }
+        compose.waitUntil(10_000) {
+            var focused = false
+            onActivity { focused = it.editor()?.view?.hasWindowFocus() == true }
+            focused
+        }
         val label = app.getString(action)
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
@@ -159,7 +167,9 @@ class MainActivityTest {
     )
 
     private fun durationLabel(duration: Duration) =
-        app.getString(R.string.editor_duration, Duration.labels[duration.ordinal], duration.days)
+        app.resources.getQuantityString(
+            R.plurals.editor_duration, duration.days, Duration.labels[duration.ordinal], duration.days
+        )
 
     private fun chooseDuration(duration: Duration) {
         val label = durationLabel(duration)

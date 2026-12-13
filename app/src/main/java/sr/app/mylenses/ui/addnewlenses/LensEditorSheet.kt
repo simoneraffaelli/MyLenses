@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -217,7 +218,7 @@ private fun DurationPicker(current: Duration, names: List<String>, enabled: Bool
             ) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.editor_duration, names[current.ordinal], current.days),
+                        durationLabel(current, names),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -232,7 +233,7 @@ private fun DurationPicker(current: Duration, names: List<String>, enabled: Bool
                 for (duration in Duration.entries) {
                     if (duration == Duration.undefined) continue
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.editor_duration, names[duration.ordinal], duration.days)) },
+                        text = { Text(durationLabel(duration, names)) },
                         onClick = {
                             expanded = false
                             onSelect(duration)
@@ -243,6 +244,10 @@ private fun DurationPicker(current: Duration, names: List<String>, enabled: Bool
         }
     }
 }
+
+@Composable
+private fun durationLabel(duration: Duration, names: List<String>) =
+    pluralStringResource(R.plurals.editor_duration, duration.days, names[duration.ordinal], duration.days)
 
 @Composable
 private fun Expiry(eye: Type, draft: LensDraft, today: LocalDate) {
