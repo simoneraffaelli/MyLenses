@@ -32,6 +32,7 @@
     <string name="stocks_reset">Azzera scorte</string>
     <plurals name="stocks_unit">
         <item quantity="one">lente</item>
+        <item quantity="many">lenti</item>
         <item quantity="other">lenti</item>
     </plurals>
 </resources>
