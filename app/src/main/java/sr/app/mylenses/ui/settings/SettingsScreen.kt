@@ -32,6 +32,7 @@ import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.preferences.AppTheme
+import sr.app.mylenses.utils.preferences.MotionPreferences
 
 @Composable
 internal fun SettingsScreen(
@@ -40,6 +41,11 @@ internal fun SettingsScreen(
     saving: Boolean,
     readFailed: Boolean,
     notificationsEnabled: Boolean,
+    motion: MotionPreferences?,
+    hasTilt: Boolean,
+    systemMotion: Boolean,
+    onAnimations: (Boolean) -> Unit,
+    onTilt: (Boolean) -> Unit,
     autoRotate: Boolean?,
     onRotate: (Boolean) -> Unit,
     onTheme: (AppTheme) -> Unit,
@@ -81,25 +87,50 @@ internal fun SettingsScreen(
                 }
             }
             IndacoPanel {
-                Row(
-                    Modifier.fillMaxWidth().toggleable(
-                        value = autoRotate == true,
-                        enabled = autoRotate != null,
-                        role = Role.Switch,
-                        onValueChange = onRotate
-                    ).padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stringResource(R.string.settings_rotate),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge
+                Column(Modifier.padding(vertical = 6.dp)) {
+                    val enabled = motion?.animations == true && systemMotion
+                    PreferenceSwitch(
+                        stringResource(R.string.settings_animations), enabled, motion != null && systemMotion,
+                        onAnimations
                     )
-                    Switch(checked = autoRotate == true, enabled = autoRotate != null, onCheckedChange = null)
+                    PreferenceSwitch(
+                        stringResource(R.string.settings_tilt), enabled && hasTilt && motion.tilt,
+                        enabled && hasTilt, onTilt
+                    )
+                    val reason = when {
+                        !systemMotion -> R.string.settings_motion_reduced
+                        motion?.animations == false -> R.string.settings_tilt_needs_motion
+                        !hasTilt -> R.string.settings_no_tilt
+                        else -> null
+                    }
+                    if (reason != null) {
+                        Text(
+                            stringResource(reason),
+                            Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    PreferenceSwitch(
+                        stringResource(R.string.settings_rotate), autoRotate == true, autoRotate != null, onRotate
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
     }
 }
 

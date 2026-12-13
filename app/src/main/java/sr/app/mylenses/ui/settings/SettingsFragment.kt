@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
@@ -23,6 +24,8 @@ import sr.app.mylenses.BaseFragment
 import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.R
 import sr.app.mylenses.databinding.SettingsFragmentBinding
+import sr.app.mylenses.ui.motion.PhoneTilt
+import sr.app.mylenses.ui.motion.systemMotionScale
 import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.utils.navigation.safeNavController
@@ -47,6 +50,9 @@ class SettingsFragment : BaseFragment<SettingsFragmentBinding>(SettingsFragmentB
         binding.root.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         binding.root.setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+            val motion by app.motion.collectAsStateWithLifecycle(initialValue = null)
+            val host = LocalView.current
+            val hasTilt = remember(host) { PhoneTilt(host).available }
             val theme by app.appTheme.collectAsStateWithLifecycle()
             val rotate by app.autoRotateCuriosities.collectAsStateWithLifecycle(initialValue = null)
             val locale = LocalConfiguration.current.locales[0]
@@ -67,6 +73,11 @@ class SettingsFragment : BaseFragment<SettingsFragmentBinding>(SettingsFragmentB
                     saving = state.saving,
                     readFailed = state.readFailed,
                     notificationsEnabled = notificationsEnabled,
+                    motion = motion,
+                    hasTilt = hasTilt,
+                    systemMotion = systemMotionScale() > 0f,
+                    onAnimations = app::setAnimations,
+                    onTilt = app::setTilt,
                     autoRotate = rotate,
                     onRotate = app::setAutoRotateCuriosities,
                     onTheme = app::setAppTheme,

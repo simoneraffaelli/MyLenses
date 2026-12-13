@@ -95,4 +95,9 @@
         <item quantity="many">%1$d lenti</item>
         <item quantity="other">%1$d lenti</item>
     </plurals>
+    <string name="settings_animations">Animazioni</string>
+    <string name="settings_tilt">Inclinazione del telefono</string>
+    <string name="settings_motion_reduced">Android ha disattivato le animazioni. Le tue preferenze restano salvate.</string>
+    <string name="settings_no_tilt">Sensore di movimento assente. Puoi muovere i nastri con il tocco.</string>
+    <string name="settings_tilt_needs_motion">Attiva le animazioni per usare l’inclinazione.</string>
 </resources>

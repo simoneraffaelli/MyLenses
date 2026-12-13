@@ -27,6 +27,7 @@ import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.lang.Curiosity
 import sr.app.mylenses.utils.preferences.AppTheme
+import sr.app.mylenses.utils.preferences.MotionPreferences
 
 @Preview(name = "Light", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Dark", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_YES)
@@ -45,6 +46,8 @@ private fun ShopPreview() {
 private fun SettingsPreview() {
     IndacoScreen {
         SettingsScreen(
+            motion = MotionPreferences(), hasTilt = true, systemMotion = true,
+            onAnimations = {}, onTilt = {},
             autoRotate = true,
             onRotate = {},
             theme = AppTheme.SYSTEM,

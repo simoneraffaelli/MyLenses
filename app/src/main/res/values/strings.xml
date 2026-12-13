@@ -92,4 +92,9 @@
         <item quantity="one">%1$d lens</item>
         <item quantity="other">%1$d lenses</item>
     </plurals>
+    <string name="settings_animations">Animations</string>
+    <string name="settings_tilt">Phone tilt</string>
+    <string name="settings_motion_reduced">Android has turned off animations. Your preferences are saved.</string>
+    <string name="settings_no_tilt">No motion sensor available. You can still drag to move the ribbons.</string>
+    <string name="settings_tilt_needs_motion">Turn on animations to use tilt.</string>
 </resources>

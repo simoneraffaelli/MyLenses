@@ -35,6 +35,9 @@ class UiPreferencesTest {
                     assertEquals(selection, preferences.readTheme())
                     assertEquals(index % 2 == 0, preferences.autoRotateCuriosities.first())
                     preferences.setAutoRotateCuriosities(index % 2 != 0)
+                    assertEquals(MotionPreferences(index != 1, index == 1 || index == 2), preferences.motion.first())
+                    preferences.setAnimations(index != 0)
+                    preferences.setTilt(index < 2)
                     val next = expected.getOrNull(index + 1)
                     if (next != null) {
                         preferences.setTheme(next)
