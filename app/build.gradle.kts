@@ -17,7 +17,11 @@ require(logglyToken.matches(Regex("[A-Za-z0-9-]*"))) { "Invalid MYLENSES_LOGGLY_
 
 android {
     namespace = "sr.app.mylenses"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.raffinato.contactlensreminder"
