@@ -19,6 +19,12 @@ fun Locale.isSupported(context: Context): Boolean {
     return context.assets.list(langAssetPath.trimEnd('/'))?.contains(langFileName(this.language)) == true
 }
 
+internal data class Curiosity(val id: String, val text: String)
+
+internal fun Map<String, String>.toCuriosities() = mapNotNull { (key, text) ->
+    if (key.startsWith("cur-") && text.isNotBlank()) Curiosity(key, text) else null
+}
+
 val curiosities: Array<String>
     get() {
         return StringsManager.publicMap.filter { it.key.startsWith("cur-") }.values.toTypedArray()
