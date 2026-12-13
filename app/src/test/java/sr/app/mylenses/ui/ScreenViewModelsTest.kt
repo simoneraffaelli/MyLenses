@@ -19,14 +19,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
-import org.joda.time.Days
 import org.joda.time.LocalDate
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import sr.app.mylenses.ui.addnewlenses.LensEditorViewModel
-import sr.app.mylenses.ui.addnewlenses.firstPickerDay
+import sr.app.mylenses.ui.addnewlenses.OpeningDays
+import sr.app.mylenses.ui.addnewlenses.pickerDay
+import sr.app.mylenses.ui.addnewlenses.pickerMillis
 import sr.app.mylenses.ui.charts.ChartsViewModel
 import sr.app.mylenses.ui.home.HomeViewModel
 import sr.app.mylenses.ui.settings.SettingsViewModel
@@ -68,20 +69,94 @@ class ScreenViewModelsTest {
     )
 
     @Test
-    fun homeObservesChangesAndDeactivatesOnlyTheDisplayedPairOnce() = runTest {
+    fun homeObservesRemovalOfTheDisplayedPairWithoutChangingStocks() = runTest {
         val home = HomeViewModel(store).track()
         store.activePair.value = pair(12)
         store.stocks.value = 9
         runCurrent()
         assertEquals(9, home.uiState.value.stocks)
-        home.deactivate(11)
-        assertFalse(home.uiState.value.deactivating)
-        home.deactivate(12)
-        home.deactivate(12)
+        assertEquals(12L, home.uiState.value.pair?.id)
+        val edit = editor(SavedStateHandle(mapOf("pairId" to 12L)))
+        runCurrent()
+        edit.requestRemoval()
+        edit.confirmRemoval()
+        edit.confirmRemoval()
         runCurrent()
         assertEquals(listOf(12L), store.closed)
         assertNull(home.uiState.value.pair)
         assertEquals(9, home.uiState.value.stocks)
+    }
+
+    @Test
+    fun removalNeedsAnExistingPairAndExplicitConfirmationAndCanBeCancelled() = runTest {
+        store.activePair.value = pair(3)
+        val add = editor()
+        val edit = editor(SavedStateHandle(mapOf("pairId" to 3L)))
+        runCurrent()
+        add.requestRemoval()
+        add.confirmRemoval()
+        assertFalse(add.uiState.value.confirmingRemoval)
+        edit.confirmRemoval()
+        edit.selectDuration(Type.Right, Duration.annual)
+        val draft = edit.uiState.value
+        edit.requestRemoval()
+        edit.save()
+        edit.selectDuration(Type.Right, Duration.weekly)
+        edit.cancelRemoval()
+        edit.confirmRemoval()
+        runCurrent()
+        assertEquals(draft, edit.uiState.value)
+        assertTrue(store.edited.isEmpty())
+        assertTrue(store.closed.isEmpty())
+    }
+
+    @Test
+    fun removalRetriesAfterIoAndSharesTheWriteLockWithSave() = runTest {
+        store.activePair.value = pair(3)
+        val edit = editor(SavedStateHandle(mapOf("pairId" to 3L)))
+        runCurrent()
+        edit.selectDuration(Type.Left, Duration.annual)
+        edit.requestRemoval()
+        store.fail = true
+        edit.confirmRemoval()
+        runCurrent()
+        assertTrue(edit.uiState.value.failed)
+        assertTrue(edit.uiState.value.confirmingRemoval)
+        assertEquals(Duration.annual, edit.uiState.value.left?.duration)
+        store.fail = false
+        store.gate = CompletableDeferred()
+        edit.confirmRemoval()
+        runCurrent()
+        assertTrue(edit.uiState.value.saving)
+        edit.cancelRemoval()
+        edit.save()
+        edit.confirmRemoval()
+        assertTrue(edit.uiState.value.confirmingRemoval)
+        store.gate?.complete(Unit)
+        runCurrent()
+        assertTrue(edit.uiState.value.saved)
+        assertEquals(listOf(3L), store.closed)
+        assertTrue(store.edited.isEmpty())
+    }
+
+    @Test
+    fun replacementDuringConfirmationCannotBeRemovedOrOverwritten() = runTest {
+        store.activePair.value = pair(3)
+        val edit = editor(SavedStateHandle(mapOf("pairId" to 3L)))
+        runCurrent()
+        edit.requestRemoval()
+        store.activePair.value = pair(4)
+        edit.confirmRemoval()
+        runCurrent()
+        assertTrue(edit.uiState.value.stale)
+        assertFalse(edit.uiState.value.confirmingRemoval)
+        edit.save()
+        edit.requestRemoval()
+        edit.confirmRemoval()
+        runCurrent()
+        assertTrue(store.closed.isEmpty())
+        assertTrue(store.edited.isEmpty())
+        assertEquals(4L, store.activePair.value?.id)
     }
 
     @Test
@@ -118,16 +193,26 @@ class ScreenViewModelsTest {
     fun pickerIncludesTodayAcrossDaylightSavingChanges() {
         val rome = DateTimeZone.forID("Europe/Rome")
         val dates = listOf(
-            DateTime(2026, 1, 20, 12, 0, rome),
-            DateTime(2026, 7, 20, 12, 0, rome),
-            // The first of November 2026 changes offset between midnight and noon.
-            DateTime(2028, 7, 10, 12, 0, DateTimeZone.forID("America/New_York"))
+            DateTime(2026, 3, 29, 12, 0, rome),
+            DateTime(2026, 10, 25, 12, 0, rome),
+            DateTime(2026, 11, 1, 12, 0, DateTimeZone.forID("America/New_York")),
+            DateTime(2028, 2, 29, 23, 55, DateTimeZone.forID("Asia/Tokyo")),
+            DateTime(2027, 1, 1, 0, 5, rome)
         )
         for (current in dates) {
-            val first = firstPickerDay(current.year, current)
-            val start = first.toDateTime(current.toLocalTime(), current.zone)
-            val intervals = (current.millis - start.millis) / 86_400_000L
-            assertEquals(Days.daysBetween(first, current.toLocalDate()).days.toLong(), intervals)
+            val today = current.toLocalDate()
+            val first = LocalDate(current.year - 1, 1, 1)
+            val days = OpeningDays(today, first, today.minusDays(1))
+            assertEquals(today, days.dayAt(0))
+            assertEquals(today.minusDays(1), days.dayAt(days.selectedIndex))
+            assertEquals(first, days.dayAt(days.size - 1))
+            assertEquals(today, pickerDay(today.pickerMillis()))
+            assertEquals(0, DateTime(today.pickerMillis(), DateTimeZone.UTC).millisOfDay)
+            val travelled = OpeningDays(today, first, today.plusDays(1))
+            assertEquals(today.plusDays(1), travelled.dayAt(travelled.selectedIndex))
+            assertFalse(travelled.selectable(today.plusDays(1)))
+            assertTrue(travelled.selectable(today))
+            assertFalse(travelled.selectable(first.minusDays(1)))
         }
     }
 
@@ -150,6 +235,23 @@ class ScreenViewModelsTest {
         add.save()
         runCurrent()
         assertEquals(today.minusDays(2), store.added.single().rightLens.initDate.toLocalDate())
+    }
+
+    @Test
+    fun rollingTheClockBackRequiresASecondSaveWithCorrectedDays() = runTest {
+        var clock = now
+        val add = LensEditorViewModel(store, SavedStateHandle()) { clock }.track()
+        runCurrent()
+        clock = clock.minusDays(1)
+        add.save()
+        runCurrent()
+        assertTrue(add.uiState.value.failed)
+        assertTrue(store.added.isEmpty())
+        assertEquals(clock.toLocalDate(), add.uiState.value.left?.start?.toLocalDate())
+        assertEquals(clock.toLocalDate(), add.uiState.value.right?.start?.toLocalDate())
+        add.save()
+        runCurrent()
+        assertEquals(clock.toLocalDate(), store.added.single().leftLens.initDate.toLocalDate())
     }
 
     @Test
@@ -453,6 +555,8 @@ class ScreenViewModelsTest {
         }
 
         override suspend fun deactivateActiveLenses(expectedId: Long?): Boolean {
+            if (fail) throw IOException("unavailable")
+            gate?.await()
             val current = activePair.value ?: return false
             if (expectedId != current.id) return false
             closed.add(current.id)

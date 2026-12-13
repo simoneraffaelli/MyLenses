@@ -2,57 +2,77 @@ package sr.app.mylenses.ui.addnewlenses
 
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
-import androidx.core.view.isVisible
+import androidx.activity.addCallback
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import com.google.android.material.tabs.TabLayoutMediator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.fragment.navArgs
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import org.joda.time.LocalDate
 import sr.app.mylenses.BaseBottomSheetDialog
-import sr.app.mylenses.R
 import sr.app.mylenses.databinding.AddNewLensesBottomSheetFragmentBinding
+import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.collectState
 import sr.app.mylenses.ui.screenViewModels
+import sr.app.mylenses.ui.theme.IndacoTheme
+import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.lang.StringsManager
-import sr.app.mylenses.view.viewpager.LensPagerAdapter
 
 class LensEditorBottomSheetFragment :
-    BaseBottomSheetDialog<AddNewLensesBottomSheetFragmentBinding>(AddNewLensesBottomSheetFragmentBinding::inflate) {
-
-    internal val viewModel: LensEditorViewModel by viewModels { screenViewModels }
-    private var tabs: TabLayoutMediator? = null
+    BaseBottomSheetDialog<AddNewLensesBottomSheetFragmentBinding>(
+        AddNewLensesBottomSheetFragmentBinding::inflate,
+        useCard = false
+    ) {
+    private val viewModel: LensEditorViewModel by viewModels { screenViewModels }
+    private val args by navArgs<LensEditorBottomSheetFragmentArgs>()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.saveButton.isEnabled = false
-        binding.saveButton.setOnClickListener { viewModel.save() }
-        binding.pager.apply {
-            adapter = LensPagerAdapter(this@LensEditorBottomSheetFragment)
-            offscreenPageLimit = 1
-            isUserInputEnabled = false
+        val sheet = requireDialog() as BottomSheetDialog
+        val back = sheet.onBackPressedDispatcher.addCallback(viewLifecycleOwner, enabled = false) {
+            viewModel.cancelRemoval()
         }
-        tabs = TabLayoutMediator(binding.tabLayout, binding.pager) { tab, position ->
-            tab.text = StringsManager.get(if (position == 0) "leftLens" else "rightLens")
-        }.also { it.attach() }
-
         collectState(viewModel.uiState, Lifecycle.State.RESUMED) { state ->
             if (state.saved) {
                 dismiss()
                 return@collectState
             }
-            binding.progressBar.isVisible = state.saving || (!state.ready && !state.failed && !state.stale)
-            binding.saveButton.isEnabled = !state.saving && !state.stale && (state.ready || state.failed)
-            isCancelable = !state.saving
-            if (state.stale || state.failed) {
-                val message = if (state.stale) R.string.pair_changed else R.string.save_error
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+            // The confirmation belongs to this sheet. Back cancels it, never the draft.
+            val locked = state.saving || state.confirmingRemoval
+            isCancelable = !locked
+            sheet.behavior.isDraggable = !locked
+            back.isEnabled = locked
+        }
+
+        binding.root.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        binding.root.setContent {
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val today by remember { calendarDays() }.collectAsStateWithLifecycle(LocalDate.now())
+            val labels = remember {
+                EditorLabels(
+                    StringsManager.get("left"), StringsManager.get("right"),
+                    StringsManager.get("openDate"), Duration.labels.toList()
+                )
+            }
+            IndacoTheme {
+                LensEditorSheet(
+                    state = state,
+                    editing = viewModel.editing,
+                    initialEye = args.initialEye,
+                    today = today,
+                    labels = labels,
+                    onDay = viewModel::selectDay,
+                    onDuration = viewModel::selectDuration,
+                    onSave = viewModel::save,
+                    onRemove = viewModel::requestRemoval,
+                    onCancelRemoval = viewModel::cancelRemoval,
+                    onConfirmRemoval = viewModel::confirmRemoval,
+                    onClose = { if (isCancelable && !viewModel.uiState.value.saving) dismiss() }
+                )
             }
         }
-    }
-
-    override fun onDestroyView() {
-        tabs?.detach()
-        tabs = null
-        binding.pager.adapter = null
-        super.onDestroyView()
     }
 }

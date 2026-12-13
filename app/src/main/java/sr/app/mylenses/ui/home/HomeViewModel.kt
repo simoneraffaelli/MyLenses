@@ -7,15 +7,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import sr.app.mylenses.ui.attemptWrite
 import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.data.repository.LensStore
 
 internal data class HomeUiState(
     val pair: LensPair? = null,
-    val stocks: Int? = null,
-    val deactivating: Boolean = false,
-    val failed: Boolean = false
+    val stocks: Int? = null
 )
 
 internal class HomeViewModel(private val lenses: LensStore) : ViewModel() {
@@ -30,15 +27,4 @@ internal class HomeViewModel(private val lenses: LensStore) : ViewModel() {
                 }
         }
     }
-
-    fun deactivate(id: Long) {
-        if (state.value.deactivating || state.value.pair?.id != id) return
-        state.update { it.copy(deactivating = true, failed = false) }
-        viewModelScope.launch {
-            val success = attemptWrite { lenses.deactivateActiveLenses(id) }
-            state.update { it.copy(deactivating = false, failed = !success) }
-        }
-    }
-
-    fun errorShown() = state.update { it.copy(failed = false) }
 }

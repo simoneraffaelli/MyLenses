@@ -37,15 +37,11 @@
             android:name="pairId"
             app:argType="long"
             android:defaultValue="0L" />
-    </dialog>
-    <fragment
-        android:id="@+id/lensFragment2"
-        android:name="sr.app.mylenses.ui.addnewlenses.LensFragment"
-        android:label="LensFragment" >
         <argument
-            android:name="lensTypeArgKey"
+            android:name="initialEye"
+            android:defaultValue="Left"
             app:argType="sr.app.mylenses.utils.data.enums.Type" />
-    </fragment>
+    </dialog>
     <fragment
         android:id="@+id/settingsFragment"
         android:name="sr.app.mylenses.ui.settings.SettingsFragment"

@@ -4,7 +4,6 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -12,7 +11,6 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.FragmentNavigator
 import kotlinx.coroutines.flow.combine
 import sr.app.mylenses.BaseFragment
-import sr.app.mylenses.R
 import sr.app.mylenses.databinding.HomeFragmentBinding
 import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.collectState
@@ -68,19 +66,11 @@ class HomeFragment : BaseFragment<HomeFragmentBinding>(HomeFragmentBinding::infl
 
         collectState(viewModel.uiState.combine(calendarDays()) { state, _ -> state }) { state ->
             state.stocks?.let { binding.stockAdditonalInfo.text = StringsManager.get("lensesLeft", it) }
-            if (state.failed) {
-                Toast.makeText(requireContext(), R.string.save_error, Toast.LENGTH_SHORT).show()
-                viewModel.errorShown()
-            }
             state.pair?.let { pair ->
                 binding.lensesArea.addLenses(
                     LensesAreaItem(pair.leftLens),
                     LensesAreaItem(pair.rightLens)
                 )
-
-                binding.lensesArea.deleteButtonClickListener = View.OnClickListener {
-                    viewModel.deactivate(pair.id)
-                }
 
                 binding.lensesArea.editButtonClickListener = View.OnClickListener {
                     safeNavController?.safeNavigate(HomeFragmentDirections.actionHomeFragmentToLensEditor(pair.id))
