@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -32,6 +33,8 @@ class UiPreferencesTest {
                 try {
                     val preferences = UiPreferences(store)
                     assertEquals(selection, preferences.readTheme())
+                    assertEquals(index % 2 == 0, preferences.autoRotateCuriosities.first())
+                    preferences.setAutoRotateCuriosities(index % 2 != 0)
                     val next = expected.getOrNull(index + 1)
                     if (next != null) {
                         preferences.setTheme(next)

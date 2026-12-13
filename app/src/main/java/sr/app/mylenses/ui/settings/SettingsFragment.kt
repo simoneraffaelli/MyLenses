@@ -48,6 +48,7 @@ class SettingsFragment : BaseFragment<SettingsFragmentBinding>(SettingsFragmentB
         binding.root.setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
             val theme by app.appTheme.collectAsStateWithLifecycle()
+            val rotate by app.autoRotateCuriosities.collectAsStateWithLifecycle(initialValue = null)
             val locale = LocalConfiguration.current.locales[0]
             val formatter = remember(locale, is24Hour) {
                 val pattern = DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm")
@@ -66,6 +67,8 @@ class SettingsFragment : BaseFragment<SettingsFragmentBinding>(SettingsFragmentB
                     saving = state.saving,
                     readFailed = state.readFailed,
                     notificationsEnabled = notificationsEnabled,
+                    autoRotate = rotate,
+                    onRotate = app::setAutoRotateCuriosities,
                     onTheme = app::setAppTheme,
                     onTime = ::chooseTime,
                     onNotifications = ::openNotificationSettings,

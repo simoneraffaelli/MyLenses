@@ -64,4 +64,32 @@
     <string name="charts_by_duration">Lenses by duration</string>
     <string name="charts_unknown_duration">Unknown duration</string>
     <string name="charts_note">Each lens is counted separately, including lenses still in use.</string>
+    <string name="settings_rotate">Show a new fact every minute</string>
+    <string name="nav_home">Home</string>
+    <string name="home_loading">Loading lenses…</string>
+    <string name="home_your_lenses">Your lenses</string>
+    <string name="home_empty">None in use</string>
+    <string name="home_no_reminder">No reminders</string>
+    <string name="home_add">Add a pair</string>
+    <string name="home_add_hint">Choose the opening date and type for each lens.</string>
+    <string name="home_next">Next change</string>
+    <string name="home_late">Change overdue</string>
+    <string name="home_replace">Replace now</string>
+    <string name="home_tomorrow">Tomorrow</string>
+    <string name="home_both">Both lenses</string>
+    <string name="home_left">Left lens</string>
+    <string name="home_right">Right lens</string>
+    <string name="home_edit_left">Edit left lens</string>
+    <string name="home_edit_right">Edit right lens</string>
+    <string name="home_expires">Expires %1$s</string>
+    <string name="home_expired">Expired %1$s</string>
+    <string name="home_another">Show another fact</string>
+    <plurals name="home_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d lens</item>
+        <item quantity="other">%1$d lenses</item>
+    </plurals>
 </resources>

@@ -4,18 +4,15 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.scrollTo
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -38,17 +35,56 @@ class ShopNavigationTest {
     @Test
     fun shopSurvivesRecreationAndBothBackActionsReturnToHome() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            onView(withId(R.id.shop)).perform(scrollTo(), click())
+            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
             checkShop()
             scenario.recreate()
             checkShop()
             pressBack()
             scenario.checkHome()
 
-            onView(withId(R.id.shop)).perform(scrollTo(), click())
+            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
             checkShop()
             val back = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.reminder_back)
             compose.onNodeWithContentDescription(back).assertHasClickAction().performClick()
+            scenario.checkHome()
+        }
+    }
+
+    @Test
+    fun secondaryTabsShareOneHomeAndAddingReturnsToTheOrigin() {
+        val app = MyLensesApp.instance
+        val stats = StringsManager.get("stats")
+        val shop = StringsManager.get("store")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            for (label in listOf(stats, shop, stats)) {
+                val tab = compose.onNodeWithContentDescription(label)
+                tab.performClick()
+                tab.assertIsSelected().performClick()
+                scenario.onActivity { activity ->
+                    val nav = requireNotNull(activity.safeNavController)
+                    val destination = if (label == stats) R.id.chartsFragment else R.id.comingSoonFragment
+                    assertEquals(destination, nav.currentDestination?.id)
+                    assertEquals(R.id.homeFragment, nav.previousBackStackEntry?.destination?.id)
+                }
+                compose.onNodeWithContentDescription(app.getString(R.string.editor_add)).performClick()
+                val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
+                compose.waitUntil(10_000) {
+                    var ready = false
+                    scenario.onActivity {
+                        ready = it.safeNavController?.currentDestination?.id == R.id.lensEditor && !it.hasWindowFocus()
+                    }
+                    val save = hasText(app.getString(R.string.editor_save_new)) and isEnabled()
+                    ready && compose.onAllNodes(save).fetchSemanticsNodes().isNotEmpty()
+                }
+                close.performClick()
+                compose.waitUntil(10_000) {
+                    var focused = false
+                    scenario.onActivity { focused = it.hasWindowFocus() && it.safeNavController?.currentDestination?.id != R.id.lensEditor }
+                    focused
+                }
+                tab.assertIsSelected()
+            }
+            compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).performClick()
             scenario.checkHome()
         }
     }
@@ -59,7 +95,8 @@ class ShopNavigationTest {
     }
 
     private fun ActivityScenario<MainActivity>.checkHome() {
-        onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
+        compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_home))
+            .assertIsSelected().assertIsDisplayed()
         onActivity { activity ->
             val nav = requireNotNull(activity.safeNavController)
             assertEquals(R.id.homeFragment, nav.currentDestination?.id)

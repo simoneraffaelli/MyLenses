@@ -31,6 +31,7 @@ class SettingsScreenTest {
         compose.setContent {
             IndacoScreen {
                 SettingsScreen(
+                    autoRotate = true, onRotate = {},
                     theme = AppTheme.SYSTEM,
                     time = if (readFailed) null else "09:30",
                     saving = !readFailed,

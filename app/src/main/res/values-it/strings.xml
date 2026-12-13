@@ -65,4 +65,34 @@
     <string name="charts_by_duration">Lenti per durata</string>
     <string name="charts_unknown_duration">Durata non disponibile</string>
     <string name="charts_note">Ogni lente viene contata singolarmente, comprese quelle ancora in uso.</string>
+    <string name="settings_rotate">Cambia curiosità ogni minuto</string>
+    <string name="nav_home">Home</string>
+    <string name="home_loading">Caricamento lenti…</string>
+    <string name="home_your_lenses">Le tue lenti</string>
+    <string name="home_empty">Nessuna in uso</string>
+    <string name="home_no_reminder">Nessun promemoria</string>
+    <string name="home_add">Aggiungi una coppia</string>
+    <string name="home_add_hint">Scegli la data di apertura e la durata di ciascuna lente.</string>
+    <string name="home_next">Prossimo cambio</string>
+    <string name="home_late">Cambio in ritardo</string>
+    <string name="home_replace">Da cambiare</string>
+    <string name="home_tomorrow">Domani</string>
+    <string name="home_both">Entrambe le lenti</string>
+    <string name="home_left">Lente sinistra</string>
+    <string name="home_right">Lente destra</string>
+    <string name="home_edit_left">Modifica lente sinistra</string>
+    <string name="home_edit_right">Modifica lente destra</string>
+    <string name="home_expires">Scade il %1$s</string>
+    <string name="home_expired">Scaduta il %1$s</string>
+    <string name="home_another">Mostra un’altra curiosità</string>
+    <plurals name="home_days">
+        <item quantity="one">giorno</item>
+        <item quantity="many">giorni</item>
+        <item quantity="other">giorni</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d lente</item>
+        <item quantity="many">%1$d lenti</item>
+        <item quantity="other">%1$d lenti</item>
+    </plurals>
 </resources>

@@ -3,13 +3,13 @@ package sr.app.mylenses
 import android.Manifest
 import android.os.Build
 import android.os.SystemClock
-import android.view.View
-import android.widget.TextView
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -22,12 +22,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
@@ -45,7 +40,6 @@ import sr.app.mylenses.ui.stocks.StocksBottomSheetFragment
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.lang.StringsManager
-import sr.app.mylenses.view.CarouselTextView
 import java.text.NumberFormat
 
 internal fun grantNotificationPermission() {
@@ -68,29 +62,12 @@ class MainActivityTest {
     @Before
     fun setUp() = grantNotificationPermission()
 
-    @Test
-    fun detachingTheCarouselLeavesUnrelatedCallbacksAlone() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            val callback = java.util.concurrent.CountDownLatch(1)
-            scenario.onActivity { activity ->
-                val root = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
-                val carousel = CarouselTextView(activity)
-                carousel.textList = emptyArray()
-                assertEquals("", carousel.randomText)
-                root.addView(carousel)
-                root.post { callback.countDown() }
-                root.removeView(carousel)
-            }
-            assertTrue(callback.await(5, java.util.concurrent.TimeUnit.SECONDS))
-            scenario.recreate()
-            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
-        }
-    }
+    private fun addButton() = compose.onNodeWithContentDescription(app.getString(R.string.editor_add))
 
     @Test
     fun openNewLensesAndReturnHome() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed())).perform(click())
+            addButton().assertIsDisplayed().performClick()
             scenario.awaitEditor(R.string.editor_save_new)
             compose.onNodeWithText(app.getString(R.string.editor_remove)).assertDoesNotExist()
             compose.onNodeWithContentDescription(app.getString(R.string.editor_calendar)).performClick()
@@ -102,7 +79,7 @@ class MainActivityTest {
             eye("left").assertIsSelected()
             pressBack()
             scenario.await("closed editor") { it.editor() == null && it.hasWindowFocus() }
-            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
+            addButton().assertIsDisplayed()
         }
     }
 
@@ -133,7 +110,7 @@ class MainActivityTest {
     }
 
     private fun ActivityScenario<MainActivity>.openStockSheet() {
-        onActivity { it.findViewById<View>(R.id.stocks).performClick() }
+        compose.onNodeWithText(app.getString(R.string.stocks_title)).performScrollTo().performClick()
         awaitStockInput()
     }
 
@@ -152,17 +129,14 @@ class MainActivityTest {
         }
     }
 
-    private fun ActivityScenario<MainActivity>.editPair() {
-        onActivity {
-            if (!it.findViewById<View>(R.id.actionArea).isShown) {
-                it.findViewById<View>(R.id.lensesArea).performClick()
-            }
-            it.findViewById<View>(R.id.editBtn).performClick()
-        }
+    private fun ActivityScenario<MainActivity>.editPair(right: Boolean = false) {
+        val label = if (right) R.string.home_edit_right else R.string.home_edit_left
+        compose.onNodeWithContentDescription(app.getString(label)).performScrollTo().performClick()
         awaitEditor(R.string.editor_save_changes)
+        eye(if (right) "right" else "left").assertIsSelected()
     }
 
-    private fun eye(key: String) = compose.onNodeWithText(StringsManager.get(key))
+    private fun eye(key: String) = compose.onNode(hasText(StringsManager.get(key)) and hasClickAction())
 
     private fun day(date: LocalDate) = compose.onNodeWithContentDescription(
         date.toString("d MMMM yyyy", app.resources.configuration.locales[0])
@@ -184,8 +158,17 @@ class MainActivityTest {
     private fun clickEditorAction(label: Int) =
         compose.onNodeWithText(app.getString(label)).performScrollTo().performClick()
 
-    private fun MainActivity.hasStock(count: Int) =
-        findViewById<TextView>(R.id.stockAdditonalInfo)?.text?.toString()?.startsWith(count.toString()) == true
+    private fun ActivityScenario<MainActivity>.awaitHome(count: Int, active: Boolean) {
+        await("focused Home without sheets") { it.hasWindowFocus() && it.editor() == null && it.sheet() == null }
+        val stock = hasText(app.resources.getQuantityString(R.plurals.home_stock, count, count))
+        val edit = hasContentDescription(app.getString(R.string.home_edit_left))
+        val add = hasText(app.getString(R.string.home_add))
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(stock).fetchSemanticsNodes().size == 1 &&
+                compose.onAllNodes(if (active) edit else add).fetchSemanticsNodes().size == 1
+        }
+        compose.onNode(if (active) add else edit).assertDoesNotExist()
+    }
 
     @Test
     fun stockAndLensDraftsSurviveRecreationAndSaveOnce() {
@@ -199,7 +182,7 @@ class MainActivityTest {
         val leftDay = DateTime.now().minusDays(2).toLocalDate()
         val rightDay = leftDay.plusDays(1)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.await("home stock") { it.hasStock(0) }
+            scenario.awaitHome(0, false)
             scenario.openStockSheet()
             val field = compose.onNodeWithContentDescription(app.getString(R.string.stocks_available))
             val minus = compose.onNodeWithContentDescription(app.getString(R.string.stocks_decrease))
@@ -225,8 +208,8 @@ class MainActivityTest {
             scenario.awaitStockInput()
             field.assertTextEquals("8")
             save.assertIsEnabled().performScrollTo().performClick()
-            scenario.await("saved stock") { it.hasStock(8) && it.sheet() == null && it.hasWindowFocus() }
-            onView(withId(R.id.addNewLensesButton)).perform(click())
+            scenario.awaitHome(8, false)
+            addButton().performClick()
             scenario.awaitEditor(R.string.editor_save_new)
             eye("left").assertIsSelected()
             day(leftDay).performClick()
@@ -243,9 +226,9 @@ class MainActivityTest {
             day(leftDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.biWeekly)).assertExists()
             clickEditorAction(R.string.editor_save_new)
-            scenario.await("one committed pair") { it.hasStock(6) && it.editor() == null && it.hasWindowFocus() }
+            scenario.awaitHome(6, true)
             scenario.recreate()
-            scenario.await("home after recreation") { it.hasStock(6) && it.findViewById<View>(R.id.lensesArea).isClickable }
+            scenario.awaitHome(6, true)
             val original = runBlocking { requireNotNull(lenses.getActiveLensPair()) }
             assertEquals(Duration.biWeekly, original.leftLens.duration)
             assertEquals(Duration.monthly, original.rightLens.duration)
@@ -274,7 +257,7 @@ class MainActivityTest {
             assertEquals(Duration.biWeekly, edited.leftLens.duration)
             assertEquals(Duration.quarterly, edited.rightLens.duration)
             assertEquals(rightDay, edited.rightLens.initDate.toLocalDate())
-            scenario.onActivity { it.findViewById<View>(R.id.history).performClick() }
+            compose.onNodeWithContentDescription(StringsManager.get("stats")).performClick()
             scenario.await("statistics screen") {
                 it.screens.any { screen -> screen is ChartsFragment && screen.isResumed }
             }
@@ -291,11 +274,8 @@ class MainActivityTest {
                 compose.onNode(hasText(label) and hasText(numbers.format(1))).assertExists()
             }
             pressBack()
-            scenario.await("home after charts") {
-                it.hasStock(6) && it.findViewById<View>(R.id.lensesArea).isClickable &&
-                    it.editor() == null && it.sheet() == null && it.hasWindowFocus()
-            }
-            scenario.editPair()
+            scenario.awaitHome(6, true)
+            scenario.editPair(right = true)
             clickEditorAction(R.string.editor_remove)
             compose.onNodeWithText(app.getString(R.string.editor_remove_title)).assertExists()
             pressBack()
@@ -304,13 +284,11 @@ class MainActivityTest {
             clickEditorAction(R.string.editor_remove)
             compose.onNodeWithText(app.getString(R.string.editor_remove_title)).assertExists()
             clickEditorAction(R.string.editor_remove)
-            scenario.await("deactivated pair") {
-                it.editor() == null && it.hasWindowFocus() && !it.findViewById<View>(R.id.lensesArea).isClickable
-            }
+            scenario.awaitHome(6, false)
             assertEquals(6, runBlocking { lenses.stocks.first() })
             scenario.openStockSheet()
             compose.onNodeWithText(app.getString(R.string.stocks_reset)).performScrollTo().performClick()
-            scenario.await("stock reset") { it.sheet() == null && it.hasStock(0) && it.hasWindowFocus() }
+            scenario.awaitHome(0, false)
         }
         runBlocking {
             assertNull(lenses.getActiveLensPair())
