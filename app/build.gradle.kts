@@ -70,7 +70,6 @@ android {
 
     buildFeatures {
         compose = true
-        viewBinding = true
         buildConfig = true
     }
 
@@ -111,7 +110,6 @@ ksp {
 dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
@@ -139,8 +137,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.tooling)
     debugImplementation(libs.androidx.compose.test.manifest)
 
-    implementation(libs.material)
-    implementation(libs.play.services.base)
     implementation(libs.play.app.update)
 
     implementation(platform(libs.firebase.bom))
@@ -157,13 +153,6 @@ dependencies {
     implementation(libs.retrofit.client)
     implementation(libs.retrofit.gson)
     implementation(libs.timber)
-
-    implementation(libs.datepicker.timeline)
-    implementation(libs.lottie)
-    implementation(libs.waveview) {
-        exclude(group = "com.android.support")
-    }
-    implementation(libs.williamchart)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

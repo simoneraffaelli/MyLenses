@@ -4,35 +4,10 @@
         <verify-metadata>true</verify-metadata>
         <verify-signatures>false</verify-signatures>
         <trusted-artifacts>
-            <!-- Only the three JitPack modules are pinned here, including the untagged WaveView build. -->
+            <!-- Keep the retired module groups outside the trust rule so reintroduction requires verification. -->
             <trust group="^(?!com[.]github[.](gelitenight|simoneraffaelli|Raffaa)$).+" regex="true"/>
             <trust file=".*-(sources|javadoc)[.]jar" regex="true"/>
         </trusted-artifacts>
     </configuration>
-    <components>
-        <component group="com.github.Raffaa" name="AndroidTopSheet" version="0.52">
-            <artifact name="AndroidTopSheet-0.52.aar">
-                <sha256 value="e8a55d6107e2256179e6ac5bc9b1e4551394b3a9b2db4c5e06762c478e0f340f"/>
-            </artifact>
-            <artifact name="AndroidTopSheet-0.52.pom">
-                <sha256 value="7414bc963c1af3f66334fbb168dbc2bf6b510db52997af5ba71b7e5cd1cbbc1c"/>
-            </artifact>
-        </component>
-        <component group="com.github.gelitenight" name="WaveView" version="master">
-            <artifact name="WaveView-master.aar">
-                <sha256 value="2aa45036c8229ae689af55a8404fc99dad987224fd029612f47798bcf8c1d3de"/>
-            </artifact>
-            <artifact name="WaveView-master.pom">
-                <sha256 value="72f024b3ae07ab9e44b997d8800c938ec87f15a99f750e5802797e775e379301"/>
-            </artifact>
-        </component>
-        <component group="com.github.simoneraffaelli" name="datepicker-timeline" version="1.0.0">
-            <artifact name="datepicker-timeline-1.0.0.aar">
-                <sha256 value="6efda45cfcf980596a920b6be52b9a7d068348e530f18446bc3e008f59cdac10"/>
-            </artifact>
-            <artifact name="datepicker-timeline-1.0.0.pom">
-                <sha256 value="c8f3160c2ae0e1dccfcf853b9fc61fee580323d89f57525a96a5b2e0f693248a"/>
-            </artifact>
-        </component>
-    </components>
+    <components/>
 </verification-metadata>
