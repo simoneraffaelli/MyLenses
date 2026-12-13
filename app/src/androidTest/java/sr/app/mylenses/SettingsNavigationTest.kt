@@ -7,6 +7,8 @@ import android.widget.TimePicker
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -18,12 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.allViews
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -83,7 +80,7 @@ class SettingsNavigationTest {
                 scenario.awaitPickerDismissal()
                 runBlocking { withTimeout(10_000) { reminders.time.first { it == next } } }
                 compose.onNodeWithContentDescription(app.getString(R.string.reminder_back)).performClick()
-                onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
+                compose.onNodeWithContentDescription(app.getString(R.string.settings_title)).assertIsDisplayed()
             }
         } finally {
             runBlocking { reminders.setTime(original) }
@@ -111,12 +108,38 @@ class SettingsNavigationTest {
             selectTheme(AppTheme.SYSTEM, R.string.theme_system, systemMode)
             assertEquals(time, runBlocking { reminders.time.first() })
             pressBack()
-            onView(withId(R.id.addNewLensesButton)).check(matches(isDisplayed()))
+            compose.onNodeWithContentDescription(app.getString(R.string.settings_title)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun automaticFactsCanBeDisabledWithoutChangingReminders() {
+        val time = runBlocking { reminders.time.first() }
+        val original = runBlocking { app.autoRotateCuriosities.first() }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                openSettings()
+                val label = app.getString(R.string.settings_rotate)
+                val switch = compose.onNodeWithText(label)
+                fun awaitSwitch() = compose.waitUntil(10_000) {
+                    compose.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().size == 1
+                }
+                awaitSwitch()
+                switch.performScrollTo().assertIsEnabled().performClick()
+                runBlocking { withTimeout(10_000) { app.autoRotateCuriosities.first { it != original } } }
+                scenario.recreate()
+                awaitSwitch()
+                switch.performScrollTo().assertIsEnabled()
+                if (original) switch.assertIsOff() else switch.assertIsOn()
+                assertEquals(time, runBlocking { reminders.time.first() })
+            }
+        } finally {
+            runBlocking { UiPreferences(app.uiDataStore).setAutoRotateCuriosities(original) }
         }
     }
 
     private fun openSettings() {
-        onView(withId(R.id.settingsButton)).check(matches(isDisplayed())).perform(click())
+        compose.onNodeWithContentDescription(app.getString(R.string.settings_title)).assertIsDisplayed().performClick()
         compose.onNodeWithText(app.getString(R.string.settings_title)).assertIsDisplayed()
     }
 

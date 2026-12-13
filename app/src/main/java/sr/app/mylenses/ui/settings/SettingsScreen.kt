@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +40,8 @@ internal fun SettingsScreen(
     saving: Boolean,
     readFailed: Boolean,
     notificationsEnabled: Boolean,
+    autoRotate: Boolean?,
+    onRotate: (Boolean) -> Unit,
     onTheme: (AppTheme) -> Unit,
     onTime: () -> Unit,
     onNotifications: () -> Unit,
@@ -73,6 +78,25 @@ internal fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                }
+            }
+            IndacoPanel {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(
+                        value = autoRotate == true,
+                        enabled = autoRotate != null,
+                        role = Role.Switch,
+                        onValueChange = onRotate
+                    ).padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.settings_rotate),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Switch(checked = autoRotate == true, enabled = autoRotate != null, onCheckedChange = null)
                 }
             }
         }

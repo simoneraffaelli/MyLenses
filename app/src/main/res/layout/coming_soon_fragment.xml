@@ -2,5 +2,4 @@
 <androidx.compose.ui.platform.ComposeView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/shopContent"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:transitionName="sharedElem_comingSoon" />
+    android:layout_height="match_parent" />

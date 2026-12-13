@@ -11,6 +11,11 @@ import sr.app.mylenses.ui.addnewlenses.LensEditorUiState
 import sr.app.mylenses.ui.charts.ChartsScreen
 import sr.app.mylenses.ui.charts.ChartsUiState
 import sr.app.mylenses.ui.comingsoon.ShopScreen
+import sr.app.mylenses.ui.home.HomeLabels
+import sr.app.mylenses.ui.home.HomeScreen
+import sr.app.mylenses.ui.home.HomeUiState
+import sr.app.mylenses.ui.navigation.IndacoTabs
+import sr.app.mylenses.ui.navigation.Tab
 import sr.app.mylenses.ui.settings.SettingsScreen
 import sr.app.mylenses.ui.stocks.StocksSheetContent
 import sr.app.mylenses.ui.stocks.StocksUiState
@@ -18,6 +23,9 @@ import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.ui.theme.IndacoTheme
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
+import sr.app.mylenses.utils.data.model.Lens
+import sr.app.mylenses.utils.data.model.LensPair
+import sr.app.mylenses.utils.lang.Curiosity
 import sr.app.mylenses.utils.preferences.AppTheme
 
 @Preview(name = "Light", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_NO)
@@ -37,6 +45,8 @@ private fun ShopPreview() {
 private fun SettingsPreview() {
     IndacoScreen {
         SettingsScreen(
+            autoRotate = true,
+            onRotate = {},
             theme = AppTheme.SYSTEM,
             time = "09:30",
             saving = false,
@@ -113,6 +123,29 @@ private fun StatisticsPreview() {
             emptyMessage = "Nessuna lente nel periodo",
             durationName = labels::getValue,
             onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Light", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_NO)
+@Preview(name = "Dark", widthDp = 390, heightDp = 844, locale = "it-rIT", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Large text", widthDp = 320, heightDp = 640, fontScale = 2f, locale = "it-rCH")
+@Composable
+private fun HomePreview() {
+    val now = DateTime(2026, 12, 13, 9, 0)
+    val pair = LensPair(
+        Lens(Type.Left, Duration.monthly, now.minusDays(3)),
+        Lens(Type.Right, Duration.biWeekly, now.minusDays(6)),
+        true, 1L
+    )
+    IndacoTabs(Tab.Home, {}, {}, stats = "Statistiche", shop = "Negozio") {
+        HomeScreen(
+            state = HomeUiState(pair, 8),
+            today = now.toLocalDate(),
+            labels = HomeLabels("Sinistra", "Destra", "Lo sapevi?"),
+            facts = listOf(Curiosity("cur-6", "Leonardo da Vinci studiò la funzione visiva e descrisse una lente nel 1508.")),
+            autoRotate = false,
+            onSettings = {}, onStocks = {}, onAdd = {}, onEdit = { _, _ -> }
         )
     }
 }

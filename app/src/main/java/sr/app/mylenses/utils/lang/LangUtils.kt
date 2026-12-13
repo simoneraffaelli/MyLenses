@@ -25,7 +25,5 @@ internal fun Map<String, String>.toCuriosities() = mapNotNull { (key, text) ->
     if (key.startsWith("cur-") && text.isNotBlank()) Curiosity(key, text) else null
 }
 
-val curiosities: Array<String>
-    get() {
-        return StringsManager.publicMap.filter { it.key.startsWith("cur-") }.values.toTypedArray()
-    }
+// Language files are refreshed in the background. StringsManager exposes a process snapshot.
+internal val curiosities by lazy { StringsManager.publicMap.toCuriosities() }

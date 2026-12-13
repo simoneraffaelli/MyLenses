@@ -33,31 +33,4 @@
         <item name="rippleColor">@color/primaryDarkColor</item>
         <item name="android:textAlignment">viewStart</item>
     </style>
-
-    <style name="TitleBar" parent="BoldTextView">
-        <item name="android:textSize">35sp</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:ellipsize">end</item>
-    </style>
-
-    <!-- Home Tabs -->
-    <style name="TabCard" parent="Widget.MaterialComponents.CardView">
-        <item name="strokeColor">#3C8b91ff</item>
-        <item name="android:layout_margin">4dp</item>
-        <item name="cardCornerRadius">@dimen/cardCornerRadius</item>
-        <item name="android:maxHeight">150dp</item>
-        <item name="layout_constrainedHeight">true</item>
-        <item name="layout_constraintHeight_max">140dp</item>
-        <item name="layout_constraintDimensionRatio">2.2:1</item>
-        <item name="layout_constraintTop_toTopOf">parent</item>
-        <item name="layout_constraintBottom_toBottomOf">parent</item>
-    </style>
-
-    <style name="TabCardTitle" parent="BoldTextView">
-        <item name="android:textSize">20sp</item>
-    </style>
-
-    <style name="TabCardSubtitle" parent="BoldTextView">
-        <item name="android:textSize">16sp</item>
-    </style>
 </resources>
