@@ -67,18 +67,20 @@ internal class ResourcesRepository(
             if (stored == null || stored.lastUpdated.millis != installed.millis ||
                 stored.lastSynchronized?.millis != installed.millis
             ) {
-                val url = stored?.url ?: resource.url
+                // A retained, newer file can outlive its Room row. Its source URL is then unknown.
+                val url = stored?.url.orEmpty()
                 dao.update(Resource(name, url, resource.type, installed, installed).map())
             }
             return SyncResult.Success
         }
 
-        // Preserve the installed revision during a failed upgrade so an older manifest cannot replace it.
-        dao.update(Resource(name, resource.url, resource.type, resource.lastUpdated, installed).map())
+        // The cached file already holds the verified revision. Invalidate the URL until the new
+        // bytes are committed, even if the server changed only the URL. Manifest URLs are nonblank.
+        dao.update(Resource(name, "", resource.type, resource.lastUpdated).map())
         val content = api.downloadResource(resource.url).requireBody()
         files.save(name, content, version)
         currentCoroutineContext().ensureActive()
-        check(dao.markInstalled(name, version) == 1)
+        check(dao.markInstalled(name, version, resource.url) == 1)
         return SyncResult.Success
     }
 

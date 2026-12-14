@@ -50,6 +50,9 @@ import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.lang.Curiosity
 import java.text.NumberFormat
+import java.time.DateTimeException
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 internal data class HomeLabels(val left: String, val right: String, val didYouKnow: String)
 
@@ -189,7 +192,19 @@ private fun Summary(
 private fun dateLabel(day: LocalDate, skeleton: String): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(day, locale, skeleton) {
-        day.toString(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+        formatHomeDate(day, DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+    }
+}
+
+// Android may return standalone months (LLL/LLLL), which Joda-Time cannot parse.
+internal fun formatHomeDate(day: LocalDate, pattern: String, locale: Locale): String {
+    val date = java.time.LocalDate.of(day.year, day.monthOfYear, day.dayOfMonth)
+    return try {
+        date.format(DateTimeFormatter.ofPattern(pattern, locale))
+    } catch (_: IllegalArgumentException) {
+        day.toString("d MMM", locale)
+    } catch (_: DateTimeException) {
+        day.toString("d MMM", locale)
     }
 }
 

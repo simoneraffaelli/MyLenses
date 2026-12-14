@@ -207,6 +207,47 @@ class ResourceSyncTest {
     }
 
     @Test
+    fun changedUrlAtTheSameRevisionStaysPendingUntilTheNewFileIsVerified() = runBlocking {
+        download = { Response.success(labels("Prima")) }
+        assertEquals(SyncResult.Success, sync())
+        val lastCheck = now.minusDays(8)
+        preferences.recordUpdateCheck(lastCheck)
+        manifest = { Response.success(listOf(italian.copy(url = "new.json"))) }
+        download = { throw IOException("offline") }
+        assertEquals(SyncResult.Retry, sync())
+        assertEquals(lastCheck.millis, preferences.lastUpdateCheck.first()?.millis)
+        assertTrue(repository.needsRepair())
+        assertNull(dao.getResource(name)?.lastSynchronized)
+        assertEquals("Prima", files.load(name)["hi"])
+
+        download = { Response.success(labels("Dopo")) }
+        repeat(2) { assertEquals(SyncResult.Success, sync()) }
+        assertEquals(listOf("it.json", "new.json", "new.json"), calls)
+        assertEquals("Dopo", files.load(name)["hi"])
+        assertEquals("new.json", dao.getResource(name)?.url)
+        assertEquals(version.millis, dao.getResource(name)?.lastSynchronized?.millis)
+        assertEquals(now.millis, preferences.lastUpdateCheck.first()?.millis)
+        assertFalse(repository.needsRepair())
+    }
+
+    @Test
+    fun staleManifestCannotConfirmAnUnverifiedUrlAfterAFailedDownload() = runBlocking {
+        assertEquals(SyncResult.Success, sync())
+        val moved = italian.copy(url = "new.json")
+        manifest = { Response.success(listOf(moved)) }
+        download = { throw IOException("offline") }
+        assertEquals(SyncResult.Retry, sync())
+        manifest = { Response.success(listOf(moved.copy(lastUpdated = version.minusDays(1)))) }
+        assertEquals(SyncResult.Success, sync())
+        assertEquals("Nuovo", files.load(name)["hi"])
+        manifest = { Response.success(listOf(moved)) }
+        download = { Response.success(labels("Dopo")) }
+        assertEquals(SyncResult.Success, sync())
+        assertEquals(listOf("it.json", "new.json", "new.json"), calls)
+        assertEquals("Dopo", files.load(name)["hi"])
+    }
+
+    @Test
     fun staleManifestCannotReplaceVerifiedFilesEvenAfterAnInterruptedUpgrade() = runBlocking {
         assertEquals(SyncResult.Success, sync())
         manifest = { Response.success(listOf(italian.copy(lastUpdated = version.plusDays(1)))) }
@@ -241,7 +282,7 @@ class ResourceSyncTest {
     fun verifiedLegacyFileKeepsItsRevisionWhenItsRowIsRetired() = runBlocking {
         files.save(name, labels("Salve"))
         dao.update(italian.map().map())
-        assertEquals(1, dao.markInstalled(name, version.millis))
+        assertEquals(1, dao.markInstalled(name, version.millis, "it.json"))
         manifest = { Response.success(listOf(english)) }
         assertEquals(SyncResult.Success, sync())
         assertNull(dao.getResource(name))

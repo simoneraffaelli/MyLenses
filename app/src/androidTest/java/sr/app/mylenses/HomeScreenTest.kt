@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -101,6 +102,34 @@ class HomeScreenTest {
         assertEquals("1 lente", resources.getQuantityString(R.plurals.home_stock, 1, 1))
         assertEquals("2 lenti", resources.getQuantityString(R.plurals.home_stock, 2, 2))
         assertEquals("Impostazioni", resources.getString(R.string.settings_title))
+    }
+
+    @Test
+    fun activePairRendersBothExpiryLabelsAcrossLocaleChanges() {
+        val opened = DateTime(2026, 12, 10, 8, 0, DateTimeZone.UTC)
+        val pair = LensPair(
+            Lens(Type.Left, Duration.monthly, opened),
+            Lens(Type.Right, Duration.monthly, opened),
+            true, 42L
+        )
+        var selectedLocale by mutableStateOf(Locale.forLanguageTag("fa-IR"))
+        compose.setContent {
+            val config = Configuration(LocalConfiguration.current).apply { setLocale(selectedLocale) }
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                IndacoScreen {
+                    HomeScreen(
+                        HomeUiState(pair, 8), opened.toLocalDate(), HomeLabels("Left", "Right", "Facts"),
+                        emptyList(), false, onSettings = {}, onStocks = {}, onAdd = {}, onEdit = { _, _ -> }
+                    )
+                }
+            }
+        }
+        for (tag in listOf("fa-IR", "dz-BT", "it-IT", "en-US")) {
+            compose.runOnIdle { selectedLocale = Locale.forLanguageTag(tag) }
+            compose.onNodeWithText("Left").assertExists()
+            compose.onNodeWithText("Right").assertExists()
+        }
+        compose.onNodeWithText("January 10").assertExists()
     }
 
     @Test

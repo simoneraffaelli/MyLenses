@@ -105,6 +105,31 @@ class ReminderManagerTest {
     }
 
     @Test
+    fun delayedAlarmAfterMidnightOnlyNotifiesEyesDueWhenItWasScheduled() = runBlocking {
+        now = now.withDayOfMonth(14)
+        manager.setTime(LocalTime.of(23, 59))
+        repository.addPair(pair()) // Left expires on January 8, right on January 15.
+        val posts = mutableListOf<Int>()
+        val helper = NotificationsHelper(context) { id, _ -> posts.add(id) }
+        val subject = ReminderManager(context, database, preferences, helper) { now }
+        val slot = now.withHour(23).withMinute(59)
+        assertEquals(slot.toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+
+        now = slot.plusMinutes(2)
+        repeat(2) { subject.refresh() }
+        assertEquals(listOf(leftLensNotificationId), posts)
+        assertEquals("2032-01-15", active().leftLens.remindedOn)
+        assertNull(active().rightLens.remindedOn)
+        assertEquals(slot.plusDays(1).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+
+        now = slot.plusDays(1)
+        subject.refresh()
+        assertEquals(listOf(leftLensNotificationId, rightLensNotificationId), posts)
+        assertEquals("2032-01-15", active().rightLens.remindedOn)
+        assertEquals(slot.plusDays(2).toInstant().toEpochMilli(), preferences.settings.first().scheduledAt)
+    }
+
+    @Test
     fun retrySameTimeAfterTheSettingWasSavedButTheAlarmWriteFailed() = runBlocking {
         repository.addPair(pair())
         val originalSlot = preferences.settings.first().scheduledAt
