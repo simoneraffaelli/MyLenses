@@ -3,10 +3,11 @@ package sr.app.mylenses.utils.notifications.local
 import org.joda.time.DateTime
 import org.junit.Assert.*
 import org.junit.Test
+import sr.app.mylenses.utils.data.database.models.LensPairEmbeddedModel
+import sr.app.mylenses.utils.data.database.models.LensPairModel
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.model.Lens
-import sr.app.mylenses.utils.data.model.LensPair
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -50,15 +51,22 @@ class NotificationTimeTest {
     }
 
     @Test
-    fun expirationComparisonIncludesTheYearAndLeapDay() {
+    fun reminderGroupingIncludesTheYearAndLeapDay() {
         fun expires(day: String, type: Type) = Lens(
             type, Duration.weekly, DateTime.parse(day).minusDays(7)
-        )
-        val left = expires("2027-03-01T09:00:00Z", Type.Left)
-        fun pair(day: String) = LensPair(left, expires(day, Type.Right), true)
-        assertFalse(pair("2026-03-01T09:00:00Z").equalExpiration)
-        assertFalse(pair("2028-02-29T09:00:00Z").equalExpiration)
-        assertTrue(pair("2027-03-01T19:00:00Z").equalExpiration)
+        ).map()
+        fun reminders(day: String) = LensPairEmbeddedModel(
+            LensPairModel(1L, true, 2L, 3L),
+            expires("2027-03-01T09:00:00Z", Type.Left).apply { id = 2L },
+            expires(day, Type.Right).apply { id = 3L }
+        ).reminders(LocalDate.parse("2027-03-01"))
+
+        for (day in listOf("2026-03-01T09:00:00Z", "2028-02-29T09:00:00Z")) {
+            assertEquals(listOf(Type.Left, Type.Right), reminders(day).map { it.type })
+        }
+        val shared = reminders("2027-03-01T19:00:00Z").single()
+        assertEquals(Type.Undefined, shared.type)
+        assertEquals(listOf(2L, 3L), shared.lensIds)
     }
 
     @Test

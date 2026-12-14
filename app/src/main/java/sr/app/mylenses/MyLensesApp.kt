@@ -101,7 +101,7 @@ class MyLensesApp : Application() {
         }
     }
 
-    // Keep the write and the resulting configuration change independent of the Fragment's lifetime.
+    // Let the write finish even if the configuration change recreates the activity.
     internal fun setAppTheme(selection: AppTheme) {
         if (appTheme.value == null || selection == appTheme.value || themeWrite?.isActive == true) return
         themeWrite = appScope.launch {
