@@ -47,6 +47,7 @@ At startup, check for updates if the last successful sync was at least seven day
 | Partial failure | Keep completed files. On retry, skip verified versions. |
 | Cancellation | Propagate cancellation. Leave incomplete versions pending and preserve the previous success timestamp. |
 | Missing or corrupt cache | Read bundled translations and fetch a replacement even if Room has the same version. |
+| Changed URL, unchanged revision | Keep the cached file readable. Leave the URL empty and `sync_date` unset in Room until the replacement is verified. |
 | Repeated push | Coalesce pending pushes with KEEP. A push after a fetch starts can request a follow-up without interrupting the active fetch. |
 
 Each dictionary is a JSON object of strings. The app validates it and writes the labels and server revision together using AtomicFile. A newer cached revision survives both manifest omissions and interrupted Room updates. Missing keys fall back to the bundled locale and then bundled English. Room's `sync_date` stores the installed server version (`last_updated`), so the device clock does not affect version comparisons. A legacy timestamp that differs from the server version causes one refresh. DataStore records the device time only after the entire sync succeeds.

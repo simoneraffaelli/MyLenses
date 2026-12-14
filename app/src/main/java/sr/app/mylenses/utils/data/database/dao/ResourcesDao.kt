@@ -19,6 +19,9 @@ interface ResourcesDao {
     @Upsert
     suspend fun update(model: ResourceModel)
 
-    @Query("UPDATE resources SET sync_date = last_updated WHERE filename = :filename AND last_updated = :version")
-    suspend fun markInstalled(filename: String, version: Long): Int
+    @Query("""
+        UPDATE resources SET url = :url, sync_date = last_updated
+        WHERE filename = :filename AND last_updated = :version
+    """)
+    suspend fun markInstalled(filename: String, version: Long, url: String): Int
 }
