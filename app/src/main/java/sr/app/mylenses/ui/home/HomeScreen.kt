@@ -68,8 +68,8 @@ internal fun HomeScreen(
     onStocks: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (Long, Type) -> Unit,
-    fillReady: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fillReady: Boolean = true
 ) {
     val motion = rememberHomeMotion()
     val scroll = rememberScrollState()
