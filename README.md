@@ -98,6 +98,8 @@ GitHub requires the Dependabot configuration and manually dispatched workflows o
 
 ### Release signing
 
+For Google Play, follow the [one-time setup and release guide](docs/google-play.md). The manual workflow signs a single internal build and promotes that version in two separate steps. Merging a PR never publishes a release.
+
 Debug builds and tests require no signing credentials. Release builds are unsigned unless `app/signing/signing.properties` exists. To sign locally, copy `app/signing.properties.example` to that path and fill in the four values. Use the existing upload keystore for Play updates. Keep the properties file and keystore outside version control.
 
 ### Release logging
