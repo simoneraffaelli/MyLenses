@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="192dp"
+    android:height="192dp"
+    android:viewportWidth="176"
+    android:viewportHeight="176">
+
+    <!-- The whole lens stays inside the 192dp circular mask at every angle. -->
+    <group
+        android:name="lens"
+        android:pivotX="88"
+        android:pivotY="88">
+        <group
+            android:translateX="38"
+            android:translateY="40.3">
+            <!-- Outer curve of the launcher mark. -->
+            <path android:pathData="M11.1,39.6C12.2,51.1 17.7,62.3 26.6,71.2C35.5,80.1 46.7,85.6 58.2,86.7C66.5,87.5 74.2,85.9 80.6,82.1C69.9,81.8 53.9,72.5 39.6,58.2C24.9,43.4 16,27.6 15.7,17.2C11.9,23.5 10.3,31.3 11.1,39.6Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:startX="11"
+                        android:startY="22"
+                        android:endX="68"
+                        android:endY="87"
+                        android:startColor="#8BBFFF"
+                        android:centerColor="@color/secondaryColor"
+                        android:endColor="#7261EF" />
+                </aapt:attr>
+            </path>
+            <!-- The open rim is separated from the bowl by the window background. -->
+            <path android:pathData="M66,31.7C52.2,17.9 36.4,8.7 26.7,8.7C24.1,8.7 22.1,9.4 20.7,10.7C14.8,16.6 21.9,36.2 41.7,56.1C55.5,69.9 71.3,79.2 81.1,79.2C83.7,79.2 85.7,78.5 87.1,77.2C93,71.2 85.9,51.6 66,31.7Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:startX="73"
+                        android:startY="23"
+                        android:endX="37"
+                        android:endY="67"
+                        android:startColor="#97DFFF"
+                        android:centerColor="#6476FF"
+                        android:endColor="#4338B9" />
+                </aapt:attr>
+            </path>
+            <path
+                android:pathData="M59.6,38.1C73.2,51.7 79.4,64.4 80.1,70.1"
+                android:strokeColor="#E5FEFF"
+                android:strokeLineCap="round"
+                android:strokeWidth="3" />
+        </group>
+    </group>
+</vector>

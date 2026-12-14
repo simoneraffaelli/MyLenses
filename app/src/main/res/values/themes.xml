@@ -11,10 +11,14 @@
         <item name="colorAccent">@color/secondaryColor</item>
     </style>
 
+    <!-- Android 12+ overrides this alias with the animated version of the same lens. -->
+    <item type="drawable" name="splash_icon">@drawable/splash_lens</item>
+    <integer name="splash_motion_duration">300</integer>
+
     <style name="Theme.MyLenses.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/primaryColor</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_animated_vector</item>
-        <item name="windowSplashScreenAnimationDuration">400</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="windowSplashScreenAnimationDuration">@integer/splash_motion_duration</item>
         <item name="postSplashScreenTheme">@style/Theme.MyLenses</item>
     </style>
 

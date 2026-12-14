@@ -98,6 +98,13 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        // Use the second Android client already registered in google-services.json.
+        variant.applicationId.set("sr.app.mylenses")
+    }
+}
+
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(17))
 }
