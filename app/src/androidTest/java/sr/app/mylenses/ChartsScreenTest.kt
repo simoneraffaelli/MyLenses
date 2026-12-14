@@ -11,11 +11,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,15 +34,12 @@ class ChartsScreenTest {
     @Test
     fun emptyHistoryHasNoPercentageAndLiveUpdatesKeepCountsAccessible() {
         var state by mutableStateOf(ChartsUiState())
-        var backCount = 0
         compose.setContent {
             IndacoScreen {
                 ChartsScreen(
                     state = state,
-                    title = "Statistics",
                     emptyMessage = "No history",
-                    durationName = { it.name },
-                    onBack = { backCount++ }
+                    durationName = { it.name }
                 )
             }
         }
@@ -75,8 +70,7 @@ class ChartsScreenTest {
         compose.runOnIdle { state = ChartsUiState() }
         empty.assertIsDisplayed()
         compose.onNodeWithText(total).assertDoesNotExist()
-        compose.onNodeWithContentDescription(app.getString(R.string.reminder_back)).performClick()
-        assertEquals(1, compose.runOnIdle { backCount })
+        compose.onNodeWithContentDescription(app.getString(R.string.reminder_back)).assertDoesNotExist()
     }
 
     @Test
@@ -88,10 +82,8 @@ class ChartsScreenTest {
                 IndacoScreen {
                     ChartsScreen(
                         state = state,
-                        title = "Statistics",
                         emptyMessage = "No history",
-                        durationName = { "Full duration name " + it.name },
-                        onBack = {}
+                        durationName = { "Full duration name " + it.name }
                     )
                 }
             }

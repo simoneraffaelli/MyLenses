@@ -1,9 +1,19 @@
 package sr.app.mylenses.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,11 +52,16 @@ internal fun MyLensesNavigation() {
     val top = navigator.current
     val focused = LocalWindowInfo.current.isWindowFocused
     val preferences by MyLensesApp.instance.motion.collectAsStateWithLifecycle(initialValue = null)
-    val motion = motionPolicy(preferences, systemMotionScale(), focused && top.tab != null)
+    // A Material sheet takes window focus while the activity and the source tab stay visible.
+    val motion = motionPolicy(preferences, systemMotionScale(), focused || top is Route.Sheet)
     CompositionLocalProvider(LocalMotion provides motion) {
         IndacoTabs(navigator.tab, navigator::select, navigator::add) {
             NavDisplay(
                 backStack = stack,
+                modifier = Modifier.fillMaxSize().clipToBounds(),
+                transitionSpec = { pageSlide(motion.enabled) },
+                popTransitionSpec = { pageSlide(motion.enabled) },
+                predictivePopTransitionSpec = { pageSlide(motion.enabled) },
                 // ModalBottomSheet owns its dialog's Back, including predictive cancellation.
                 onBack = { if (top !is Route.Sheet) navigator.close(top) },
                 entryDecorators = listOf(
@@ -60,12 +75,27 @@ internal fun MyLensesNavigation() {
     }
 }
 
+// Both tab selection and Back travel in tab order. Settings is one level past Home.
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.pageSlide(enabled: Boolean): ContentTransform {
+    if (!enabled) return EnterTransition.None togetherWith ExitTransition.None
+    val from = initialState.metadata[TAB] as? Tab
+    val to = targetState.metadata[TAB] as? Tab
+    val forward = from != null && (to == null || from < to)
+    val direction = if (forward) SlideDirection.Start else SlideDirection.End
+    return slideIntoContainer(direction, tween(210)) togetherWith slideOutOfContainer(direction, tween(210))
+}
+
 private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
     val sheet = route as? Route.Sheet
+    val tab = route.tab
     return NavEntry<NavKey>(
         key = route,
         contentKey = sheet?.session ?: route.toString(),
-        metadata = if (sheet != null) mapOf(SHEET to true) else emptyMap()
+        metadata = when {
+            sheet != null -> mapOf(SHEET to true)
+            tab != null -> mapOf(TAB to tab)
+            else -> emptyMap()
+        }
     ) {
         val back = { close(route) }
         when (route) {
@@ -75,17 +105,11 @@ private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
                 val state by model.uiState.collectAsStateWithLifecycle()
                 ChartsScreen(
                     state = state,
-                    title = StringsManager.get("stats"),
                     emptyMessage = StringsManager.get("chartNoData"),
-                    durationName = { StringsManager.get(it.name.lowercase()) },
-                    onBack = back
+                    durationName = { StringsManager.get(it.name.lowercase()) }
                 )
             }
-            Route.Shop -> ShopScreen(
-                title = StringsManager.get("store"),
-                message = StringsManager.get("comingSoon"),
-                onBack = back
-            )
+            Route.Shop -> ShopScreen(message = StringsManager.get("comingSoon"))
             Route.Settings -> SettingsRoute(back)
             is Route.Stocks -> StocksRoute(back)
             is Route.Editor -> EditorRoute(route, back)
@@ -103,14 +127,14 @@ private fun HomeRoute(navigator: IndacoNavigator) {
         HomeLabels(StringsManager.get("left"), StringsManager.get("right"), StringsManager.get("didYouKnow"))
     }
     // A previous scene can be composed during predictive Back, before the gesture commits.
-    val visible = navigator.current == Route.Home && LocalWindowInfo.current.isWindowFocused
+    val visible = navigator.tab == Tab.Home
     CompositionLocalProvider(LocalMotion provides if (visible) LocalMotion.current else MotionPolicy()) {
         HomeScreen(
             state = state,
             today = today,
             labels = labels,
             facts = curiosities,
-            autoRotate = rotate && visible,
+            autoRotate = rotate && navigator.current == Route.Home,
             onSettings = navigator::settings,
             onStocks = navigator::stocks,
             onAdd = { if (navigator.current == Route.Home) navigator.add() },
@@ -121,6 +145,7 @@ private fun HomeRoute(navigator: IndacoNavigator) {
     }
 }
 
+private const val TAB = "indaco.tab"
 private const val SHEET = "indaco.sheet"
 
 // Keep the source tab mounted. The decorated entry creates its own ViewModel and Material

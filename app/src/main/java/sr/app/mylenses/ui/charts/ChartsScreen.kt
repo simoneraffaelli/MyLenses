@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import sr.app.mylenses.R
-import sr.app.mylenses.ui.motion.indacoEntrance
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.enums.Duration
@@ -57,16 +56,14 @@ private val DarkChart = ChartColors(Color(0xFFB6BAFF), Color(0xFFF6B493), Color(
 @Composable
 internal fun ChartsScreen(
     state: ChartsUiState,
-    title: String,
     emptyMessage: String,
     durationName: (Duration) -> String,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = if (isSystemInDarkTheme()) DarkChart else LightChart
     val locale = LocalConfiguration.current.locales[0]
     val numbers = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    IndacoPage(title, onBack, modifier) {
+    IndacoPage(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             IndacoPanel {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -144,7 +141,7 @@ private fun DeadlineRing(fraction: Double, colors: ChartColors) {
                 .semantics(mergeDescendants = true) {},
             contentAlignment = Alignment.Center
         ) {
-            Canvas(Modifier.matchParentSize().indacoEntrance(fraction)) {
+            Canvas(Modifier.matchParentSize()) {
                 val unit = size.minDimension / 180f
                 val width = 12f * unit
                 val radius = 79f * unit
@@ -218,7 +215,7 @@ private fun DurationRow(label: String, value: String, fraction: Float, colors: C
 @Composable
 private fun DurationBar(fraction: Float, colors: ChartColors, modifier: Modifier) {
     Box(modifier.height(9.dp).background(colors.track, CircleShape)) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().indacoEntrance(fraction).background(colors.onTime, CircleShape))
+        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(colors.onTime, CircleShape))
     }
 }
 

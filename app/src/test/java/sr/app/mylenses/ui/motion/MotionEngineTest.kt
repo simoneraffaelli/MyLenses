@@ -2,12 +2,12 @@ package sr.app.mylenses.ui.motion
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import sr.app.mylenses.utils.preferences.MotionPreferences
@@ -49,9 +49,7 @@ class MotionEngineTest {
     @Test
     fun touchWinsAndReleaseReturnsToTheLatestPhoneOrientation() {
         val engine = MotionEngine()
-        assertFalse(engine.reactive)
         engine.touch(2f, -2f, true)
-        assertTrue(engine.reactive)
         engine.sensor = Tilt(-0.45f, 0.24f)
         repeat(150) { engine.advance(0.016f) }
         val held = engine.advance(0.016f)
@@ -64,7 +62,6 @@ class MotionEngineTest {
         val settled = engine.advance(0.016f)
         assertEquals(engine.sensor.x, settled.roll, 0.001f)
         assertEquals(engine.sensor.y, settled.pitch, 0.001f)
-        assertFalse(engine.reactive)
         assertTrue(engine.advance(10f).seconds - settled.seconds < 0.1f)
     }
 
@@ -128,6 +125,7 @@ class MotionEngineTest {
             stop
         }
         val clock: suspend () -> Long = {
+            delay(16)
             ticks++
             testScheduler.currentTime * 1_000_000L
         }
@@ -138,16 +136,19 @@ class MotionEngineTest {
         motion.run(MotionPolicy(), source, clock)
         assertEquals(0, ticks)
         repeat(20) {
+            val before = motion.frame
             val job = launch { motion.run(policy, source, clock) }
             advanceTimeBy(200)
             assertEquals(1, listeners)
             assertTrue(motion.frame.roll > 0f)
+            assertEquals(0.176f, motion.frame.seconds - before.seconds, 0.0001f)
+            val paused = motion.frame
             job.cancelAndJoin()
             assertEquals(0, listeners)
-            assertEquals(MotionFrame(), motion.frame)
             val stopped = ticks
             advanceTimeBy(60_000)
             assertEquals(stopped, ticks)
+            assertEquals(paused, motion.frame)
         }
         val running = launch { motion.run(policy, source, clock) }
         runCurrent()
@@ -162,22 +163,25 @@ class MotionEngineTest {
     }
 
     @Test
-    fun noSensorStillSupportsTouchAndIdleCadenceIsLower() = runTest {
+    fun idleAndTouchFollowEveryDisplayFrameEvenWithoutASensor() = runTest {
         val motion = HomeMotion()
         motion.visible(Artwork.Orb, true)
         var calls = 0
         var attempts = 0
         val runner = launch {
             motion.run(MotionPolicy(1f, true), TiltSource { attempts++; null }) {
+                delay(8)
                 calls++
                 testScheduler.currentTime * 1_000_000L
             }
         }
-        advanceTimeBy(1000)
-        val idle = calls
+        advanceTimeBy(1001)
+        assertEquals(125, calls)
+        assertEquals(0.992f, motion.frame.seconds, 0.0001f)
         motion.touch(0.75f, 0.2f, true)
         advanceTimeBy(1000)
-        assertTrue(calls - idle > idle * 2)
+        assertEquals(250, calls)
+        assertEquals(1.992f, motion.frame.seconds, 0.0001f)
         assertTrue(motion.frame.roll > 0.6f)
         assertEquals(1, attempts)
         motion.release()

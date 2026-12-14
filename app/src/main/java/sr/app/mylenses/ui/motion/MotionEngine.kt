@@ -77,8 +77,6 @@ internal class MotionEngine {
     private val y = Spring(120f, 13f)
     private val target get() = finger ?: sensor
 
-    val reactive get() = finger != null || pulse > 0.004f || x.moving(target.x) || y.moving(target.y)
-
     fun touch(horizontal: Float, vertical: Float, down: Boolean) {
         finger = Tilt(horizontal.coerceIn(-0.84f, 0.84f), vertical.coerceIn(-0.8f, 0.8f))
         if (down) pulse = 1f
@@ -107,7 +105,7 @@ internal class MotionEngine {
         var velocity = 0f
         var position = 0f
 
-        fun moving(target: Float) = abs(target - position) > 0.0008f || abs(velocity) > 0.01f
+        private fun moving(target: Float) = abs(target - position) > 0.0008f || abs(velocity) > 0.01f
 
         fun step(target: Float, dt: Float) {
             if (!moving(target)) {

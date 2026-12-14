@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPage
+import sr.app.mylenses.ui.theme.IndacoPageHeader
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
@@ -54,7 +55,8 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    IndacoPage(stringResource(R.string.settings_title), onBack, modifier) {
+    IndacoPage(modifier) {
+        IndacoPageHeader(stringResource(R.string.settings_title), onBack)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             IndacoPanel {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

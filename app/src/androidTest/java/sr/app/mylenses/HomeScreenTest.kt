@@ -34,12 +34,16 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.text.NumberFormat
 import java.util.Locale
 import org.joda.time.DateTime
 import org.joda.time.DateTimeZone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +57,7 @@ import sr.app.mylenses.ui.motion.LocalMotion
 import sr.app.mylenses.ui.motion.MotionPolicy
 import sr.app.mylenses.ui.motion.motionTarget
 import sr.app.mylenses.ui.motion.motionTouch
+import sr.app.mylenses.ui.motion.rememberHomeMotion
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
@@ -66,6 +71,33 @@ class HomeScreenTest {
     val compose = createComposeRule(ComposeUiTestConfig())
 
     private val app get() = MyLensesApp.instance
+
+    @Test
+    fun visibleOrbKeepsAdvancingWhenASheetCapsHomeAtStarted() {
+        compose.mainClock.autoAdvance = false
+        var state by mutableStateOf(Lifecycle.State.RESUMED)
+        lateinit var motion: HomeMotion
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides rememberLifecycleOwner(maxLifecycle = state),
+                LocalMotion provides MotionPolicy(1f)
+            ) {
+                motion = rememberHomeMotion()
+            }
+        }
+        compose.runOnUiThread { motion.visible(Artwork.Orb, true) }
+        fun elapsedAfterFrames(): Float {
+            compose.mainClock.advanceTimeBy(320)
+            return compose.runOnUiThread { motion.frame.seconds }
+        }
+        val before = elapsedAfterFrames()
+        assertTrue(before > 0f)
+        compose.runOnUiThread { state = Lifecycle.State.STARTED }
+        val covered = elapsedAfterFrames()
+        assertTrue(covered > before + 0.2f)
+        compose.runOnUiThread { state = Lifecycle.State.RESUMED }
+        assertTrue(elapsedAfterFrames() > covered + 0.2f)
+    }
 
     @Test
     fun verticalGestureOverArtworkScrollsAndStopsVisibilityTracking() {

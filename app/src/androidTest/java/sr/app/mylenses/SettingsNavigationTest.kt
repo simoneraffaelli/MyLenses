@@ -145,6 +145,7 @@ class SettingsNavigationTest {
     private fun openSettings() {
         compose.onNodeWithContentDescription(app.getString(R.string.settings_title)).assertIsDisplayed().performClick()
         compose.onNodeWithText(app.getString(R.string.settings_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(app.getString(R.string.reminder_back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).assertDoesNotExist()
     }
 

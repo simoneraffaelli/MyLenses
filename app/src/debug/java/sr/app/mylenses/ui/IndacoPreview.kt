@@ -35,7 +35,7 @@ import sr.app.mylenses.utils.preferences.MotionPreferences
 @Composable
 private fun ShopPreview() {
     IndacoScreen {
-        ShopScreen(title = "Negozio", message = "Prossimamente", onBack = {})
+        ShopScreen(message = "Prossimamente")
     }
 }
 
@@ -122,10 +122,8 @@ private fun StatisticsPreview() {
     IndacoScreen {
         ChartsScreen(
             state = ChartsUiState(total = 20, withinDeadline = 17, byDuration = durations),
-            title = "Statistiche",
             emptyMessage = "Nessuna lente nel periodo",
-            durationName = labels::getValue,
-            onBack = {}
+            durationName = labels::getValue
         )
     }
 }
