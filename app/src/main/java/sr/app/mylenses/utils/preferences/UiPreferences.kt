@@ -19,16 +19,19 @@ internal enum class AppTheme(val key: String) {
 
 internal data class MotionPreferences(val animations: Boolean = true, val tilt: Boolean = false)
 
+internal data class UiSwitches(val motion: MotionPreferences, val autoRotateCuriosities: Boolean)
+
 internal class UiPreferences(private val store: DataStore<Preferences>) {
     private val themeKey = stringPreferencesKey("theme")
-
     private val rotationKey = booleanPreferencesKey("autoRotateCuriosities")
-    val autoRotateCuriosities = store.data.map { it[rotationKey] ?: true }
-
     private val animationsKey = booleanPreferencesKey("animations")
     private val tiltKey = booleanPreferencesKey("tilt")
-    val motion = store.data.map {
-        MotionPreferences(animations = it[animationsKey] ?: true, tilt = it[tiltKey] ?: false)
+
+    val switches = store.data.map {
+        UiSwitches(
+            motion = MotionPreferences(animations = it[animationsKey] ?: true, tilt = it[tiltKey] ?: false),
+            autoRotateCuriosities = it[rotationKey] ?: true
+        )
     }.distinctUntilChanged()
 
     suspend fun setAnimations(enabled: Boolean) {

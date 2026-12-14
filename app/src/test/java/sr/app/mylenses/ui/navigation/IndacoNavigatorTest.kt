@@ -14,7 +14,7 @@ class IndacoNavigatorTest {
     private val nav = IndacoNavigator(stack)
 
     @Test
-    fun repeatedTabChangesReplaceOnlyTheSecondaryEntryAndBackStopsAtHome() {
+    fun tabsAreRootsAndOnlyExplicitSelectionReturnsToHome() {
         repeat(15) {
             nav.select(Tab.Stats)
             nav.select(Tab.Shop)
@@ -33,6 +33,11 @@ class IndacoNavigatorTest {
             nav.close(add)
             assertEquals(Route.Shop, nav.current)
             nav.close(Route.Shop)
+            assertEquals(Route.Shop, nav.current)
+            nav.select(Tab.Stats)
+            nav.close(Route.Stats)
+            assertEquals(Route.Stats, nav.current)
+            nav.select(Tab.Home)
             nav.close(Route.Home)
             assertEquals(listOf(Route.Home), stack)
         }

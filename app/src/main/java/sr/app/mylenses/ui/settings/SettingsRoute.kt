@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,12 +36,11 @@ internal fun SettingsRoute(onBack: () -> Unit) {
     val model = viewModel<SettingsViewModel>(factory = screenViewModels)
     val context = LocalContext.current
     val app = MyLensesApp.instance
-    val state by model.uiState.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    val motion by app.motion.collectAsStateWithLifecycle(initialValue = null)
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val switches = app.switches.collectAsStateWithLifecycle().value ?: return
     val host = LocalView.current
     val hasTilt = remember(host) { PhoneTilt(host).available }
     val theme by app.appTheme.collectAsStateWithLifecycle()
-    val rotate by app.autoRotateCuriosities.collectAsStateWithLifecycle(initialValue = null)
     var notificationsEnabled by remember { mutableStateOf(NotificationsHelper(context).enabled()) }
     var is24Hour by remember { mutableStateOf(DateFormat.is24HourFormat(context)) }
     LifecycleResumeEffect(context) {
@@ -74,12 +72,12 @@ internal fun SettingsRoute(onBack: () -> Unit) {
         saving = state.saving,
         readFailed = state.readFailed,
         notificationsEnabled = notificationsEnabled,
-        motion = motion,
+        motion = switches.motion,
         hasTilt = hasTilt,
         systemMotion = systemMotionScale() > 0f,
         onAnimations = app::setAnimations,
         onTilt = app::setTilt,
-        autoRotate = rotate,
+        autoRotate = switches.autoRotateCuriosities,
         onRotate = app::setAutoRotateCuriosities,
         onTheme = app::setAppTheme,
         onTime = {

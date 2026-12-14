@@ -23,13 +23,11 @@ import sr.app.mylenses.ui.theme.IndacoPanel
 
 @Composable
 internal fun ShopScreen(
-    title: String,
     message: String,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    IndacoPage(title, onBack, modifier) {
+    IndacoPage(modifier) {
         IndacoPanel {
             Column(
                 modifier = Modifier.heightIn(min = 192.dp).padding(20.dp),

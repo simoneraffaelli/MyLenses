@@ -70,7 +70,7 @@ internal class IndacoNavigator(private val stack: MutableList<NavKey>) {
 
     // Ignore duplicate or delayed callbacks, including those from a previous sheet.
     fun close(expected: Route) {
-        if (stack.size > 1 && current == expected) stack.removeAt(stack.lastIndex)
+        if (expected.tab == null && stack.size > 1 && current == expected) stack.removeAt(stack.lastIndex)
     }
 
     private fun session() = UUID.randomUUID().toString()

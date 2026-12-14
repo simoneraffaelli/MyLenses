@@ -261,7 +261,7 @@ class MainActivityTest {
                 val label = StringsManager.get(duration.name.lowercase())
                 compose.onNode(hasText(label) and hasText(numbers.format(1))).assertExists()
             }
-            pressBack()
+            compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).performClick()
             scenario.awaitHome(6, true)
             scenario.editPair(right = true)
             scenario.recreate()

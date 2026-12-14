@@ -1,5 +1,6 @@
 package sr.app.mylenses.ui.motion
 
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -10,8 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onVisibilityChanged
@@ -20,7 +21,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 internal enum class Artwork { Orb, Left, Right }
@@ -32,7 +32,7 @@ internal class HomeMotion {
         private set
     var frame by mutableStateOf(MotionFrame())
         private set
-    private var engine: MotionEngine? = null
+    private val engine = MotionEngine()
 
     fun visible(part: Artwork, shown: Boolean) {
         if (shown) visible.add(part) else visible.remove(part)
@@ -40,38 +40,34 @@ internal class HomeMotion {
     }
 
     fun touch(x: Float, y: Float, down: Boolean) {
-        engine?.touch(x, y, down)
+        engine.touch(x, y, down)
     }
 
     fun release() {
-        engine?.release()
+        engine.release()
     }
 
-    // One session per visible Home. Never put frame state into the screen ViewModel.
+    // Keep the pose across pauses, but never integrate time spent off screen.
     suspend fun run(
         policy: MotionPolicy,
         source: TiltSource,
-        nextFrame: suspend () -> Long = { withFrameNanos { it } }
+        nextFrame: suspend () -> Long = { withInfiniteAnimationFrameNanos { it } }
     ) {
         if (!policy.enabled || !inViewport) return
-        val current = MotionEngine()
-        engine = current
         var unregister: (() -> Unit)? = null
         try {
-            if (policy.tilt) unregister = source.listen { current.sensor = it }
+            if (policy.tilt) unregister = source.listen { engine.sensor = it }
             var last = nextFrame()
             while (currentCoroutineContext().isActive && inViewport) {
-                // Yield between samples instead of scheduling a callback for every refresh.
-                delay(if (current.reactive) 27L else 78L)
                 val now = nextFrame()
                 if (!inViewport) break
-                frame = current.advance((now - last) * 1e-9f / policy.scale)
+                frame = engine.advance((now - last) * 1e-9f / policy.scale)
                 last = now
             }
         } finally {
             unregister?.invoke()
-            engine = null
-            frame = MotionFrame()
+            engine.release()
+            engine.sensor = Tilt()
         }
     }
 }
@@ -85,7 +81,8 @@ internal fun rememberHomeMotion(): HomeMotion {
     if (policy.enabled && motion.inViewport) {
         LaunchedEffect(motion, lifecycle, view, policy) {
             val phone = PhoneTilt(view)
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Navigation keeps the underlying scene STARTED while a sheet is on top.
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 motion.run(policy, phone)
             }
         }
@@ -99,7 +96,8 @@ internal fun Modifier.motionTarget(motion: HomeMotion, part: Artwork): Modifier 
         onDispose { motion.visible(part, false) }
     }
     val visible = remember(motion, part) { { shown: Boolean -> motion.visible(part, shown) } }
-    return onVisibilityChanged(minFractionVisible = 0f, callback = visible)
+    // Invalidate only the animated drawing, not the surrounding Home content.
+    return onVisibilityChanged(minFractionVisible = 0f, callback = visible).graphicsLayer()
 }
 
 // Observe the gesture after the scroll container, without consuming events or claiming a click.

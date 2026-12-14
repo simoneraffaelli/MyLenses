@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
-import sr.app.mylenses.ui.motion.indacoEntrance
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.utils.lang.StringsManager
 
@@ -121,8 +120,7 @@ private fun TabButton(
     val colors = MaterialTheme.colorScheme
     val tint = if (selected) colors.onSurface else colors.onSurfaceVariant
     Box(
-        modifier.then(if (selected) Modifier.indacoEntrance(tab) else Modifier)
-            .heightIn(min = 54.dp).clip(CircleShape)
+        modifier.heightIn(min = 54.dp).clip(CircleShape)
             .background(if (selected) colors.primaryContainer else Color.Transparent)
             .selectable(selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center

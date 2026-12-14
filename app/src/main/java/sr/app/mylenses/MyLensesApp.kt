@@ -11,8 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.log.tree.loggly.LogglyTree
@@ -22,6 +24,7 @@ import sr.app.mylenses.utils.notifications.push.PushNotificationsHelper
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
 import sr.app.mylenses.utils.preferences.UiPreferences
+import sr.app.mylenses.utils.preferences.UiSwitches
 import sr.app.mylenses.utils.preferences.uiDataStore
 import timber.log.Timber
 import java.io.IOException
@@ -70,20 +73,14 @@ class MyLensesApp : Application() {
         }
     }
 
-    internal val autoRotateCuriosities by lazy {
-        preferences.autoRotateCuriosities.catch {
+    // Navigation loads these on startup. Reopening Settings or recreating the activity
+    // for a theme change starts with the latest snapshot of all three switches.
+    internal val switches by lazy {
+        preferences.switches.catch {
             if (it !is IOException) throw it
             w(it)
-            emit(false)
-        }
-    }
-
-    internal val motion by lazy {
-        preferences.motion.catch {
-            if (it !is IOException) throw it
-            w(it)
-            emit(MotionPreferences(animations = false))
-        }
+            emit(UiSwitches(MotionPreferences(animations = false), autoRotateCuriosities = false))
+        }.stateIn(appScope, SharingStarted.WhileSubscribed(5_000), null)
     }
 
     internal fun setAnimations(enabled: Boolean) = savePreference { setAnimations(enabled) }

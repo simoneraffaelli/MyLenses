@@ -28,39 +28,40 @@ import sr.app.mylenses.R
 
 @Composable
 internal fun IndacoPage(
-    title: String,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .widthIn(max = 600.dp)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        content = content
+    )
+}
+
+@Composable
+internal fun IndacoPageHeader(title: String, onBack: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_indaco_back),
-                    contentDescription = stringResource(R.string.reminder_back),
-                    tint = colors.onSurface
-                )
-            }
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge,
-                color = colors.onSurface
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_indaco_back),
+                contentDescription = stringResource(R.string.reminder_back),
+                tint = colors.onSurface
             )
         }
-        content()
+        Text(
+            text = title,
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge,
+            color = colors.onSurface
+        )
     }
 }
 

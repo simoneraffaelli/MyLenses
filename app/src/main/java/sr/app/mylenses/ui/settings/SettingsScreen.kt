@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPage
+import sr.app.mylenses.ui.theme.IndacoPageHeader
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
@@ -41,12 +42,12 @@ internal fun SettingsScreen(
     saving: Boolean,
     readFailed: Boolean,
     notificationsEnabled: Boolean,
-    motion: MotionPreferences?,
+    motion: MotionPreferences,
     hasTilt: Boolean,
     systemMotion: Boolean,
     onAnimations: (Boolean) -> Unit,
     onTilt: (Boolean) -> Unit,
-    autoRotate: Boolean?,
+    autoRotate: Boolean,
     onRotate: (Boolean) -> Unit,
     onTheme: (AppTheme) -> Unit,
     onTime: () -> Unit,
@@ -54,7 +55,8 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    IndacoPage(stringResource(R.string.settings_title), onBack, modifier) {
+    IndacoPage(modifier) {
+        IndacoPageHeader(stringResource(R.string.settings_title), onBack)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             IndacoPanel {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -88,9 +90,9 @@ internal fun SettingsScreen(
             }
             IndacoPanel {
                 Column(Modifier.padding(vertical = 6.dp)) {
-                    val enabled = motion?.animations == true && systemMotion
+                    val enabled = motion.animations && systemMotion
                     PreferenceSwitch(
-                        stringResource(R.string.settings_animations), enabled, motion != null && systemMotion,
+                        stringResource(R.string.settings_animations), enabled, systemMotion,
                         onAnimations
                     )
                     PreferenceSwitch(
@@ -99,7 +101,7 @@ internal fun SettingsScreen(
                     )
                     val reason = when {
                         !systemMotion -> R.string.settings_motion_reduced
-                        motion?.animations == false -> R.string.settings_tilt_needs_motion
+                        !motion.animations -> R.string.settings_tilt_needs_motion
                         !hasTilt -> R.string.settings_no_tilt
                         else -> null
                     }
@@ -112,7 +114,7 @@ internal fun SettingsScreen(
                         )
                     }
                     PreferenceSwitch(
-                        stringResource(R.string.settings_rotate), autoRotate == true, autoRotate != null, onRotate
+                        stringResource(R.string.settings_rotate), autoRotate, true, onRotate
                     )
                 }
             }
