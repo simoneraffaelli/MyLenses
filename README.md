@@ -12,7 +12,9 @@ App dependencies resolve from Google Maven and Maven Central. Keep dependency ve
 
 ### Continuous integration
 
-Open feature and fix PRs against `develop`. For a release, open a PR from `develop` to `main`. Android CI runs on PRs targeting either branch and on manual dispatch. Direct pushes and merges do not trigger a separate build. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8 -x :app:uploadCrashlyticsMappingFileRelease` and checks for changed or untracked Room schemas in `app/schemas`. Only upload mappings for builds that are distributed. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
+Open feature and fix PRs against `develop`. For a release, open a PR from `develop` to `main`. Android CI runs on PRs targeting either branch and on manual dispatch. Direct pushes and merges do not trigger a separate build.
+
+CI validates the wrapper, runs the build and tests above, then runs `./gradlew :app:bundleRelease -x :app:uploadCrashlyticsMappingFileRelease`. This includes R8 and release lint checks. CI checks the integrity of the unsigned AAB and flags changed or untracked Room schemas in `app/schemas`. Only upload mappings for builds that are distributed. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
 
 New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
 
@@ -89,6 +91,8 @@ On first open, Room imports the old stock count. The active pair (or most recent
 For a release rollback, ship a corrective build that still reads schema 103 and the `sync`, `reminders` and `ui` DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
 
 ### Updates and release preparation
+
+Before merging a version bump into `develop`, compare `versionCode` in `app/build.gradle.kts` with the highest code already uploaded to Play Console, including test tracks. Use a higher code for the new release. Run the upgrade smoke test above with the previous release before rolling out to production.
 
 Dependabot checks Gradle (including the catalog and wrapper) and GitHub Actions on Mondays at 09:00 Europe/Rome. Each ecosystem can open up to three version update PRs against `develop`. Review the wrapper checksum when upgrading Gradle.
 
