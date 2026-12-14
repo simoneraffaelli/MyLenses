@@ -1,0 +1,148 @@
+name: Google Play
+run-name: "${{ inputs.operation }} · versionCode ${{ inputs.version_code }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Google Play action
+        type: choice
+        required: true
+        options:
+          - Publish Internal
+          - Promote to Production
+          - Complete Rollout
+      version_code:
+        description: Confirm the exact versionCode (promotion starts at 10%, completion goes to 100%)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mylenses-google-play
+  cancel-in-progress: false
+
+env:
+  VERSION_CODE: ${{ inputs.version_code }}
+
+jobs:
+  build:
+    if: github.repository_id == '442262866' && github.ref == 'refs/heads/main' && inputs.operation == 'Publish Internal'
+    runs-on: ubuntu-latest
+    environment: play-build
+    timeout-minutes: 30
+    outputs:
+      transfer: ${{ steps.transfer.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I scripts/play/release.py check "$VERSION_CODE"
+      - uses: ./.github/actions/setup-android
+      - name: Build once and defer the Crashlytics upload
+        run: |
+          test ! -f app/signing/signing.properties
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:bundleRelease -x :app:uploadCrashlyticsMappingFileRelease
+          test -z "$(git status --porcelain --untracked-files=all -- app/schemas)"
+      - name: Encrypt the unsigned bundle and its mapping
+        env:
+          PLAY_TRANSFER_PASSWORD: ${{ secrets.PLAY_TRANSFER_PASSWORD }}
+        run: bash scripts/play/transfer.sh pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: transfer
+        with:
+          name: play-encrypted-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/play.tar.gpg
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  release:
+    needs: build
+    if: >-
+      !cancelled() && github.repository_id == '442262866' && github.ref == 'refs/heads/main' &&
+      ((inputs.operation == 'Publish Internal' && needs.build.result == 'success') ||
+       ((inputs.operation == 'Promote to Production' || inputs.operation == 'Complete Rollout') &&
+        needs.build.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    environment: ${{ inputs.operation == 'Publish Internal' && 'play-internal' || 'play-production' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.operation == 'Publish Internal'
+        with:
+          artifact-ids: ${{ needs.build.outputs.transfer }}
+          path: ${{ runner.temp }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Extract the unsigned bundle
+        if: inputs.operation == 'Publish Internal'
+        env:
+          PLAY_TRANSFER_PASSWORD: ${{ secrets.PLAY_TRANSFER_PASSWORD }}
+        run: bash scripts/play/transfer.sh bundle
+      - name: Sign and verify with the Play upload key
+        if: inputs.operation == 'Publish Internal'
+        env:
+          PLAY_KEYSTORE_B64: ${{ secrets.PLAY_KEYSTORE_B64 }}
+          PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
+          PLAY_STORE_PASSWORD: ${{ secrets.PLAY_STORE_PASSWORD }}
+          PLAY_KEY_PASSWORD: ${{ secrets.PLAY_KEY_PASSWORD }}
+        run: bash scripts/play/sign.sh app/build/outputs/bundle/release/app-release.aab
+      - name: Get a short-lived Play access token
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Validate and commit the requested Play edit
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          args=("$OPERATION" "$VERSION_CODE")
+          if [[ "$OPERATION" == "Publish Internal" ]]; then
+            args+=(--bundle app/build/outputs/bundle/release/app-release.aab)
+          fi
+          python3 -I scripts/play/release.py "${args[@]}"
+
+  mapping:
+    needs: [build, release]
+    if: inputs.operation == 'Publish Internal' && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    environment: play-build
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.transfer }}
+          path: ${{ runner.temp }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Restore the exact R8 mapping and ID
+        env:
+          PLAY_TRANSFER_PASSWORD: ${{ secrets.PLAY_TRANSFER_PASSWORD }}
+        run: bash scripts/play/transfer.sh mapping
+      - name: Upload to Crashlytics without running R8 or regenerating the mapping ID
+        run: |
+          test -s app/build/outputs/mapping/release/mapping.txt
+          test -s app/build/crashlytics/release/mappingFileId.txt
+          ./gradlew :app:uploadCrashlyticsMappingFileRelease \
+            -x :app:mergeReleaseComposeMapping -x :app:minifyReleaseWithR8 \
+            -x :app:injectCrashlyticsMappingFileIdRelease
