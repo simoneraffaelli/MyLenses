@@ -1,0 +1,29 @@
+name: Google Play checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/google-play.yml'
+      - '.github/workflows/play-checks.yml'
+      - 'scripts/play/**'
+      - 'release-notes/**'
+      - 'app/build.gradle.kts'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release workflow syntax
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.9 .github/workflows/{google-play,play-checks}.yml
+      - name: Test release decisions with a simulated Play API
+        run: python3 -m unittest discover -s scripts/play -v
+      - name: Test encrypted transfer and signing with a disposable key
+        run: bash scripts/play/test-transfer.sh

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
+    <configuration>
+        <verify-metadata>true</verify-metadata>
+        <verify-signatures>false</verify-signatures>
+        <trusted-artifacts>
+            <!-- Keep the retired module groups outside the trust rule so reintroduction requires verification. -->
+            <trust group="^(?!com[.]github[.](gelitenight|simoneraffaelli|Raffaa)$).+" regex="true"/>
+            <trust file=".*-(sources|javadoc)[.]jar" regex="true"/>
+        </trusted-artifacts>
+    </configuration>
+    <components/>
+</verification-metadata>

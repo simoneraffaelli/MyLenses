@@ -1,0 +1,6 @@
+# Copy to app/signing/signing.properties for signed release builds.
+# The path can be absolute or relative to the app directory. Use / on Windows.
+keystorePath=signing/upload.jks
+keystorePsw=
+keyAlias=
+keyPsw=

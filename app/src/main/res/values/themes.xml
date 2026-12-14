@@ -1,20 +1,13 @@
 <resources>
 
-    <style name="Theme.MyLenses" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorSurface">@color/primaryLightColor</item>
-        <item name="colorOnSurface">@color/primaryTextColor</item>
+    <style name="Theme.MyLenses" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorPrimary">@color/secondaryColor</item>
-        <item name="colorPrimaryVariant">@color/secondaryLightColor</item>
-        <item name="colorOnPrimary">@color/secondaryTextColor</item>
+        <item name="android:windowBackground">@color/primaryColor</item>
         <item name="android:statusBarColor">@color/primaryColor</item>
         <item name="android:windowLightStatusBar">@bool/lightStatusBar</item>
-        <item name="materialTextViewStyle">@style/DefaultTextView</item>
-        <item name="materialButtonStyle">@style/DefaultButton</item>
-        <item name="lensAreaStyle">@style/Widget.MaterialComponents.CardView</item>
-        <item name="android:fontFamily">@font/lato</item>
+        <item name="android:fontFamily">@font/dm_sans</item>
         <item name="android:colorBackground">@color/primaryColor</item>
         <item name="android:textColorPrimary">@color/primaryTextColor</item>
-        <item name="android:textColorSecondary">@color/secondaryTextColor</item>
         <item name="colorAccent">@color/secondaryColor</item>
     </style>
 

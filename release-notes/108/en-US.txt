@@ -1,0 +1,5 @@
+MyLenses has a new look! See how many days you have left for each lens and check your supply right on the Home screen.
+
+Choose when to get reminders and review your stats for the last 90 days. If both lenses are due on the same day, you’ll get a single notification.
+
+You can also customize the theme and animations.

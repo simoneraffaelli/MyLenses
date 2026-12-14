@@ -1,10 +1,7 @@
 package sr.app.mylenses.utils.preferences
 
-/* File Name */
+// Legacy file and keys. Room and DataStore each migrate only their own entries.
 internal const val SPFileName = "shared-preferences"
-internal const val encryptedSPFileName = "encrypted-shared-preferences"
-
-/* Keys */
 internal const val stocksKey = "stocksKey"
 internal const val lastLeftLensDurationKey = "lastLeftLensDurationKey"
 internal const val lastRightLensDurationKey = "lastRightLensDurationKey"

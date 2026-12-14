@@ -12,23 +12,13 @@ enum class Duration(val days: Int) {
 
     companion object {
         fun fromInt(value: Int): Duration {
-            return values().singleOrNull { it.days == value } ?: undefined
-        }
-
-        fun fromIndex(index: Int): Duration {
-            runCatching {
-                return values()[index]
-            }.onFailure {
-                return undefined
-            }
-
-            return undefined
+            return entries.singleOrNull { it.days == value } ?: undefined
         }
 
         val labels: Array<String>
             get() {
                 val list = arrayListOf<String>()
-                values().forEach {
+                entries.forEach {
                     if (it != undefined) {
                         list.add(StringsManager.get(it.name.lowercase()))
                     }

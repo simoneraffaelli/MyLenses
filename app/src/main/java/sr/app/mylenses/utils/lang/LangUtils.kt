@@ -16,10 +16,14 @@ internal val currentLocale: Locale
     }
 
 fun Locale.isSupported(context: Context): Boolean {
-    return context.assets.list(langAssetPath)?.contains(langFileName(this.language)) == true
+    return context.assets.list(langAssetPath.trimEnd('/'))?.contains(langFileName(this.language)) == true
 }
 
-val curiosities: Array<String>
-    get() {
-        return StringsManager.publicMap.filter { it.key.startsWith("cur-") }.values.toTypedArray()
-    }
+internal data class Curiosity(val id: String, val text: String)
+
+internal fun Map<String, String>.toCuriosities() = mapNotNull { (key, text) ->
+    if (key.startsWith("cur-") && text.isNotBlank()) Curiosity(key, text) else null
+}
+
+// Language files are refreshed in the background. StringsManager exposes a process snapshot.
+internal val curiosities by lazy { StringsManager.publicMap.toCuriosities() }

@@ -1,14 +1,7 @@
 package sr.app.mylenses.utils.log
 
 private val defaultTag: String
-    get() {
-        var tag = "NoDefaultTag"
-        runCatching {
-            tag = Throwable().stackTrace[2].className.split('.').last()
-        }
-
-        return tag
-    }
+    get() = Throwable().stackTrace.getOrNull(2)?.className?.substringAfterLast('.') ?: "NoDefaultTag"
 
 fun d(logMessage: String, logTag: String = defaultTag) {
     Log.logDebug(logMessage, logTag)

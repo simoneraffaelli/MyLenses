@@ -11,13 +11,15 @@ import sr.app.mylenses.utils.data.database.dao.LensesDao
 import sr.app.mylenses.utils.data.database.dao.ResourcesDao
 import sr.app.mylenses.utils.data.database.models.LensModel
 import sr.app.mylenses.utils.data.database.models.LensPairModel
+import sr.app.mylenses.utils.data.database.models.LensStateModel
 import sr.app.mylenses.utils.data.database.models.ResourceModel
 import sr.app.mylenses.utils.data.databaseName
+import sr.app.mylenses.utils.preferences.SPFileName
 
 @Keep
 @Database(
-    entities = [LensModel::class, LensPairModel::class, ResourceModel::class],
-    version = 100,
+    entities = [LensModel::class, LensPairModel::class, ResourceModel::class, LensStateModel::class],
+    version = 103,
     exportSchema = true,
     autoMigrations = []
 )
@@ -34,11 +36,13 @@ abstract class AppDatabase : RoomDatabase() {
             instance ?: buildDatabase(context).also { instance = it }
         }
 
-        private fun buildDatabase(context: Context) = Room.databaseBuilder(
-            context,
-            AppDatabase::class.java, databaseName
-        )
-            .fallbackToDestructiveMigration() //TODO: REMOVE BEFORE DEPLOY
+        internal fun buildDatabase(
+            context: Context,
+            name: String = databaseName,
+            preferencesName: String = SPFileName
+        ) = Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
+            .addMigrations(migration1To100, migration100To101, migration101To102, migration102To103)
+            .addCallback(LensStateImport(context.applicationContext, preferencesName))
             .build()
     }
 }

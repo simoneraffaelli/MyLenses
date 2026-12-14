@@ -1,11 +1,18 @@
 package sr.app.mylenses
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
@@ -13,49 +20,59 @@ import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
-import com.lorenzofelletti.permissions.PermissionManager
-import com.lorenzofelletti.permissions.dispatcher.dsl.checkPermissions
-import com.lorenzofelletti.permissions.dispatcher.dsl.doOnDenied
-import com.lorenzofelletti.permissions.dispatcher.dsl.doOnGranted
-import com.lorenzofelletti.permissions.dispatcher.dsl.withRequestCode
-import sr.app.mylenses.databinding.ActivityMainBinding
-import sr.app.mylenses.utils.checkUpdatePeriod
-import sr.app.mylenses.utils.log.d
+import kotlinx.coroutines.launch
+import sr.app.mylenses.ui.navigation.MyLensesNavigation
+import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.worker.SyncManager
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityMainBinding
 
     private lateinit var appUpdateManager: AppUpdateManager
     private lateinit var installStateUpdatedListener: InstallStateUpdatedListener
     private lateinit var activityResultLauncher: ActivityResultLauncher<IntentSenderRequest>
 
-    private val pm = PermissionManager(this)
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            refreshReminders()
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
-        super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        initPermissions()
+        val splash = installSplashScreen()
+        // A pre-Compose task may still contain a NavHostFragment and open DialogFragments.
+        // Never restore these windows over the new host. Keep normal saved state thereafter.
+        super.onCreate(composeHostState(savedInstanceState))
+        // The platform remembers the splash theme from Android 12. On older devices, wait
+        // briefly for DataStore without blocking the main thread or delaying a warm start.
+        val theme = MyLensesApp.instance.appTheme
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && theme.value == null) {
+            val deadline = SystemClock.uptimeMillis() + 1000L
+            splash.setKeepOnScreenCondition { theme.value == null && SystemClock.uptimeMillis() < deadline }
+        }
+        setContent { MyLensesNavigation() }
+        if (savedInstanceState == null) {
+            requestNotificationPermission()
+        }
         initInAppUpdate()
-        checkResourcesUpdate()
+        lifecycleScope.launch { SyncManager.checkOnStartup(applicationContext) }
     }
 
-    private fun checkResourcesUpdate() {
-        SyncManager.lastUpdateCheck?.let {
-            if (it.plusDays(checkUpdatePeriod).isBeforeNow)
-                SyncManager.createDownloadWorker(applicationContext)
-        } ?: SyncManager.createDownloadWorker(applicationContext)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(COMPOSE_HOST, true)
+    }
+
+    private fun refreshReminders() {
+        lifecycleScope.launch { RepositoryManager.reminders.refresh() }
     }
 
     override fun onResume() {
         super.onResume()
+        refreshReminders()
 
         appUpdateManager
             .appUpdateInfo
-            .addOnSuccessListener { appUpdateInfo ->
+            .addOnSuccessListener(this) { appUpdateInfo ->
                 if (appUpdateInfo.updateAvailability()
                     == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
                 ) {
@@ -68,35 +85,27 @@ class MainActivity : AppCompatActivity() {
             }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        pm.dispatchOnRequestPermissionsResult(requestCode, grantResults)
-    }
-
     private fun initInAppUpdate() {
         appUpdateManager = AppUpdateManagerFactory.create(baseContext)
         registerInAppUpdateResultWatcher()
-        registerInstallStateResultWatcher()
+        initInstallStateListener()
         checkUpdates()
     }
 
-    private fun registerInstallStateResultWatcher() {
+    private fun initInstallStateListener() {
         installStateUpdatedListener = InstallStateUpdatedListener { installState ->
-            when (installState.installStatus()) {
-                InstallStatus.DOWNLOADED -> appUpdateManager.completeUpdate()
-                InstallStatus.INSTALLED -> appUpdateManager.unregisterListener(
-                    installStateUpdatedListener
-                )
-
-                else -> {}
-            }
+            if (installState.installStatus() == InstallStatus.DOWNLOADED) appUpdateManager.completeUpdate()
         }
-        appUpdateManager.registerListener(installStateUpdatedListener)
+    }
 
+    override fun onStart() {
+        super.onStart()
+        appUpdateManager.registerListener(installStateUpdatedListener)
+    }
+
+    override fun onStop() {
+        appUpdateManager.unregisterListener(installStateUpdatedListener)
+        super.onStop()
     }
 
     private fun registerInAppUpdateResultWatcher() {
@@ -109,7 +118,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkUpdates() {
-        appUpdateManager.appUpdateInfo.addOnSuccessListener { appUpdateInfo ->
+        appUpdateManager.appUpdateInfo.addOnSuccessListener(this) { appUpdateInfo ->
             if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
                 && appUpdateInfo.isUpdateTypeAllowed(IMMEDIATE)
             ) {
@@ -123,19 +132,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun initPermissions() {
-        pm.buildRequestResultsDispatcher {
-            withRequestCode(1) {
-                checkPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
-                doOnGranted {
-                    d("Post notification permission granted")
-                }
-                doOnDenied {
-                    d("Post notification permission denied")
-                }
-            }
-        }
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
-        pm checkRequestAndDispatch 1
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(permission)
+        }
     }
 }
+
+private const val COMPOSE_HOST = "sr.app.mylenses.composeHost"
+
+internal fun composeHostState(saved: Bundle?): Bundle? = saved?.takeIf { it.getBoolean(COMPOSE_HOST) }

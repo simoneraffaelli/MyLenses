@@ -1,0 +1,5 @@
+MyLenses ha un nuovo look! Nella Home trovi subito i giorni rimasti per ciascuna lente e le scorte disponibili.
+
+Scegli l’orario dei promemoria e consulta le statistiche degli ultimi 90 giorni. Se le due lenti scadono insieme, ricevi un solo avviso.
+
+Puoi anche personalizzare tema e animazioni.

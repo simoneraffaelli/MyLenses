@@ -1,13 +1,21 @@
 package sr.app.mylenses.utils.log.tree.loggly
 
-import com.github.tony19.loggly.ILogglyClient
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
+import java.io.IOException
 
-class LogglyCallback : ILogglyClient.Callback {
-    override fun success() {
-        // ignore
+class LogglyCallback : Callback {
+    override fun onFailure(call: Call, e: IOException) {
+        // The request URL contains the token. Never log the exception or send it back to Timber.
+        System.err.println("Loggly request failed")
     }
 
-    override fun failure(error: String) {
-        System.err.println("LogglyTree failed: $error")
+    override fun onResponse(call: Call, response: Response) {
+        response.use {
+            if (!it.isSuccessful) {
+                System.err.println("Loggly request failed with HTTP ${it.code}")
+            }
+        }
     }
 }
