@@ -24,8 +24,8 @@ jobs:
       - uses: ./.github/actions/setup-android
       - name: Run unit tests, assemble debug and check lint
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
-      - name: Check release shrinking without signing
-        run: ./gradlew :app:minifyReleaseWithR8
+      - name: Check release shrinking without signing or uploading mappings
+        run: ./gradlew :app:minifyReleaseWithR8 -x :app:uploadCrashlyticsMappingFileRelease
       - name: Check Room schemas
         run: |
           if [[ -n "$(git status --porcelain --untracked-files=all -- app/schemas)" ]]; then
