@@ -79,18 +79,18 @@ internal class ReminderManager(
         val settings = preferences.settings.first()
         val current = now()
         val today = current.toLocalDate()
-        val slot = today.atTime(settings.time).atZone(current.zone)
+        val slotDay = reachedReminderDay(settings.time, settings.scheduledAt, current)
         val enabled = notifications.enabled()
 
-        val slotReached = settings.scheduledAt == slot.toInstant().toEpochMilli() && !current.isBefore(slot)
         // Keep a wake-up for rearming if the process dies between reservation and delivery.
-        if (enabled && slotReached) scheduler.retry()
+        if (enabled && slotDay != null) scheduler.retry()
 
         // Commit the delivery day before posting. A rollback must never replay a dismissed alert.
         val (original, due) = database.withTransaction {
             val active = dao.getActiveLensPair()
-            val due = if (enabled && slotReached && active != null && settings.scheduledPair == active.pair.id) {
-                active.reminders(today).filter { it.dueOn(today) }
+            val due = if (enabled && slotDay != null && active != null && settings.scheduledPair == active.pair.id) {
+                // Do not advance the other eye's first reminder. Reserve the actual delivery day below.
+                active.reminders(today).filter { it.dueOn(slotDay) }
             } else emptyList()
             for (reminder in due) {
                 check(dao.markReminded(reminder.lensIds, today.toString()) == reminder.lensIds.size)

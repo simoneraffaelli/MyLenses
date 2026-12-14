@@ -64,6 +64,7 @@ Open the gear on the home screen to select a daily local time (default 09:00). D
 | Edit | Reset silence only for an eye whose expiration date changed. At most one reminder per eye per local day. |
 | Replace or end a pair | Remove obsolete notifications and reject actions from the old pair. |
 | Reboot, update, clock or time zone change, app resume | Reconcile the current pair, remove legacy alarms and arm one new wake-up. A delayed slot can be delivered later on the same day. |
+| Delivery after midnight | Allow up to one hour from the previous scheduled time, only for eyes already due at that time. Count the notification against the actual delivery day. |
 | Daylight saving | Keep wall time. Move through a spring gap and use the earlier offset in an autumn overlap. |
 | Notifications disabled | Cancel reminders and check again on permission changes or when the app resumes. |
 
