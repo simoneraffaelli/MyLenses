@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primaryColor">#060502</color>
-    <color name="primaryLightColor">#000</color>
-    <color name="primaryDarkColor">#c7c7c7</color>
-    <color name="secondaryColor">#5364e0</color>
-    <color name="secondaryLightColor">#8b91ff</color>
-    <color name="secondaryDarkColor">#003aad</color>
-    <color name="primaryTextColor">#fff</color>
+    <color name="primaryColor">#1B1E31</color>
+    <color name="secondaryColor">#8B91FF</color>
+    <color name="primaryTextColor">#F4F4FF</color>
 </resources>

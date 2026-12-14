@@ -22,11 +22,6 @@ updates:
       networking:
         patterns: ["com.squareup.okhttp3:*", "com.squareup.retrofit2:*"]
         update-types: [minor, patch]
-    # JitPack updates require independent verification of the AAR and POM hashes.
-    ignore:
-      - dependency-name: "com.github.Raffaa:AndroidTopSheet"
-      - dependency-name: "com.github.simoneraffaelli:datepicker-timeline"
-      - dependency-name: "com.github.gelitenight:WaveView"
 
   - package-ecosystem: github-actions
     directory: "/"

@@ -8,7 +8,7 @@ Use JDK 17, Android SDK 37 and the checked-in Gradle wrapper. Run `./gradlew :ap
 
 The project uses Kotlin DSL. Edit `gradle/libs.versions.toml` for libraries and project plugins. The Firebase BoM manages Firebase SDK versions. The settings plugin and Gradle wrapper keep their own versions.
 
-Only WaveView, AndroidTopSheet and DatePickerTimeline resolve from JitPack. Their AAR and POM checksums are recorded in `gradle/verification-metadata.xml`. When upgrading one, verify the artifact before changing its checksums. WaveView has no tagged release.
+App dependencies resolve from Google Maven and Maven Central. Keep dependency verification in `gradle/verification-metadata.xml` enabled when updating the catalog.
 
 ### Continuous integration
 
@@ -20,11 +20,20 @@ Device tests run on API 28 and 37 on PRs to `develop` or `main` touching the tes
 
 ### Screen state
 
-Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The fragments collect StateFlow while their views are active. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. The editor rejects new future dates and preserves existing opening days when travel moves the local date back. An empty stock field disables Save and Reset explicitly writes zero.
+Home, lens editing, stocks, charts and reminder settings each have a screen-scoped ViewModel. The single activity hosts a Compose UI. Navigation 3 manages tabs and modal sheets. Screens collect StateFlow with `collectAsStateWithLifecycle()` and each entry owns its ViewModel store. Room holds committed lens and stock data. The editor and stock sheet use SavedStateHandle for drafts, so recreating a screen keeps edits and explicitly closing it discards them. Adding a pair consumes two lenses once. Editing and deactivating a pair check the original ID. The editor rejects new future dates and preserves existing opening days when travel moves the local date back. An empty stock field disables Save and Reset explicitly writes zero.
 
 Lens lifetimes are fixed at 7, 14, 31, 60, 120, 180 and 365 days. The legacy `quarterly` key denotes four months (120 days). Only today or past opening dates can be selected. The countdown reaches zero on the expiry date. An add draft records the latest pair ID so that Room can reject a replay after a previous commit.
 
 The charts include wear overlapping any of the last 90 local dates, including today. A lens worn until its expiration day counts as on time, regardless of the hour. The UI test exercises recreation with different dates and durations for each eye on a fresh test installation.
+
+### Upgrade smoke test
+
+Use a dedicated emulator with synthetic data. Build the previous and candidate APKs with the same application ID and signing key. Keep the candidate version code at least as high as the previous one.
+
+1. Install the previous APK. Add two pairs with different opening days and durations for each eye. Record the current pair, history and remaining stock. Change the theme, motion preferences and reminder time.
+2. Run `adb install -r candidate.apk` without clearing storage. Reopen the app and compare the saved values, the per-eye countdowns and the charts. Check both light and dark themes.
+3. Edit the right eye, put the app in the background and run `adb shell am kill com.raffinato.contactlensreminder`. Return from Recents, check the draft and cancel it. Verify the saved pair and stock are unchanged.
+4. On API 33 or later, verify that declining notification permission still allows access to Home and that reminder settings remain accessible.
 
 ### Translation sync
 
@@ -100,14 +109,10 @@ To report an issue send me an email or open a new issue in the "Issues" section 
 # Credits
 ### Resources
 * [Contact Lens Icon](https://thenounproject.com/icon/contact-lens-2469828/), Created by Linseed Studio
-* [No Item In Box](https://lottiefiles.com/animations/no-item-in-box-gyikLmxSKa), Creted by Shreyam Maity
-* [Business People And Charts](https://lottiefiles.com/animations/business-people-and-charts-NNwRnYI6Rb), Created by Baked Media
-* [Hi Wink](https://lottiefiles.com/animations/hi-wink-E5hTqcTp2k), Created By Vaishak Shetty K
-  
+* [DM Sans](app/src/main/assets/licenses/DM-Sans-OFL.txt), SIL Open Font License 1.1
+
 # Other Infos
 Here is the "official" website I made for the app that needs to be updated:
 * https://mylenses.app
 
 If you want offer me a coffee: http://paypal.me/SimoneRaffaelli *wink*
-
-  

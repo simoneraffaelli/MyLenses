@@ -7,13 +7,6 @@
     <fields>;
 }
 
-# The wave animation uses property names in ObjectAnimator.ofFloat.
--keepclassmembers class com.gelitenight.waveview.library.WaveView {
-    public void setWaveShiftRatio(float);
-    public void setWaterLevelRatio(float);
-    public void setAmplitudeRatio(float);
-}
-
 # Optional conversion annotations referenced by Joda-Time.
 -dontwarn org.joda.convert.FromString
 -dontwarn org.joda.convert.ToString
