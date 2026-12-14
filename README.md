@@ -6,6 +6,8 @@ Another repository for the app that tracks your contact lenses, lol. Here's play
 
 Use JDK 17, Android SDK 37 and the checked-in Gradle wrapper. Run `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` or use `gradlew.bat` on Windows.
 
+Run the `debug` variant from Android Studio to install **My Lenses Debug** (`sr.app.mylenses`) alongside the Play Store app (`com.raffinato.contactlensreminder`). The two apps have separate data and permissions. Both IDs have matching Android clients in `app/google-services.json`.
+
 The project uses Kotlin DSL. Edit `gradle/libs.versions.toml` for libraries and project plugins. The Firebase BoM manages Firebase SDK versions. The settings plugin and Gradle wrapper keep their own versions.
 
 App dependencies resolve from Google Maven and Maven Central. Keep dependency verification in `gradle/verification-metadata.xml` enabled when updating the catalog.
@@ -34,7 +36,7 @@ Use a dedicated emulator with synthetic data. Build the previous and candidate A
 
 1. Install the previous APK. Add two pairs with different opening days and durations for each eye. Record the current pair, history and remaining stock. Change the theme, motion preferences and reminder time.
 2. Run `adb install -r candidate.apk` without clearing storage. Reopen the app and compare the saved values, the per-eye countdowns and the charts. Check both light and dark themes.
-3. Edit the right eye, put the app in the background and run `adb shell am kill com.raffinato.contactlensreminder`. Return from Recents, check the draft and cancel it. Verify the saved pair and stock are unchanged.
+3. Edit the right eye, put the app in the background and run `adb shell am kill sr.app.mylenses` for debug or `adb shell am kill com.raffinato.contactlensreminder` for release. Return from Recents, check the draft and cancel it. Verify the saved pair and stock are unchanged.
 4. On API 33 or later, verify that declining notification permission still allows access to Home and that reminder settings remain accessible.
 
 ### Translation sync
