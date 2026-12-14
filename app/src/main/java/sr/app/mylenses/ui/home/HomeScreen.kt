@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +68,7 @@ internal fun HomeScreen(
     onStocks: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (Long, Type) -> Unit,
+    fillReady: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val motion = rememberHomeMotion()
@@ -88,11 +90,12 @@ internal fun HomeScreen(
                 if (readings == null || pair == null) {
                     EmptyPair(onAdd)
                 } else {
+                    val fill = rememberPairFill(pair.id, fillReady)
                     val left: @Composable (Modifier) -> Unit = {
-                        EyeCard(motion, labels.left, readings.left, today, false, dark, { onEdit(pair.id, Type.Left) }, it)
+                        EyeCard(motion, fill, labels.left, readings.left, today, false, dark, { onEdit(pair.id, Type.Left) }, it)
                     }
                     val right: @Composable (Modifier) -> Unit = {
-                        EyeCard(motion, labels.right, readings.right, today, true, dark, { onEdit(pair.id, Type.Right) }, it)
+                        EyeCard(motion, fill, labels.right, readings.right, today, true, dark, { onEdit(pair.id, Type.Right) }, it)
                     }
                     if (stacked) {
                         left(Modifier)
@@ -211,6 +214,7 @@ internal fun formatHomeDate(day: LocalDate, pattern: String, locale: Locale): St
 @Composable
 private fun EyeCard(
     motion: HomeMotion,
+    fill: State<Float>,
     label: String,
     reading: Reading,
     today: LocalDate,
@@ -259,7 +263,7 @@ private fun EyeCard(
                         color = colors.onSurfaceVariant
                     )
                 }
-                LiquidLevel(motion, reading.level, right, dark, Modifier.size(34.dp, 84.dp))
+                LiquidLevel(motion, reading.level, fill, right, dark, Modifier.size(34.dp, 84.dp))
             }
             Text(expiry, Modifier.padding(end = 6.dp), style = typography.bodyMedium, color = colors.onSurfaceVariant)
         }
@@ -297,28 +301,35 @@ private fun StockRow(count: Int, onClick: () -> Unit, showBars: Boolean, short: 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(painterResource(R.drawable.ic_indaco_stock), null, tint = colors.onSurface)
-        Text(
-            stringResource(R.string.stocks_title),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.onSurface
-        )
-        if (showBars) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(6) { index ->
-                    val ink = if (count > index * 4) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.2f)
-                    Box(Modifier.size(3.dp, 15.dp).background(ink, CircleShape))
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(painterResource(R.drawable.ic_indaco_stock), null, tint = colors.onSurface)
+            Text(stringResource(R.string.stocks_title), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+        }
+        Row(
+            Modifier.weight(1.25f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showBars) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(6) { index ->
+                        val ink = if (count > index * 4) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.2f)
+                        Box(Modifier.size(3.dp, 15.dp).background(ink, CircleShape))
+                    }
                 }
             }
+            Text(
+                pluralStringResource(R.plurals.home_stock, count, count),
+                modifier = Modifier.weight(1f, fill = false),
+                textAlign = TextAlign.End,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Icon(painterResource(R.drawable.ic_indaco_next), null, Modifier.width(18.dp), tint = colors.onSurfaceVariant)
         }
-        Text(
-            pluralStringResource(R.plurals.home_stock, count, count),
-            modifier = Modifier.weight(1.25f, fill = false),
-            textAlign = TextAlign.End,
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Icon(painterResource(R.drawable.ic_indaco_next), null, Modifier.width(18.dp), tint = colors.onSurfaceVariant)
     }
 }

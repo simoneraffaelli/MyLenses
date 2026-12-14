@@ -1,9 +1,14 @@
 package sr.app.mylenses.ui.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -24,6 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import sr.app.mylenses.ui.motion.Artwork
 import sr.app.mylenses.ui.motion.HomeMotion
+import sr.app.mylenses.ui.motion.LocalMotion
 import sr.app.mylenses.ui.motion.MotionFrame
 import sr.app.mylenses.ui.motion.RibbonMesh
 import sr.app.mylenses.ui.motion.ribbonPose
@@ -157,9 +163,22 @@ private fun renderRibbon(fabric: Fabric): ImageBitmap = with(fabric) {
     image
 }
 
+// A pair may arrive from Room before its editor closes. Start both eyes together
+// once Home is in front, and keep the progress when an unrelated sheet closes.
+@Composable
+internal fun rememberPairFill(pairId: Long, ready: Boolean): State<Float> {
+    val enabled = LocalMotion.current.enabled
+    val fill = remember(pairId) { Animatable(if (ready && !enabled) 1f else 0f) }
+    LaunchedEffect(fill, ready, enabled) {
+        if (!ready || fill.value == 1f) return@LaunchedEffect
+        if (enabled) fill.animateTo(1f, tween(650)) else fill.snapTo(1f)
+    }
+    return fill.asState()
+}
+
 @Composable
 internal fun LiquidLevel(
-    motion: HomeMotion, fraction: Float, right: Boolean, dark: Boolean, modifier: Modifier = Modifier
+    motion: HomeMotion, fraction: Float, fill: State<Float>, right: Boolean, dark: Boolean, modifier: Modifier = Modifier
 ) {
     val track = if (dark) Color(0xFF3C425F) else Color(0xFFE1E4F2)
     val part = if (right) Artwork.Right else Artwork.Left
@@ -178,11 +197,11 @@ internal fun LiquidLevel(
         val far = Path()
         val near = Path()
         val rim = Stroke(width = size.width / 72f)
-        fun wave(path: Path, layer: Int, frame: MotionFrame) {
+        fun wave(path: Path, layer: Int, level: Float, frame: MotionFrame) {
             path.rewind()
             for (step in 0..36) {
                 val u = step / 36f
-                val height = size.height * waveHeight(fraction, u, right, layer, frame)
+                val height = size.height * waveHeight(level, u, right, layer, frame)
                 if (step == 0) path.moveTo(0f, height) else path.lineTo(size.width * u, height)
             }
             path.lineTo(size.width, size.height)
@@ -190,12 +209,14 @@ internal fun LiquidLevel(
             path.close()
         }
         onDrawBehind {
-            if (fraction == 1f) {
+            val level = fraction * fill.value
+            if (level <= 0f) return@onDrawBehind
+            if (level == 1f) {
                 drawRect(front)
             } else {
                 val frame = motion.frame
-                wave(far, 1, frame)
-                wave(near, 0, frame)
+                wave(far, 1, level, frame)
+                wave(near, 0, level, frame)
                 drawPath(far, back)
                 drawPath(near, front)
                 drawPath(near, edge, style = rim)

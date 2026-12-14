@@ -33,9 +33,10 @@ class UiPreferencesTest {
                 try {
                     val preferences = UiPreferences(store)
                     assertEquals(selection, preferences.readTheme())
-                    assertEquals(index % 2 == 0, preferences.autoRotateCuriosities.first())
+                    val switches = preferences.switches.first()
+                    assertEquals(index % 2 == 0, switches.autoRotateCuriosities)
                     preferences.setAutoRotateCuriosities(index % 2 != 0)
-                    assertEquals(MotionPreferences(index != 1, index == 1 || index == 2), preferences.motion.first())
+                    assertEquals(MotionPreferences(index != 1, index == 1 || index == 2), switches.motion)
                     preferences.setAnimations(index != 0)
                     preferences.setTilt(index < 2)
                     val next = expected.getOrNull(index + 1)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import sr.app.mylenses.ui.home.CuriosityCard
 import sr.app.mylenses.ui.home.HomeLabels
 import sr.app.mylenses.ui.home.HomeScreen
 import sr.app.mylenses.ui.home.HomeUiState
+import sr.app.mylenses.ui.home.rememberPairFill
 import sr.app.mylenses.ui.motion.Artwork
 import sr.app.mylenses.ui.motion.HomeMotion
 import sr.app.mylenses.ui.motion.LocalMotion
@@ -71,6 +73,43 @@ class HomeScreenTest {
     val compose = createComposeRule(ComposeUiTestConfig())
 
     private val app get() = MyLensesApp.instance
+
+    @Test
+    fun pillsFillOnEntryAndForANewPairOnlyOnceHomeIsVisible() {
+        compose.mainClock.autoAdvance = false
+        var id by mutableStateOf(1L)
+        var ready by mutableStateOf(true)
+        var enabled by mutableStateOf(true)
+        lateinit var fill: State<Float>
+        compose.setContent {
+            CompositionLocalProvider(LocalMotion provides MotionPolicy(if (enabled) 1f else 0f)) {
+                fill = rememberPairFill(id, ready)
+            }
+        }
+        fun after(ms: Long): Float {
+            compose.mainClock.advanceTimeBy(ms)
+            return compose.runOnUiThread { fill.value }
+        }
+        assertTrue(after(240) in 0.01f..0.99f)
+        assertEquals(1f, after(600), 0f)
+        compose.runOnUiThread { ready = false }
+        assertEquals(1f, after(100), 0f)
+        compose.runOnUiThread { ready = true }
+        assertEquals(1f, after(100), 0f)
+        compose.runOnUiThread {
+            ready = false
+            id = 2L
+        }
+        assertEquals(0f, after(900), 0f)
+        compose.runOnUiThread { ready = true }
+        assertTrue(after(240) in 0.01f..0.99f)
+        assertEquals(1f, after(600), 0f)
+        compose.runOnUiThread {
+            enabled = false
+            id = 3L
+        }
+        assertEquals(1f, after(32), 0f)
+    }
 
     @Test
     fun visibleOrbKeepsAdvancingWhenASheetCapsHomeAtStarted() {

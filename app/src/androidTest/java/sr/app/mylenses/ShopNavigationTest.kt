@@ -11,8 +11,10 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.Espresso.pressBackUnconditionally
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,16 +32,11 @@ class ShopNavigationTest {
     fun setUp() = grantNotificationPermission()
 
     @Test
-    fun shopSurvivesRecreationAndSystemBackOrHomeTabReturnsToHome() {
+    fun shopSurvivesRecreationAndHomeTabReturnsToHome() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
             checkShop()
             scenario.recreate()
-            checkShop()
-            pressBack()
-            scenario.checkHome()
-
-            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
             checkShop()
             compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_home)).performClick()
             scenario.checkHome()
@@ -47,7 +44,7 @@ class ShopNavigationTest {
     }
 
     @Test
-    fun secondaryTabsShareOneHomeAndAddingReturnsToTheOrigin() {
+    fun addingReturnsToTheOriginAndBackFromStatsExits() {
         val app = MyLensesApp.instance
         val stats = StringsManager.get("stats")
         val shop = StringsManager.get("store")
@@ -75,16 +72,12 @@ class ShopNavigationTest {
                 }
                 tab.assertIsSelected()
             }
-            pressBack()
-            scenario.checkHome()
-            compose.onNodeWithContentDescription(shop).performClick()
-            compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).performClick()
-            scenario.checkHome()
+            scenario.checkBackExits()
         }
     }
 
     @Test
-    fun cancelledBackKeepsShopUntilTheNextCompletedBack() {
+    fun cancelledBackKeepsShopAndCompletedBackExits() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
             checkShop()
@@ -98,9 +91,14 @@ class ShopNavigationTest {
             compose.waitForIdle()
             scenario.onActivity { it.onBackPressedDispatcher.dispatchOnBackCancelled() }
             checkShop()
-            pressBack()
-            scenario.checkHome()
+            scenario.checkBackExits()
         }
+    }
+
+    private fun ActivityScenario<MainActivity>.checkBackExits() {
+        pressBackUnconditionally()
+        // Android can either finish the root activity or move the task to the background.
+        compose.waitUntil(10_000) { state <= Lifecycle.State.CREATED }
     }
 
     private fun checkShop() {

@@ -94,8 +94,15 @@ class SettingsNavigationTest {
     @Test
     fun themeChangesSurviveRecreationAndReturnToSystemWithoutChangingReminderTime() {
         val time = runBlocking { reminders.time.first() }
+        val saved = runBlocking { UiPreferences(app.uiDataStore).switches.first() }
+        fun checkSwitches() {
+            assertEquals(saved, app.switches.value)
+            val rotation = compose.onNodeWithText(app.getString(R.string.settings_rotate))
+            if (saved.autoRotateCuriosities) rotation.assertIsOn() else rotation.assertIsOff()
+        }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             openSettings()
+            checkSwitches()
             val systemMode = requireNotNull(resumedNightMode())
             // Return to System from the opposite appearance so an override left in place fails the test.
             val systemDark = systemMode == Configuration.UI_MODE_NIGHT_YES
@@ -106,10 +113,13 @@ class SettingsNavigationTest {
                 selectTheme(AppTheme.LIGHT, R.string.theme_light, Configuration.UI_MODE_NIGHT_NO)
                 selectTheme(AppTheme.DARK, R.string.theme_dark, Configuration.UI_MODE_NIGHT_YES)
             }
+            checkSwitches()
             scenario.recreate()
             val opposite = if (systemDark) R.string.theme_light else R.string.theme_dark
             compose.onNodeWithText(app.getString(opposite)).assertIsSelected()
+            checkSwitches()
             selectTheme(AppTheme.SYSTEM, R.string.theme_system, systemMode)
+            checkSwitches()
             assertEquals(time, runBlocking { reminders.time.first() })
             pressBack()
             compose.onNodeWithContentDescription(app.getString(R.string.settings_title)).assertIsDisplayed()
@@ -119,7 +129,7 @@ class SettingsNavigationTest {
     @Test
     fun automaticFactsCanBeDisabledWithoutChangingReminders() {
         val time = runBlocking { reminders.time.first() }
-        val original = runBlocking { app.autoRotateCuriosities.first() }
+        val original = runBlocking { UiPreferences(app.uiDataStore).switches.first().autoRotateCuriosities }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 openSettings()
@@ -130,7 +140,10 @@ class SettingsNavigationTest {
                 }
                 awaitSwitch()
                 switch.performScrollTo().assertIsEnabled().performClick()
-                runBlocking { withTimeout(10_000) { app.autoRotateCuriosities.first { it != original } } }
+                runBlocking { withTimeout(10_000) { app.switches.first { it?.autoRotateCuriosities == !original } } }
+                pressBack()
+                openSettings()
+                if (original) switch.assertIsOff() else switch.assertIsOn()
                 scenario.recreate()
                 awaitSwitch()
                 switch.performScrollTo().assertIsEnabled()

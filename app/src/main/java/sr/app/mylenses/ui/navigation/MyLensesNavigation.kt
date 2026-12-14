@@ -15,7 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -51,9 +54,11 @@ internal fun MyLensesNavigation() {
     val navigator = remember(stack) { IndacoNavigator(stack) }
     val top = navigator.current
     val focused = LocalWindowInfo.current.isWindowFocused
-    val preferences by MyLensesApp.instance.motion.collectAsStateWithLifecycle(initialValue = null)
+    val switches by MyLensesApp.instance.switches.collectAsStateWithLifecycle()
+    val hostState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     // A Material sheet takes window focus while the activity and the source tab stay visible.
-    val motion = motionPolicy(preferences, systemMotionScale(), focused || top is Route.Sheet)
+    val visible = hostState == Lifecycle.State.RESUMED && (focused || top is Route.Sheet)
+    val motion = motionPolicy(switches?.motion, systemMotionScale(), visible)
     CompositionLocalProvider(LocalMotion provides motion) {
         IndacoTabs(navigator.tab, navigator::select, navigator::add) {
             NavDisplay(
@@ -63,19 +68,19 @@ internal fun MyLensesNavigation() {
                 popTransitionSpec = { pageSlide(motion.enabled) },
                 predictivePopTransitionSpec = { pageSlide(motion.enabled) },
                 // ModalBottomSheet owns its dialog's Back, including predictive cancellation.
-                onBack = { if (top !is Route.Sheet) navigator.close(top) },
+                onBack = { if (top == Route.Settings) navigator.close(top) },
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator()
                 ),
-                sceneStrategies = listOf(SheetStrategy),
+                sceneStrategies = listOf(IndacoSceneStrategy),
                 entryProvider = { key -> navigator.entry(key as Route) }
             )
         }
     }
 }
 
-// Both tab selection and Back travel in tab order. Settings is one level past Home.
+// Tab changes follow tab order. Settings is one level past Home.
 private fun AnimatedContentTransitionScope<Scene<NavKey>>.pageSlide(enabled: Boolean): ContentTransform {
     if (!enabled) return EnterTransition.None togetherWith ExitTransition.None
     val from = initialState.metadata[TAB] as? Tab
@@ -122,7 +127,8 @@ private fun HomeRoute(navigator: IndacoNavigator) {
     val model = viewModel<HomeViewModel>(factory = screenViewModels)
     val state by model.uiState.collectAsStateWithLifecycle()
     val today by remember { calendarDays() }.collectAsStateWithLifecycle(LocalDate.now())
-    val rotate by MyLensesApp.instance.autoRotateCuriosities.collectAsStateWithLifecycle(false)
+    val switches by MyLensesApp.instance.switches.collectAsStateWithLifecycle()
+    val sceneState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val labels = remember {
         HomeLabels(StringsManager.get("left"), StringsManager.get("right"), StringsManager.get("didYouKnow"))
     }
@@ -134,7 +140,9 @@ private fun HomeRoute(navigator: IndacoNavigator) {
             today = today,
             labels = labels,
             facts = curiosities,
-            autoRotate = rotate && navigator.current == Route.Home,
+            autoRotate = switches?.autoRotateCuriosities == true && navigator.current == Route.Home,
+            fillReady = switches != null && sceneState == Lifecycle.State.RESUMED &&
+                navigator.current == Route.Home && LocalWindowInfo.current.isWindowFocused,
             onSettings = navigator::settings,
             onStocks = navigator::stocks,
             onAdd = { if (navigator.current == Route.Home) navigator.add() },
@@ -148,14 +156,24 @@ private fun HomeRoute(navigator: IndacoNavigator) {
 private const val TAB = "indaco.tab"
 private const val SHEET = "indaco.sheet"
 
-// Keep the source tab mounted. The decorated entry creates its own ViewModel and Material
-// dialog, so swipe, Back and the save guard all observe the same session.
-private object SheetStrategy : SceneStrategy<NavKey> {
+private object IndacoSceneStrategy : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(entries: List<NavEntry<NavKey>>): Scene<NavKey>? {
         val top = entries.lastOrNull() ?: return null
-        if (top.metadata[SHEET] != true) return null
-        return SheetScene(top, entries.dropLast(1))
+        return when {
+            top.metadata[SHEET] == true -> SheetScene(top, entries.dropLast(1))
+            top.metadata[TAB] != null -> TabScene(top)
+            else -> null
+        }
     }
+}
+
+// Keep Home's saved state when switching tabs, but give Android control of Back
+// (including its predictive preview) at every top-level destination.
+private data class TabScene(val tab: NavEntry<NavKey>) : Scene<NavKey> {
+    override val key = tab.contentKey
+    override val entries = listOf(tab)
+    override val previousEntries = emptyList<NavEntry<NavKey>>()
+    override val content: @Composable () -> Unit = { tab.Content() }
 }
 
 private data class SheetScene(
