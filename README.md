@@ -12,11 +12,11 @@ App dependencies resolve from Google Maven and Maven Central. Keep dependency ve
 
 ### Continuous integration
 
-Open feature and fix PRs against `develop`. For a release, open a PR from `develop` to `main`. Android CI runs on PRs targeting either branch and on manual dispatch. Direct pushes and merges do not trigger a separate build. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8` and checks for changed or untracked Room schemas in `app/schemas`. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
+Open feature and fix PRs against `develop`. For a release, open a PR from `develop` to `main`. Android CI runs on PRs targeting either branch and on manual dispatch. Direct pushes and merges do not trigger a separate build. It validates the wrapper, runs the build and tests above, then runs `./gradlew :app:minifyReleaseWithR8 -x :app:uploadCrashlyticsMappingFileRelease` and checks for changed or untracked Room schemas in `app/schemas`. Only upload mappings for builds that are distributed. Download the debug APK and reports from the Actions run for seven days. Reports are collected even after a failed test.
 
 New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
 
-Device tests run on API 28 and 37 on PRs to `develop` or `main` touching the tests, persistence code, translation sync, reminders or related UI, and on manual dispatch. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
+Device tests run on API 28 and 37 on manual dispatch and on PRs to `develop` or `main` touching device tests, persistence, translation sync, reminders, Compose UI, app entry points, value resources or the app build script. See [the workflow](.github/workflows/android-smoke.yml) for the full path list. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
 
 ### Screen state
 
@@ -69,7 +69,7 @@ Open the gear on the home screen to select a daily local time (default 09:00). D
 | Daylight saving | Keep wall time. Move through a spring gap and use the earlier offset in an autumn overlap. |
 | Notifications disabled | Cancel reminders and check again on permission changes or when the app resumes. |
 
-The receiver handles system events and app-owned pending intents. Room reserves the day before Android receives the notification. A definite rejection releases the reservation. If the process stops after the reservation or delivery is uncertain, that day's alert may be missed. Recovery keeps the reservation to avoid duplicates and schedules the next day. The download worker keeps its own notification ID.
+The receiver handles system events and app-owned pending intents. Room reserves the delivery day before posting the notification. A definite rejection releases the reservation. If the process stops after the reservation or delivery is uncertain, that day's alert may be missed. Recovery keeps the reservation to avoid duplicates and schedules the next day. Translation sync runs silently.
 
 ### Data upgrades and recovery
 
@@ -86,7 +86,7 @@ Room 101 introduced the stock and duration state. Room 103 keeps the lens, pair 
 
 On first open, Room imports the old stock count. The active pair (or most recent historical pair) supplies both durations because earlier builds could save the left duration for both eyes. If there are no pairs, use the stored defaults. The state row prevents a restart from overwriting newer values. Preferences DataStore migrates only `lastUpdateCheckKey`. Each store removes only its own legacy keys after writing its data.
 
-For a release rollback, ship a corrective build that still reads schema 103 and both DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
+For a release rollback, ship a corrective build that still reads schema 103 and the `sync`, `reminders` and `ui` DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
 
 ### Updates and release preparation
 

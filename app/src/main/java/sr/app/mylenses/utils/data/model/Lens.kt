@@ -17,8 +17,6 @@ class Lens(
 ) : Mapper<LensModel> {
 
     val expirationDate: DateTime = initDate.plusDays(duration.days)
-    val timeLeft get() = daysLeft(LocalDate.now())
-    val usage get() = if (duration.days > 0) timeLeft.toFloat() / duration.days else 0f
 
     internal fun daysLeft(today: LocalDate): Int {
         if (endDate != null || duration.days <= 0) return 0

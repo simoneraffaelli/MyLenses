@@ -15,16 +15,6 @@ enum class Duration(val days: Int) {
             return entries.singleOrNull { it.days == value } ?: undefined
         }
 
-        fun fromIndex(index: Int): Duration {
-            runCatching {
-                return entries[index]
-            }.onFailure {
-                return undefined
-            }
-
-            return undefined
-        }
-
         val labels: Array<String>
             get() {
                 val list = arrayListOf<String>()
