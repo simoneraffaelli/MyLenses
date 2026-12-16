@@ -1,0 +1,283 @@
+{
+  "markets": {
+    "publishable": false,
+    "items": [
+      {
+        "market": "IT",
+        "currency": "EUR",
+        "status": "ready"
+      }
+    ]
+  },
+  "filters": {
+    "market": "IT",
+    "currency": "EUR",
+    "as_of": "2026-12-15T14:00:00+00:00",
+    "mode": "offline",
+    "publishable": false,
+    "status": "ready",
+    "revision": "4c9e1d13f1280b82acc5b0a632ac4113f985c0b8f20e531b53767e03c061fb3c",
+    "valid_until": "2026-12-16T14:00:00+00:00",
+    "brands": [
+      "Alcon"
+    ],
+    "formats": [
+      {
+        "pack": 30,
+        "boxes": 1
+      },
+      {
+        "pack": 60,
+        "boxes": 1
+      },
+      {
+        "pack": 90,
+        "boxes": 1
+      }
+    ],
+    "shops": [
+      {
+        "shop_id": "adrialenti",
+        "merchant": "Adrialenti"
+      },
+      {
+        "shop_id": "lentiamo",
+        "merchant": "Lentiamo"
+      },
+      {
+        "shop_id": "mille",
+        "merchant": "1000Lenti"
+      }
+    ]
+  },
+  "products": {
+    "market": "IT",
+    "currency": "EUR",
+    "as_of": "2026-12-15T14:00:00+00:00",
+    "mode": "offline",
+    "publishable": false,
+    "status": "ready",
+    "revision": "4c9e1d13f1280b82acc5b0a632ac4113f985c0b8f20e531b53767e03c061fb3c",
+    "valid_until": "2026-12-16T14:00:00+00:00",
+    "total": 1,
+    "count": 1,
+    "offset": 0,
+    "limit": 25,
+    "next_offset": null,
+    "items": [
+      {
+        "id": "alcon-dailies-total-1",
+        "name": "Dailies Total 1",
+        "brand": "Alcon",
+        "options": [
+          {
+            "pack": 30,
+            "boxes": 1,
+            "sellers": 3,
+            "delivered_sellers": 3,
+            "best": {
+              "shop_id": "adrialenti",
+              "merchant": "Adrialenti",
+              "url": "https://www.adrialenti.it/example-lenti",
+              "pack": 30,
+              "boxes": 1,
+              "lenses": 30,
+              "amount_cents": 1750,
+              "shipping_cents": 0,
+              "total_cents": 1750,
+              "unit_eur": "0.5833",
+              "delivered_unit_eur": "0.5833",
+              "availability": "in_stock",
+              "observed_at": "2026-12-15T14:00:00+00:00",
+              "promotion": null,
+              "quantity_saving_cents": null
+            }
+          },
+          {
+            "pack": 60,
+            "boxes": 1,
+            "sellers": 1,
+            "delivered_sellers": 0,
+            "best": null
+          },
+          {
+            "pack": 90,
+            "boxes": 1,
+            "sellers": 3,
+            "delivered_sellers": 3,
+            "best": {
+              "shop_id": "mille",
+              "merchant": "1000Lenti",
+              "url": "https://www.1000lenti.it/example-lenti/",
+              "pack": 90,
+              "boxes": 1,
+              "lenses": 90,
+              "amount_cents": 5300,
+              "shipping_cents": 400,
+              "total_cents": 5700,
+              "unit_eur": "0.5889",
+              "delivered_unit_eur": "0.6333",
+              "availability": "in_stock",
+              "observed_at": "2026-12-15T14:00:00+00:00",
+              "promotion": null,
+              "quantity_saving_cents": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "detail": {
+    "market": "IT",
+    "currency": "EUR",
+    "as_of": "2026-12-15T14:00:00+00:00",
+    "mode": "offline",
+    "publishable": false,
+    "status": "ready",
+    "revision": "4c9e1d13f1280b82acc5b0a632ac4113f985c0b8f20e531b53767e03c061fb3c",
+    "valid_until": "2026-12-16T14:00:00+00:00",
+    "product": {
+      "id": "alcon-dailies-total-1",
+      "name": "Dailies Total 1",
+      "brand": "Alcon",
+      "options": [
+        {
+          "pack": 30,
+          "boxes": 1,
+          "sellers": 3,
+          "delivered_sellers": 3
+        },
+        {
+          "pack": 60,
+          "boxes": 1,
+          "sellers": 1,
+          "delivered_sellers": 0
+        },
+        {
+          "pack": 90,
+          "boxes": 1,
+          "sellers": 3,
+          "delivered_sellers": 3
+        }
+      ]
+    }
+  },
+  "offers": {
+    "market": "IT",
+    "currency": "EUR",
+    "as_of": "2026-12-15T14:00:00+00:00",
+    "mode": "offline",
+    "publishable": false,
+    "status": "ready",
+    "revision": "4c9e1d13f1280b82acc5b0a632ac4113f985c0b8f20e531b53767e03c061fb3c",
+    "valid_until": "2026-12-16T14:00:00+00:00",
+    "product_id": "alcon-dailies-total-1",
+    "sort": "total",
+    "total": 3,
+    "count": 3,
+    "offset": 0,
+    "limit": 25,
+    "next_offset": null,
+    "items": [
+      {
+        "shop_id": "adrialenti",
+        "merchant": "Adrialenti",
+        "url": "https://www.adrialenti.it/example-lenti",
+        "pack": 30,
+        "boxes": 1,
+        "lenses": 30,
+        "amount_cents": 1750,
+        "shipping_cents": 0,
+        "total_cents": 1750,
+        "unit_eur": "0.5833",
+        "delivered_unit_eur": "0.5833",
+        "availability": "in_stock",
+        "observed_at": "2026-12-15T14:00:00+00:00",
+        "promotion": null,
+        "quantity_saving_cents": null
+      },
+      {
+        "shop_id": "mille",
+        "merchant": "1000Lenti",
+        "url": "https://www.1000lenti.it/example-lenti/",
+        "pack": 30,
+        "boxes": 1,
+        "lenses": 30,
+        "amount_cents": 2200,
+        "shipping_cents": 400,
+        "total_cents": 2600,
+        "unit_eur": "0.7333",
+        "delivered_unit_eur": "0.8667",
+        "availability": "in_stock",
+        "observed_at": "2026-12-15T14:00:00+00:00",
+        "promotion": null,
+        "quantity_saving_cents": null
+      },
+      {
+        "shop_id": "lentiamo",
+        "merchant": "Lentiamo",
+        "url": "https://www.lentiamo.it/example.html",
+        "pack": 30,
+        "boxes": 1,
+        "lenses": 30,
+        "amount_cents": 2600,
+        "shipping_cents": 500,
+        "total_cents": 3100,
+        "unit_eur": "0.8667",
+        "delivered_unit_eur": "1.0333",
+        "availability": "in_stock",
+        "observed_at": "2026-12-15T14:00:00+00:00",
+        "promotion": null,
+        "quantity_saving_cents": null
+      }
+    ]
+  },
+  "deals": {
+    "market": "IT",
+    "currency": "EUR",
+    "as_of": "2026-12-15T14:00:00+00:00",
+    "mode": "offline",
+    "publishable": false,
+    "status": "ready",
+    "revision": "4c9e1d13f1280b82acc5b0a632ac4113f985c0b8f20e531b53767e03c061fb3c",
+    "valid_until": "2026-12-16T14:00:00+00:00",
+    "total": 2,
+    "count": 1,
+    "offset": 0,
+    "limit": 1,
+    "next_offset": 1,
+    "items": [
+      {
+        "name": "Dailies Total 1",
+        "brand": "Alcon",
+        "history_confirmed": false,
+        "product_id": "alcon-dailies-total-1",
+        "operators": 3,
+        "gap_cents": 1300,
+        "median_cents": 7000,
+        "median_delta_percent": 18.57,
+        "offer": {
+          "shop_id": "mille",
+          "merchant": "1000Lenti",
+          "url": "https://www.1000lenti.it/example-lenti/",
+          "pack": 90,
+          "boxes": 1,
+          "lenses": 90,
+          "amount_cents": 5300,
+          "shipping_cents": 400,
+          "total_cents": 5700,
+          "unit_eur": "0.5889",
+          "delivered_unit_eur": "0.6333",
+          "availability": "in_stock",
+          "observed_at": "2026-12-15T14:00:00+00:00",
+          "promotion": null,
+          "quantity_saving_cents": null
+        },
+        "history": null
+      }
+    ],
+    "sort": "value",
+    "profile": "balanced",
+    "evidence": "any"
+  }
+}
