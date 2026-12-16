@@ -1,0 +1,193 @@
+package sr.app.mylenses.ui.shop
+
+import android.database.sqlite.SQLiteException
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
+import sr.app.mylenses.MyLensesApp
+import sr.app.mylenses.R
+import sr.app.mylenses.ui.theme.IndacoPanel
+import sr.app.mylenses.utils.data.repository.RepositoryManager
+import java.io.IOException
+
+private val preferences by lazy {
+    FavoritePreferences(PreferenceDataStoreFactory.create {
+        MyLensesApp.instance.noBackupFilesDir.resolve("shop-favorites.preferences_pb")
+    })
+}
+
+internal class FavoriteControls(
+    val data: FavoriteList?,
+    val stocks: Int?,
+    val save: (FavoriteFormat, Boolean) -> Unit,
+    val link: (FavoriteFormat, Boolean) -> Unit
+)
+
+@Composable
+internal fun favoriteControls(): FavoriteControls {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val data by preferences.state.collectAsStateWithLifecycle(initialValue = null)
+    // Only subscribe while the user is in the shop and has explicitly chosen one saved format.
+    val count = if (data?.linked != null) {
+        val stocks = remember {
+            RepositoryManager.lensesRepository.stocks.catch {
+                if (it !is IOException && it !is SQLiteException) throw it
+            }
+        }
+        stocks.collectAsStateWithLifecycle(initialValue = null).value
+    } else null
+
+    fun write(action: suspend FavoritePreferences.() -> Unit) {
+        scope.launch {
+            try {
+                preferences.action()
+            } catch (_: IOException) {
+                Toast.makeText(context, R.string.save_error, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    return FavoriteControls(data, count,
+        save = { item, enabled -> write { save(item, enabled) } },
+        link = { item, enabled -> write { link(item, enabled) } }
+    )
+}
+
+@Composable
+internal fun FavoriteAction(selection: Comparison, state: ShopState, controls: FavoriteControls) {
+    val data = controls.data ?: return
+    if (data.failed || selection.name.isBlank()) return
+    val brand = state.products.firstOrNull { it.id == selection.id }?.brand
+        ?: state.deals.firstOrNull { it.productId == selection.id }?.brand ?: return
+    val item = FavoriteFormat(selection.id, selection.name, brand, selection.format)
+    val saved = data.entries.any { it.key == item.key }
+    IconButton(onClick = { controls.save(item, !saved) }) {
+        Icon(
+            painterResource(if (saved) R.drawable.ic_indaco_saved else R.drawable.ic_indaco_save),
+            stringResource(if (saved) R.string.favorite_remove else R.string.favorite_add),
+            tint = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@Composable
+internal fun LowStockCard(controls: FavoriteControls, showSaved: () -> Unit) {
+    val count = controls.stocks ?: return
+    val linked = controls.data?.lowStock(count) ?: return
+    IndacoPanel {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button,
+                onClickLabel = stringResource(R.string.favorite_show), onClick = showSaved).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val color = MaterialTheme.colorScheme.primary
+            Icon(painterResource(R.drawable.ic_indaco_stock), null, tint = color)
+            Column(Modifier.weight(1f)) {
+                Text(pluralStringResource(R.plurals.favorite_low, count, count),
+                    style = MaterialTheme.typography.titleMedium)
+                Text(linked.name + " · " + formatLabel(linked.format),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(painterResource(R.drawable.ic_indaco_next), null, tint = color)
+        }
+    }
+}
+
+internal fun LazyListScope.favoriteItems(
+    controls: FavoriteControls,
+    state: ShopState,
+    query: String,
+    compare: (Comparison) -> Unit
+) {
+    val data = controls.data
+    if (data == null) {
+        item { ShopLoading() }
+        return
+    }
+    val entries = data.filter(query)
+    val label = when {
+        data.failed -> R.string.favorite_failed
+        data.entries.isEmpty() -> R.string.favorite_empty
+        entries.isEmpty() -> R.string.shop_no_matches
+        else -> R.string.favorite_about
+    }
+    item {
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    items(entries, key = { it.key }) { item ->
+        val selection = item.resolve(state.products)
+        val linked = item == data.linked
+        IndacoPanel {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.brand, style = MaterialTheme.typography.bodyMedium)
+                        Text(selection?.name ?: item.name, style = MaterialTheme.typography.titleLarge)
+                        Text(formatLabel(item.format), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { controls.save(item, false) }) {
+                        Icon(painterResource(R.drawable.ic_indaco_saved), stringResource(R.string.favorite_remove),
+                            tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                if (selection != null) {
+                    TextButton(onClick = { compare(selection) }, enabled = !state.busy) {
+                        Text(stringResource(R.string.shop_compare))
+                        Icon(painterResource(R.drawable.ic_indaco_next), null)
+                    }
+                } else if (!state.busy) {
+                    Text(stringResource(if (state.moreProducts == null) R.string.favorite_unavailable
+                        else R.string.favorite_more), style = MaterialTheme.typography.bodyMedium)
+                }
+                HorizontalDivider()
+                Row(
+                    Modifier.fillMaxWidth().toggleable(value = linked, role = Role.Switch,
+                        onValueChange = { controls.link(item, it) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.favorite_link), style = MaterialTheme.typography.bodyLarge)
+                        if (linked) controls.stocks?.let { count ->
+                            Text(pluralStringResource(R.plurals.favorite_count, count, count),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Switch(checked = linked, onCheckedChange = null)
+                }
+            }
+        }
+    }
+}

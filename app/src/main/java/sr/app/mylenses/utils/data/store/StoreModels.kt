@@ -2,6 +2,7 @@ package sr.app.mylenses.utils.data.store
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -129,8 +130,10 @@ internal data class StoreOffer(
     val availability: Availability,
     @SerialName("observed_at") val observedAt: String,
     val promotion: String?,
-    @SerialName("quantity_saving_cents") val quantitySavingCents: Long?
+    @SerialName("quantity_saving_cents") val quantitySavingCents: Long?,
+    @SerialName("price_history") private val historyData: JsonElement? = null
 ) {
+    val priceHistory get() = readPriceHistory(historyData, observedAt)
     val unitEur get() = unit.toBigDecimal()
     val deliveredUnitEur get() = deliveredUnit?.toBigDecimal()
 

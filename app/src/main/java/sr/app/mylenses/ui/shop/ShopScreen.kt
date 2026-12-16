@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,19 +68,38 @@ internal fun ShopRoute(model: ShopViewModel) {
     }
 
     var query by remember { mutableStateOf("") }
-    key(state.tab) {
+    val favorites = favoriteControls()
+    var savedOnly by rememberSaveable { mutableStateOf(false) }
+    key(state.tab, savedOnly) {
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { ShopHeader(state, model::leave, model::refresh) }
-            item { ShopTabs(state.tab, model::select) }
+            item {
+                ShopTabs(state.tab, savedOnly) { tab, favoritesTab ->
+                    savedOnly = favoritesTab
+                    model.select(tab)
+                }
+            }
+            if (!savedOnly && favorites.data?.lowStock(favorites.stocks) != null) {
+                item {
+                    LowStockCard(favorites) {
+                        query = ""
+                        savedOnly = true
+                        model.select(ShopTab.CATALOG)
+                    }
+                }
+            }
             if (state.context == null) {
                 item { if (state.busy) ShopLoading() else ShopNotice(state, model::refresh) }
-                return@LazyColumn
+                if (!savedOnly) return@LazyColumn
             }
             item { ShopSearch(query) { query = it.take(80) } }
-            if (state.tab == ShopTab.CATALOG) {
+            if (savedOnly) {
+                favoriteItems(favorites, state, query, model::compare)
+                if (state.context == null) return@LazyColumn
+            } else if (state.tab == ShopTab.CATALOG) {
                 val matching = filterProducts(state.products, query)
                 if (matching.isEmpty()) item { NoMatches() }
                 items(matching) { ProductCard(it, model::compare) }
@@ -113,7 +133,9 @@ internal fun ShopRoute(model: ShopViewModel) {
         }
     }
     state.comparison?.let {
-        CompareSheet(it, state.offers, state.busy, model::dismiss, model::sellerUrl, model::sellerOpened)
+        CompareSheet(it, state.offers, state.busy, model::dismiss, model::sellerUrl, model::sellerOpened) {
+            FavoriteAction(it, state, favorites)
+        }
     }
 }
 
@@ -238,18 +260,19 @@ private fun PreviewBadge() {
 }
 
 @Composable
-private fun ShopTabs(active: ShopTab, onSelect: (ShopTab) -> Unit) {
+private fun ShopTabs(active: ShopTab, savedOnly: Boolean, onSelect: (ShopTab, Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surfaceContainer, shape = CircleShape) {
         Row(Modifier.fillMaxWidth().selectableGroup().padding(5.dp)) {
-            for (tab in ShopTab.entries) {
-                val selected = active == tab
-                val label = if (tab == ShopTab.DEALS) R.string.shop_deals else R.string.shop_catalog
+            for (label in listOf(R.string.shop_deals, R.string.shop_catalog, R.string.favorite_tab)) {
+                val tab = if (label == R.string.shop_deals) ShopTab.DEALS else ShopTab.CATALOG
+                val favoritesTab = label == R.string.favorite_tab
+                val selected = active == tab && favoritesTab == savedOnly
                 Text(
                     stringResource(label),
                     modifier = Modifier.weight(1f).clip(CircleShape)
                         .background(if (selected) colors.primary else colors.surfaceContainer)
-                        .selectable(selected, role = Role.Tab) { onSelect(tab) }
+                        .selectable(selected, role = Role.Tab) { onSelect(tab, favoritesTab) }
                         .padding(vertical = 14.dp, horizontal = 4.dp),
                     color = if (selected) colors.onPrimary else colors.onSurface,
                     textAlign = TextAlign.Center,

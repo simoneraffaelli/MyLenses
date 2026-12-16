@@ -1,0 +1,22 @@
+<resources>
+    <string name="favorite_tab">Preferiti</string>
+    <string name="favorite_add">Aggiungi la confezione ai preferiti</string>
+    <string name="favorite_remove">Rimuovi la confezione dai preferiti</string>
+    <string name="favorite_show">Mostra il preferito collegato</string>
+    <string name="favorite_about">I preferiti restano su questo dispositivo. Scegli una sola confezione per vedere qui un promemoria quando ti restano al massimo 2 lenti in totale. Puoi disattivarlo quando vuoi.</string>
+    <string name="favorite_link">Mostra con scorte basse</string>
+    <string name="favorite_failed">Impossibile leggere i preferiti sul dispositivo.</string>
+    <string name="favorite_empty">Tocca il cuore nel confronto prezzi per salvare la confezione su questo dispositivo.</string>
+    <string name="favorite_unavailable">Il confronto per questa confezione non è disponibile al momento.</string>
+    <string name="favorite_more">Carica altri risultati per cercare questa confezione.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Scorte basse · %1$d lente rimasta</item>
+        <item quantity="many">Scorte basse · %1$d lenti rimaste</item>
+        <item quantity="other">Scorte basse · %1$d lenti rimaste</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">%1$d lente in totale</item>
+        <item quantity="many">%1$d lenti in totale</item>
+        <item quantity="other">%1$d lenti in totale</item>
+    </plurals>
+</resources>
