@@ -1,0 +1,3 @@
+Test interno per le consegne in Italia. Ora puoi cercare per marca o modello sia in Offerte sia in Catalogo. Dal confronto prezzi, tocca la freccia per aprire il prodotto sul sito del venditore. Al rientro i prezzi si aggiornano.
+
+Le curiosità della Home si aggiornano online e restano disponibili anche senza connessione.
