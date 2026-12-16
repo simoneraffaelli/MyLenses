@@ -4,7 +4,6 @@
     <string name="notification_body">Open app to check it out.</string>
     <string name="notification_silence_label">Silence</string>
 
-    <string name="download_worker_service_tag" translatable="false">download_worker_service_tag</string>
     <string name="notification_left_title">Your left lens has expired</string>
     <string name="notification_right_title">Your right lens has expired</string>
     <string name="settings_title">Settings</string>
@@ -97,4 +96,23 @@
     <string name="settings_motion_reduced">Android has turned off animations. Your preferences are saved.</string>
     <string name="settings_no_tilt">No motion sensor available. You can still drag to move the ribbons.</string>
     <string name="settings_tilt_needs_motion">Turn on animations to use tilt.</string>
+    <string name="eye_left">Left</string>
+    <string name="eye_right">Right</string>
+    <string name="editor_open_date">Open Date</string>
+    <string name="home_did_you_know">Did you know?</string>
+    <string name="charts_empty">oops no data available</string>
+    <string name="shop_coming_soon">Coming soon</string>
+    <string name="nav_stats">Statistics</string>
+    <string name="nav_shop">Store</string>
+    <string-array name="lens_durations">
+        <item>Weekly</item>
+        <item>Biweekly</item>
+        <item>Monthly</item>
+        <item>Two-month</item>
+        <item>Four-month</item>
+        <item>Semiannual</item>
+        <item>Annual</item>
+    </string-array>
+    <string name="curiosity_4">In the early 1960s, two Czechoslovakian researchers designed the first hydrogel contact lenses: the soft ones.</string>
+    <string name="curiosity_6">The forerunner of contact lenses can be considered Leonardo da Vinci who in 1508 designed a glass device containing water which he added to his studies relating to the visual function.</string>
 </resources>

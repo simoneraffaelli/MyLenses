@@ -1,7 +1,6 @@
 package sr.app.mylenses.utils.data.enums
 
 import androidx.annotation.Keep
-import sr.app.mylenses.utils.lang.StringsManager
 
 @Keep
 enum class Duration(val days: Int) {
@@ -14,16 +13,5 @@ enum class Duration(val days: Int) {
         fun fromInt(value: Int): Duration {
             return entries.singleOrNull { it.days == value } ?: undefined
         }
-
-        val labels: Array<String>
-            get() {
-                val list = arrayListOf<String>()
-                entries.forEach {
-                    if (it != undefined) {
-                        list.add(StringsManager.get(it.name.lowercase()))
-                    }
-                }
-                return list.toTypedArray()
-            }
     }
 }

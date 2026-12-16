@@ -100,4 +100,23 @@
     <string name="settings_motion_reduced">Android ha disattivato le animazioni. Le tue preferenze restano salvate.</string>
     <string name="settings_no_tilt">Sensore di movimento assente. Puoi muovere i nastri con il tocco.</string>
     <string name="settings_tilt_needs_motion">Attiva le animazioni per usare l’inclinazione.</string>
+    <string name="eye_left">Sinistra</string>
+    <string name="eye_right">Destra</string>
+    <string name="editor_open_date">Data di apertura</string>
+    <string name="home_did_you_know">Lo sapevi?</string>
+    <string name="charts_empty">oops sembra che qui non ci siano dati</string>
+    <string name="shop_coming_soon">Prossimamente</string>
+    <string name="nav_stats">Statistiche</string>
+    <string name="nav_shop">Negozio</string>
+    <string-array name="lens_durations">
+        <item>Settimanali</item>
+        <item>Bisettimanali</item>
+        <item>Mensili</item>
+        <item>Bimestrali</item>
+        <item>Quadrimestrali</item>
+        <item>Semestrali</item>
+        <item>Annuali</item>
+    </string-array>
+    <string name="curiosity_4">Agli inizi degli anni ’60 due ricercatori cecoslovacchi progettano le prime lenti a contatto in idrogel: le morbide.</string>
+    <string name="curiosity_6">Il precursore delle lenti a contatto può essere considerato Leonardo da Vinci che nel 1508 disegnò un dispositivo di vetro contenente acqua che aggiunse ai suoi studi relativi alla funzione visiva.</string>
 </resources>

@@ -20,7 +20,7 @@ CI validates the wrapper, runs the build and tests above, then runs `./gradlew :
 
 New lint warnings fail the build. Fix the issue before updating `app/lint-baseline.xml`. To remove resolved entries, run `./gradlew :app:updateLintBaseline` and review the diff for unexpected additions. Dependabot handles remote version checks separately.
 
-Device tests run on API 28 and 37 on manual dispatch and on PRs to `develop` or `main` touching device tests, persistence, translation sync, reminders, Compose UI, app entry points, value resources or the app build script. See [the workflow](.github/workflows/android-smoke.yml) for the full path list. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
+Device tests run on API 28 and 37 on manual dispatch and on PRs to `develop` or `main` touching device tests, persistence, curiosity sync, reminders, Compose UI, app entry points, value resources or the app build script. See [the workflow](.github/workflows/android-smoke.yml) for the full path list. Run `./gradlew :app:connectedDebugAndroidTest` on a fresh emulator. On API 33+, CI first runs an isolated test with notification permission revoked. The regular suite grants permission. The persistence tests use isolated databases and preferences.
 
 ### Screen state
 
@@ -39,22 +39,13 @@ Use a dedicated emulator with synthetic data. Build the previous and candidate A
 3. Edit the right eye, put the app in the background and run `adb shell am kill sr.app.mylenses` for debug or `adb shell am kill com.raffinato.contactlensreminder` for release. Return from Recents, check the draft and cancel it. Verify the saved pair and stock are unchanged.
 4. On API 33 or later, verify that declining notification permission still allows access to Home and that reminder settings remain accessible.
 
-### Translation sync
+### Home curiosities
 
-At startup, check for updates if the last successful sync was at least seven days ago, the clock moved backwards past that timestamp, or an installed dictionary needs repair. An update push bypasses the weekly check. Older manifest revisions cannot replace a verified newer translation. Only a complete successful sync removes obsolete language metadata, retaining the cached files. Sync runs silently and the UI loads new translations on the next process start.
+Native Android resources supply all UI labels and two offline facts (cur-4, cur-6) before the first sync. On foreground entry the app schedules unique network-constrained work when the last successful check is at least 24 hours old, the clock moved backwards or the local copy needs repair. GET `https://api.mylenses.app/v1/content/curiosities` carries no market, credentials, device information or App Check header and follows no redirects. Store access remains separate.
 
-| Event | Policy |
-| --- | --- |
-| No connection | WorkManager waits for connectivity. |
-| Timeout, temporary I/O error, HTTP 408, 429 or 5xx | Up to four attempts per work request with exponential backoff starting at 30 seconds (30, 60, 120 seconds). |
-| Other HTTP errors, invalid manifest or invalid translations | Reject the response and keep the last valid file. No retry for this error alone. |
-| Partial failure | Keep completed files. On retry, skip verified versions. |
-| Cancellation | Propagate cancellation. Leave incomplete versions pending and preserve the previous success timestamp. |
-| Missing or corrupt cache | Read bundled translations and fetch a replacement even if Room has the same version. |
-| Changed URL, unchanged revision | Keep the cached file readable. Leave the URL empty and `sync_date` unset in Room until the replacement is verified. |
-| Repeated push | Coalesce pending pushes with KEEP. A push after a fetch starts can request a follow-up without interrupting the active fetch. |
+A 200 response contains a complete bilingual snapshot, schema 1, increasing integer revision and ETag `"cur-<revision>"`. The client accepts up to 100 unique IDs, 320 UTF-16 units per translation and 256 KiB decompressed. Only an explicit disabled snapshot can be empty. A matching 304 updates the check time. DataStore commits the body and revision together. Repair omits If-None-Match. Invalid or stale responses never replace a good snapshot. Transient errors receive at most four attempts with exponential backoff. Separate foreground requests pause for one hour after failure.
 
-Each dictionary is a JSON object of strings. The app validates it and writes the labels and server revision together using AtomicFile. A newer cached revision survives both manifest omissions and interrupted Room updates. Missing keys fall back to the bundled locale and then bundled English. Room's `sync_date` stores the installed server version (`last_updated`), so the device clock does not affect version comparisons. A legacy timestamp that differs from the server version causes one refresh. DataStore records the device time only after the entire sync succeeds.
+Compose observes updates without restarting the process. Changing language keeps the same IDs and artwork. Already queued workers retain their class and unique name. No translation manifest, Firebase messaging subscription or language downloads are needed. Check an offline upgrade from builds 108/109, then go online, publish, withdraw, restore with a higher revision and verify the store still requires its own access checks.
 
 ### Lens reminders
 
@@ -73,24 +64,25 @@ Open the gear on the home screen to select a daily local time (default 09:00). D
 | Daylight saving | Keep wall time. Move through a spring gap and use the earlier offset in an autumn overlap. |
 | Notifications disabled | Cancel reminders and check again on permission changes or when the app resumes. |
 
-The receiver handles system events and app-owned pending intents. Room reserves the delivery day before posting the notification. A definite rejection releases the reservation. If the process stops after the reservation or delivery is uncertain, that day's alert may be missed. Recovery keeps the reservation to avoid duplicates and schedules the next day. Translation sync runs silently.
+The receiver handles system events and app-owned pending intents. Room reserves the delivery day before posting the notification. A definite rejection releases the reservation. If the process stops after the reservation or delivery is uncertain, that day's alert may be missed. Recovery keeps the reservation to avoid duplicates and schedules the next day.
 
 ### Data upgrades and recovery
 
-Room 101 introduced the stock and duration state. Room 103 keeps the lens, pair and resource tables. It uses one `lens_state` row for available lenses and the last duration for each eye. Adding a pair consumes two lenses, down to zero. Editing and deactivating a pair leave stock unchanged. Room commits each operation in one transaction.
+Room 101 introduced the stock and duration state. Room 104 keeps the lens, pair and stock state tables. It uses one `lens_state` row for available lenses and the last duration for each eye. Adding a pair consumes two lenses, down to zero. Editing and deactivating a pair leave stock unchanged. Room commits each operation in one transaction.
 
 | Starting point | Upgrade |
 | --- | --- |
-| New install | Create schema 103 with zero stock and unset durations. |
-| Exported v1 | Verify the schema identity, then follow 1 → 100 → 101 → 102 → 103. The exported 1 and 100 schemas have identical tables. |
-| v100 | Create the state table and continue to 103. |
+| New install | Create schema 104 with zero stock and unset durations. |
+| Exported v1 | Verify the schema identity, then follow 1 → 100 → 101 → 102 → 103 → 104. The exported 1 and 100 schemas have identical tables. |
+| v100 | Create the state table and continue to 104. |
 | v101 | Add calendar dates, silence flags and last reminder days to the lens table. Existing rows start unmuted. Preserve the start day as displayed in the device time zone at upgrade because old records carry no original zone. |
 | v102 | Preserve the closing day visible at upgrade. Subsequent closures record the local day alongside the original instant. |
+| v103 | Drop only the obsolete resources table. |
 | Other schemas | Stop opening the database. Preserve it for recovery. |
 
-On first open, Room imports the old stock count. The active pair (or most recent historical pair) supplies both durations because earlier builds could save the left duration for both eyes. If there are no pairs, use the stored defaults. The state row prevents a restart from overwriting newer values. Preferences DataStore migrates only `lastUpdateCheckKey`. Each store removes only its own legacy keys after writing its data.
+On first open, Room imports the old stock count. The active pair (or most recent historical pair) supplies both durations because earlier builds could save the left duration for both eyes. If there are no pairs, use the stored defaults. The state row prevents a restart from overwriting newer values. The old dictionary cache and sync timestamp are retired on upgrade.
 
-For a release rollback, ship a corrective build that still reads schema 103 and the `sync`, `reminders` and `ui` DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
+For a release rollback, ship a corrective build that still reads schema 104 and the `curiosities`, `reminders` and `ui` DataStores. Older builds can erase Room data on downgrade and cannot read the migrated settings. Check the actual release history before publishing, especially if any production build used another schema identity.
 
 ### Updates and release preparation
 

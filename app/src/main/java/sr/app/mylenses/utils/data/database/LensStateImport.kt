@@ -15,7 +15,7 @@ internal class LensStateImport(
 
     override fun onOpen(db: SupportSQLiteDatabase) {
         val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
-        val keys = listOf(stocksKey, lastLeftLensDurationKey, lastRightLensDurationKey)
+        val keys = listOf(stocksKey, lastLeftLensDurationKey, lastRightLensDurationKey, "lastUpdateCheckKey")
 
         // The row is the import marker. A restart after the insert can only retry cleanup.
         val imported = db.query("SELECT 1 FROM lens_state WHERE id = 1").use { it.moveToFirst() }
@@ -45,7 +45,6 @@ internal class LensStateImport(
             )
         }
 
-        // DataStore migrates the update timestamp independently from the same file.
         if (keys.any(preferences::contains)) {
             preferences.edit { keys.forEach { remove(it) } }
         }

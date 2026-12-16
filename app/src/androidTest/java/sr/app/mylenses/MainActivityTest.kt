@@ -24,6 +24,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.text.NumberFormat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.joda.time.DateTime
@@ -35,8 +36,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.repository.RepositoryManager
-import sr.app.mylenses.utils.lang.StringsManager
-import java.text.NumberFormat
 
 internal fun grantNotificationPermission() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -72,14 +71,14 @@ class MainActivityTest {
             // Let Compose dispose the calendar window before checking the editor.
             cancel.assertDoesNotExist()
             scenario.awaitEditor(R.string.editor_save_new)
-            eye("left").assertIsSelected()
-            eye("right").performScrollTo().performClick()
-            eye("right").assertIsSelected()
+            eye(R.string.eye_left).assertIsSelected()
+            eye(R.string.eye_right).performScrollTo().performClick()
+            eye(R.string.eye_right).assertIsSelected()
             pressBack()
             scenario.await("closed editor") { it.hasWindowFocus() }
             addButton().assertIsDisplayed().performClick()
             scenario.awaitEditor(R.string.editor_save_new)
-            eye("left").assertIsSelected()
+            eye(R.string.eye_left).assertIsSelected()
             compose.onNodeWithContentDescription(app.getString(R.string.sheet_close)).performClick()
             scenario.await("second editor closed") { it.hasWindowFocus() }
         }
@@ -123,10 +122,10 @@ class MainActivityTest {
         val label = if (right) R.string.home_edit_right else R.string.home_edit_left
         compose.onNodeWithContentDescription(app.getString(label)).performScrollTo().performClick()
         awaitEditor(R.string.editor_save_changes)
-        eye(if (right) "right" else "left").assertIsSelected()
+        eye(if (right) R.string.eye_right else R.string.eye_left).assertIsSelected()
     }
 
-    private fun eye(key: String) = compose.onNode(hasText(StringsManager.get(key)) and hasClickAction())
+    private fun eye(key: Int) = compose.onNode(hasText(app.getString(key)) and hasClickAction())
 
     private fun day(date: LocalDate) = compose.onNodeWithContentDescription(
         date.toString("d MMMM yyyy", app.resources.configuration.locales[0])
@@ -134,7 +133,7 @@ class MainActivityTest {
 
     private fun durationLabel(duration: Duration) =
         app.resources.getQuantityString(
-            R.plurals.editor_duration, duration.days, Duration.labels[duration.ordinal], duration.days
+            R.plurals.editor_duration, duration.days, app.resources.getStringArray(R.array.lens_durations)[duration.ordinal], duration.days
         )
 
     private fun chooseDuration(duration: Duration) {
@@ -201,18 +200,18 @@ class MainActivityTest {
             scenario.awaitHome(8, false)
             addButton().performClick()
             scenario.awaitEditor(R.string.editor_save_new)
-            eye("left").assertIsSelected()
+            eye(R.string.eye_left).assertIsSelected()
             day(leftDay).performClick()
             chooseDuration(Duration.biWeekly)
-            eye("right").performScrollTo().performClick()
+            eye(R.string.eye_right).performScrollTo().performClick()
             day(rightDay).performClick()
             chooseDuration(Duration.monthly)
             scenario.recreate()
             scenario.awaitEditor(R.string.editor_save_new)
-            eye("right").assertIsSelected()
+            eye(R.string.eye_right).assertIsSelected()
             day(rightDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.monthly)).assertExists()
-            eye("left").performScrollTo().performClick()
+            eye(R.string.eye_left).performScrollTo().performClick()
             day(leftDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.biWeekly)).assertExists()
             clickEditorAction(R.string.editor_save_new)
@@ -228,7 +227,7 @@ class MainActivityTest {
             scenario.editPair()
             day(leftDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.biWeekly)).assertExists()
-            eye("right").performClick()
+            eye(R.string.eye_right).performClick()
             day(rightDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.monthly)).assertExists()
             chooseDuration(Duration.quarterly)
@@ -236,7 +235,7 @@ class MainActivityTest {
             compose.onNodeWithText(app.getString(R.string.editor_remove_title)).assertExists()
             clickEditorAction(R.string.editor_cancel)
             scenario.awaitEditor(R.string.editor_save_changes)
-            eye("right").assertIsSelected()
+            eye(R.string.eye_right).assertIsSelected()
             day(rightDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.quarterly)).assertExists()
             assertEquals(original.id, runBlocking { lenses.getActiveLensPair()?.id })
@@ -247,8 +246,8 @@ class MainActivityTest {
             assertEquals(Duration.biWeekly, edited.leftLens.duration)
             assertEquals(Duration.quarterly, edited.rightLens.duration)
             assertEquals(rightDay, edited.rightLens.initDate.toLocalDate())
-            compose.onNodeWithContentDescription(StringsManager.get("stats")).performClick()
-            compose.onNodeWithContentDescription(StringsManager.get("stats")).assertIsSelected()
+            compose.onNodeWithContentDescription(app.getString(R.string.nav_stats)).performClick()
+            compose.onNodeWithContentDescription(app.getString(R.string.nav_stats)).assertIsSelected()
             val locale = app.resources.configuration.locales[0]
             val numbers = NumberFormat.getIntegerInstance(locale)
             val total = hasText(app.getString(R.string.charts_total)) and hasText(numbers.format(2))
@@ -258,7 +257,7 @@ class MainActivityTest {
             val percent = NumberFormat.getPercentInstance(locale)
             compose.onNodeWithText(percent.format(1.0)).assertExists()
             for (duration in listOf(Duration.biWeekly, Duration.quarterly)) {
-                val label = StringsManager.get(duration.name.lowercase())
+                val label = app.resources.getStringArray(R.array.lens_durations)[duration.ordinal]
                 compose.onNode(hasText(label) and hasText(numbers.format(1))).assertExists()
             }
             compose.onNodeWithContentDescription(app.getString(R.string.nav_home)).performClick()
@@ -266,7 +265,7 @@ class MainActivityTest {
             scenario.editPair(right = true)
             scenario.recreate()
             scenario.awaitEditor(R.string.editor_save_changes)
-            eye("right").assertIsSelected()
+            eye(R.string.eye_right).assertIsSelected()
             day(rightDay).assertIsSelected()
             compose.onNodeWithText(durationLabel(Duration.quarterly)).assertExists()
             clickEditorAction(R.string.editor_remove)

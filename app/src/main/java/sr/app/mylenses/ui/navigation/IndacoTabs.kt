@@ -36,15 +36,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoScreen
-import sr.app.mylenses.utils.lang.StringsManager
 
 @Composable
 internal fun IndacoTabs(
     active: Tab?,
     onSelect: (Tab) -> Unit,
     onAdd: () -> Unit,
-    stats: String = StringsManager.get("stats"),
-    shop: String = StringsManager.get("store"),
+    stats: String = stringResource(R.string.nav_stats),
+    shop: String = stringResource(R.string.nav_shop),
     content: @Composable () -> Unit
 ) {
     IndacoScreen {

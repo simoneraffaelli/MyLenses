@@ -47,3 +47,9 @@ internal val migration102To103 = object : Migration(102, 103) {
         db.execSQL("UPDATE lens SET init_day = date(init_date / 1000, 'unixepoch', 'localtime') WHERE init_day IS NULL")
     }
 }
+
+internal val migration103To104 = object : Migration(103, 104) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE resources")
+    }
+}

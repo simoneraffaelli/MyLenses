@@ -26,7 +26,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import sr.app.mylenses.utils.lang.StringsManager
 
 @RunWith(AndroidJUnit4::class)
 class ShopNavigationTest {
@@ -39,7 +38,7 @@ class ShopNavigationTest {
     @Test
     fun shopSurvivesRecreationAndHomeTabReturnsToHome() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
             checkShop()
             scenario.recreate()
             checkShop()
@@ -51,8 +50,8 @@ class ShopNavigationTest {
     @Test
     fun addingReturnsToTheOriginAndBackFromStatsExits() {
         val app = MyLensesApp.instance
-        val stats = StringsManager.get("stats")
-        val shop = StringsManager.get("store")
+        val stats = MyLensesApp.instance.getString(R.string.nav_stats)
+        val shop = MyLensesApp.instance.getString(R.string.nav_shop)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             for (label in listOf(stats, shop, stats)) {
                 val tab = compose.onNodeWithContentDescription(label)
@@ -84,7 +83,7 @@ class ShopNavigationTest {
     @Test
     fun cancelledBackKeepsShopAndCompletedBackExits() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
             checkShop()
             scenario.onActivity {
                 it.onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 60f, 0f, BackEventCompat.EDGE_LEFT))
@@ -105,7 +104,7 @@ class ShopNavigationTest {
         assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
         val app = MyLensesApp.instance
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
             compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
             val search = compose.onNode(hasSetTextAction())
             search.performTextReplacement("no match")
@@ -127,7 +126,7 @@ class ShopNavigationTest {
         assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
         val app = MyLensesApp.instance
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
             compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
             compose.onNodeWithText("Aria Daily").assertIsDisplayed().performClick()
             val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
@@ -154,12 +153,12 @@ class ShopNavigationTest {
     }
 
     private fun checkShop() {
-        checkTabWithoutHeader(StringsManager.get("store"))
+        checkTabWithoutHeader(MyLensesApp.instance.getString(R.string.nav_shop))
         if (BuildConfig.STORE_PILOT) {
             compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_headline)).assertIsDisplayed()
-            compose.onNodeWithText(StringsManager.get("comingSoon")).assertDoesNotExist()
+            compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_coming_soon)).assertDoesNotExist()
         } else {
-            compose.onNodeWithText(StringsManager.get("comingSoon")).assertIsDisplayed().assertHasNoClickAction()
+            compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_coming_soon)).assertIsDisplayed().assertHasNoClickAction()
         }
     }
 

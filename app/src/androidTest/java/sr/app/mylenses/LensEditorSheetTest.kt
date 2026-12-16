@@ -47,7 +47,7 @@ class LensEditorSheetTest {
                     editing = true,
                     initialEye = Type.Right,
                     today = now.toLocalDate(),
-                    labels = EditorLabels("Left", "Right", "Opening date", Duration.labels.toList()),
+                    labels = EditorLabels("Left", "Right", "Opening date", app.resources.getStringArray(R.array.lens_durations).toList()),
                     onDay = { _, _ -> error("Switching eyes must not write a date") },
                     onDuration = { _, _ -> error("Switching eyes must not write a duration") },
                     onSave = {}, onRemove = {}, onCancelRemoval = {}, onConfirmRemoval = {}, onClose = {}
