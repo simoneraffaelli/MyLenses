@@ -4,9 +4,9 @@ The [Google Play workflow](../.github/workflows/google-play.yml) runs only on ma
 
 ## Internal Store pilot
 
-The [Store pilot](store-android.md) reserves version 109. Confirm the code is unused in Play Console. If the preceding internal release still needs promotion, finish that step before replacing the active internal track.
+The [Store pilot](store-android.md) reserves codes 109 and 110 for internal testing. Confirm that 110 is unused across Play tracks. Run **Publish Internal** for 110 after the release PR reaches `main`.
 
-The file `release-notes/109/store-pilot.md` enables the Store for that code and prevents both production operations in the publishing script. Keep the marker in Git even after moving to another version. The script cannot prevent manual Play Console actions. Never promote this bundle manually. For a public build use a higher unmarked code and its own notes.
+Each `release-notes/<versionCode>/store-pilot.md` enables the Store for that code and prevents both production operations in the publishing script. Keep both markers in Git. Never promote a pilot bundle manually in Play Console. For a public build use a higher unmarked code and its own notes.
 
 ## One-time setup
 

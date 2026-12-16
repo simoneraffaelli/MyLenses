@@ -1,11 +1,11 @@
 # Negozio Android · client del pilota
 
-La versione 109 è riservata ai test interni. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
+Le versioni 109 e 110 sono riservate ai test interni. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
 
 | Variante | Dati e accesso |
 | --- | --- |
-| Debug 109 | Esempi sintetici locali con etichetta Demo offline. Nessun accesso Firebase o HTTP per il Negozio. |
-| Release 109 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
+| Debug 110 | Esempi sintetici locali con etichetta Demo offline. Nessun accesso Firebase o HTTP per il Negozio. |
+| Release 110 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
 | Versione senza marcatore | Coming Soon. Nessun modello o richiesta del Negozio nella navigazione attiva. |
 
 La scelta di consegna e la vista corrente sopravvivono alla ricreazione della schermata. Offerte e Catalogo condividono la ricerca per marca e modello. Il testo resta in memoria, filtra soltanto i risultati caricati e non viene inviato ai server. Non vengono lette le lenti salvate sul dispositivo.
@@ -14,7 +14,7 @@ Offerte e Catalogo caricano fino a 100 risultati per pagina, senza chiamate per 
 
 ## Siti dei venditori
 
-Nella build interna successiva alla 109, le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
+Nella build interna 110, le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
 
 Quando si aggiunge un venditore al backend, verificare il dominio anche in `SellerLink.kt`. Le righe di venditori sconosciuti restano consultabili senza collegamento. Al ritorno dal sito si aggiornano i dati e si riapre il confronto se la prima pagina contiene ancora il modello e la stessa quantità.
 
@@ -59,9 +59,9 @@ Eseguire `./gradlew :app:testDebugUnitTest` per il repository e `./gradlew :app:
 
 ## Prova con Google Play
 
-1. Verificare che il codice 109 sia libero e che la 108 non debba più essere promossa dal canale interno. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con codice 109.
-2. Installare dal canale interno con un account di test. Non usare l'APK di debug per verificare Play Integrity. Con accesso Android sospeso sul server, scegliere **Consegna in Italia** e verificare che non compaiano prezzi. Controllare scorte e promemoria.
-3. Per la prova autorizzata abilitare `ML_APP_CHECK_ENABLED=true` sul backend configurato con il solo App ID di release, applicare la modifica e riprovare. Controllare offerte, catalogo, confronto con spedizione, ricerca, aggiornamento e ritorno in primo piano. Non copiare token nei log.
-4. A fine prova riportare il canale Android su `false` e applicare la modifica. Verificare che un aggiornamento tolga le schede precedenti. Il test di accesso non autorizza la pubblicazione dei dati.
+1. Verificare che il codice 110 sia libero e che `GET /v1/content/curiosities` restituisca il pacchetto con ETag. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con codice 110.
+2. Aggiornare dal canale interno sopra la 109 senza cancellare i dati. Al primo avvio offline controllare lenti, scorte, promemoria e curiosità. Riconnettersi e verificare la sincronizzazione della Home, indipendente dal Negozio.
+3. Con Play Integrity e canale Android abilitato, scegliere **Consegna in Italia**. Cercare una marca in Offerte, passare a Catalogo e controllare che il filtro resti attivo. Aprire il confronto e seguire una freccia verso il sito del venditore. Tornare all’app e verificare prezzi e quantità dopo l’aggiornamento. Non copiare token nei log.
+4. In un ambiente di prova con accesso Android sospeso, controllare che un aggiornamento rimuova i prezzi e i collegamenti e che le curiosità restino disponibili.
 
-Se il rilascio del pilota viene annullato, il marcatore della 109 va comunque conservato. Per la produzione usare un nuovo codice senza marcatore.
+Conservare i marcatori della 109 e della 110 anche in caso di annullamento del test. Per la produzione usare un nuovo codice senza marcatore.
