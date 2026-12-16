@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sr.app.mylenses.ui.attemptWrite
-import sr.app.mylenses.utils.log.w
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.e
 import java.time.LocalTime
 
 internal data class SettingsUiState(
@@ -40,7 +41,7 @@ internal class SettingsViewModel(
     private fun observeTime() {
         viewModelScope.launch {
             time.catch { failure ->
-                w(failure)
+                e(LogEvent.SETTINGS_TIME_READ, failure)
                 state.update { it.copy(time = null, readFailed = true) }
             }.collect { time -> state.update { it.copy(time = time) } }
         }
@@ -54,7 +55,7 @@ internal class SettingsViewModel(
         }
         state.update { it.copy(saving = true, failed = false) }
         viewModelScope.launch {
-            val success = attemptWrite {
+            val success = attemptWrite(LogEvent.SETTINGS_TIME_WRITE) {
                 saveTime(time)
                 true
             }

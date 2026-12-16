@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sr.app.mylenses.ui.navigation.MyLensesNavigation
 import sr.app.mylenses.utils.data.repository.RepositoryManager
+import sr.app.mylenses.utils.log.LogEvent
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.worker.UpdateResourcesWorker
 
@@ -113,7 +114,7 @@ class MainActivity : AppCompatActivity() {
         activityResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
                 if (it.resultCode != RESULT_OK) {
-                    w("Update flow failed! Result code: " + it.resultCode)
+                    w(LogEvent.UPDATE_FLOW_FAILED)
                 }
             }
     }

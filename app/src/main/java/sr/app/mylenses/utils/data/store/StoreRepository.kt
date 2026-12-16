@@ -6,6 +6,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.d
+import sr.app.mylenses.utils.log.w
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
@@ -25,12 +28,16 @@ internal class StoreRepository(
     suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> = withContext(Dispatchers.IO) {
         mutex.withLock {
             cooldown?.remaining(clock.instant())?.let { return@withLock it }
-            try {
+            val result = try {
                 fetch(request)
-            } catch (_: IOException) {
+            } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
-                StoreResult.Failure(StoreError.NETWORK)
+                w(LogEvent.STORE_NETWORK, failure)
+                return@withLock StoreResult.Failure(StoreError.NETWORK)
             }
+            // Report only the final failure, never a request, a response body or a token.
+            if (result is StoreResult.Failure) w(result.reason.logEvent())
+            result
         }
     }
 
@@ -52,6 +59,7 @@ internal class StoreRepository(
             val now = clock.instant()
             when {
                 reply.code == 401 && !refreshed -> {
+                    d(LogEvent.APPCHECK_REFRESH)
                     cache.clear()
                     refreshed = true
                     forceRefresh = true
@@ -79,6 +87,18 @@ internal class StoreRepository(
                 else -> return fail(StoreDecoder.error(reply))
             }
         }
+    }
+
+    private fun StoreError.logEvent(): LogEvent = when (this) {
+        StoreError.ATTESTATION_FAILED, StoreError.ATTESTATION_UNAVAILABLE -> LogEvent.APPCHECK_UNAVAILABLE
+        StoreError.UNAUTHORIZED -> LogEvent.STORE_UNAUTHORIZED
+        StoreError.RATE_LIMITED -> LogEvent.STORE_RATE_LIMITED
+        StoreError.INVALID_PARAMETERS -> LogEvent.STORE_INVALID_REQUEST
+        StoreError.INVALID_RESPONSE -> LogEvent.STORE_INVALID_RESPONSE
+        StoreError.ANDROID_UNAVAILABLE, StoreError.CATALOG_UNAVAILABLE -> LogEvent.STORE_UNAVAILABLE
+        StoreError.EXPIRED, StoreError.CATALOG_CHANGED, StoreError.NOT_FOUND -> LogEvent.STORE_STALE
+        StoreError.NETWORK -> LogEvent.STORE_NETWORK
+        StoreError.HTTP -> LogEvent.STORE_HTTP
     }
 
     private fun remember(key: StoreKey, result: StoreResult<*>, reply: StoreReply) {

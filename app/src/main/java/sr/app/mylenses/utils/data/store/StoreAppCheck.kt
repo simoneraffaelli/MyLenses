@@ -24,7 +24,7 @@ internal object StoreAppCheck : StoreTokenSource {
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
-        // Provider and Play Services errors stay local, without exception details or tokens.
+        // The repository logs only the final attestation failure. Keep SDK details and tokens local.
         null
     }
 }

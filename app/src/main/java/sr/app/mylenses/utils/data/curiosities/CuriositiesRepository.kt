@@ -11,6 +11,9 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.preferencesDataStoreFile
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.d
+import sr.app.mylenses.utils.log.w
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -18,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -30,7 +35,10 @@ private val highWater = longPreferencesKey("revision")
 
 internal val Context.curiositiesStore by preferencesDataStore(
     name = "curiosities",
-    corruptionHandler = ReplaceFileCorruptionHandler { preferencesOf(highWater to 0L) },
+    corruptionHandler = ReplaceFileCorruptionHandler {
+        w(LogEvent.CURIOSITIES_CACHE_RESET)
+        preferencesOf(highWater to 0L)
+    },
     produceMigrations = { listOf(RetireDictionaries(it)) }
 )
 
@@ -68,8 +76,9 @@ internal class CuriositiesRepository(
 
     val content = store.data.map { prefs ->
         if (prefs[highWater] == null) null else cached(prefs)?.items.orEmpty()
-    }.retryWhen { failure, _ ->
+    }.retryWhen { failure, attempt ->
         if (failure !is IOException) throw failure
+        if (attempt == 0L) w(LogEvent.CURIOSITIES_CACHE_READ, failure)
         delay(30_000)
         true
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -85,20 +94,39 @@ internal class CuriositiesRepository(
     suspend fun refresh(retry: Boolean = false): SyncOutcome = mutex.withLock {
         val prefs = store.data.first()
         if (!due(prefs, retry)) return SyncOutcome.Success
-        val current = cached(prefs)
         val result = try {
-            val reply = client.fetch(current?.etag)
-            when {
-                reply.status == 304 && current != null && reply.etag == current.etag -> accept(null, null)
-                reply.status == 200 -> install(prefs, current, reply)
-                reply.status in 500..599 || reply.status == 408 || reply.status == 429 -> SyncOutcome.Retry
-                else -> SyncOutcome.Rejected
-            }
-        } catch (_: IOException) {
+            sync(prefs)
+        } catch (failure: IOException) {
+            currentCoroutineContext().ensureActive()
+            w(LogEvent.CURIOSITIES_CACHE_WRITE, failure)
             SyncOutcome.Retry
         }
         if (result != SyncOutcome.Success) store.edit { it[failed] = now() }
         result
+    }
+
+    private suspend fun sync(prefs: Preferences): SyncOutcome {
+        val current = cached(prefs)
+        val reply = try {
+            client.fetch(current?.etag)
+        } catch (failure: IOException) {
+            currentCoroutineContext().ensureActive()
+            w(LogEvent.CURIOSITIES_NETWORK, failure)
+            return SyncOutcome.Retry
+        }
+        currentCoroutineContext().ensureActive()
+        val result = when {
+            reply.status == 304 && current != null && reply.etag == current.etag -> accept(null, null)
+            reply.status == 200 -> install(prefs, current, reply)
+            reply.status in 500..599 || reply.status == 408 || reply.status == 429 -> SyncOutcome.Retry
+            else -> SyncOutcome.Rejected
+        }
+        when (result) {
+            SyncOutcome.Success -> if (reply.status == 200) d(LogEvent.CURIOSITIES_UPDATED)
+            SyncOutcome.Retry -> w(LogEvent.CURIOSITIES_RETRY)
+            SyncOutcome.Rejected -> w(LogEvent.CURIOSITIES_REJECTED)
+        }
+        return result
     }
 
     private suspend fun install(prefs: Preferences, current: Publication?, reply: Reply): SyncOutcome {

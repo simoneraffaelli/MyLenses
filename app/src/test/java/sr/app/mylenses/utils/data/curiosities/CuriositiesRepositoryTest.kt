@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
+import sr.app.mylenses.utils.log.recordedWarnings
 import java.io.IOException
 
 class CuriositiesRepositoryTest {
@@ -33,6 +34,28 @@ class CuriositiesRepositoryTest {
     private fun TestScope.repository() = CuriositiesRepository(
         store, CuriositiesClient { requests.add(it); answer() }, { time }, backgroundScope
     )
+
+    @Test
+    fun reportsEachFailedSyncOnceWithoutLoggingCancellationOrCacheHits() = runTest {
+        val repo = repository()
+        val warnings = recordedWarnings {
+            answer = { throw CancellationException() }
+            try {
+                repo.refresh()
+                fail("Expected cancellation")
+            } catch (_: CancellationException) {
+                assertTrue(repo.isDue())
+            }
+            answer = { throw IOException() }
+            repo.refresh()
+            repo.refresh()
+            answer = { Reply(503, null) }
+            repo.refresh(retry = true)
+            answer = { Reply(200, tag, "invalid content") }
+            repo.refresh(retry = true)
+        }
+        assertEquals(listOf("CURIOSITIES_NETWORK", "CURIOSITIES_RETRY", "CURIOSITIES_REJECTED"), warnings)
+    }
 
     @Test
     fun bilingualValidationAndExplicitEmpty() {

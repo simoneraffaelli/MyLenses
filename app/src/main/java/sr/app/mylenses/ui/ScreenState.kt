@@ -5,7 +5,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import org.joda.time.DateTime
-import sr.app.mylenses.utils.log.w
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.e
 
 // Recheck on subscription and at midnight, including days shorter or longer than 24 hours.
 internal fun calendarDays(now: () -> DateTime = { DateTime.now() }) = flow {
@@ -17,11 +18,11 @@ internal fun calendarDays(now: () -> DateTime = { DateTime.now() }) = flow {
     }
 }.distinctUntilChanged()
 
-internal suspend fun attemptWrite(block: suspend () -> Boolean): Boolean = try {
+internal suspend fun attemptWrite(event: LogEvent, block: suspend () -> Boolean): Boolean = try {
     block()
 } catch (cancelled: CancellationException) {
     throw cancelled
 } catch (failure: Exception) {
-    w(failure)
+    e(event, failure)
     false
 }

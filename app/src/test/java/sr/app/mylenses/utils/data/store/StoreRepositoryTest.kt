@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sr.app.mylenses.utils.log.recordedWarnings
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.Clock
@@ -44,6 +45,27 @@ class StoreRepositoryTest {
 
     private suspend fun <T> read(request: StoreRequest<T>) =
         repository.load(request) as StoreResult.Loaded<T>
+
+    @Test
+    fun warnsOnlyOnFinalFailuresAndSkipsCooldownAndRecoveredRefresh() = runTest {
+        val request = StoreRequest.markets()
+        val warnings = recordedWarnings {
+            replies.addAll(listOf(StoreReply(401), StoreReply(200, body("markets"))))
+            read(request)
+            replies += StoreReply(200, "invalid response")
+            repository.load(request)
+            replies += StoreReply(429, retryAfter = 23)
+            repeat(2) { repository.load(request) }
+            val missing = StoreRepository({ _, _, _ -> error("Unexpected request") }, { null }, clock)
+            missing.load(request)
+            val offline = StoreRepository({ _, _, _ -> throw IOException("secret") }, { "token" }, clock)
+            offline.load(request)
+        }
+        assertEquals(
+            listOf("STORE_INVALID_RESPONSE", "STORE_RATE_LIMITED", "APPCHECK_UNAVAILABLE", "STORE_NETWORK"),
+            warnings
+        )
+    }
 
     @Test
     fun sixBackendResponsesPreserveStockAmountsAndPagination() = runTest {
