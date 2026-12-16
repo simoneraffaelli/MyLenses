@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,9 +24,10 @@ class CuriositiesRepositoryTest {
             transform(data.value).also { data.value = it }
     }
 
-    private val item = """{"id":"cur-4","it":"Ciao","en":"Hi"}"""
-    private val raw = """{"schema":1,"revision":7,"enabled":true,"items":[$item]}"""
-    private val tag = "\"cur-7\""
+    private val legacy = """{"schema":1,"revision":7,"enabled":true,"items":[{"id":"cur-4","it":"Ciao","en":"Hi"}]}"""
+    private val item = """{"id":"cur-4","it":"Ciao","en":"Hi","translations":{"de":"Hallo"}}"""
+    private val raw = """{"schema":2,"revision":7,"enabled":true,"items":[$item]}"""
+    private val tag = "\"cur-v2-7\""
     private val day = 86_400_000L
     private var time = 3 * day
     private var answer: suspend () -> Reply = { Reply(200, tag, raw) }
@@ -58,15 +60,45 @@ class CuriositiesRepositoryTest {
     }
 
     @Test
-    fun bilingualValidationAndExplicitEmpty() {
+    fun multilingualValidationAndExplicitEmpty() {
+        assertEquals(mapOf("de" to "Hallo"), decodePublication(raw)?.items?.single()?.translations)
+        assertEquals(emptyMap<String, String>(), decodePublication(raw.replace(""""de":"Hallo"""", ""))?.items?.single()?.translations)
         assertEquals("Ciao", decodePublication(raw)?.items?.single()?.it)
         for (invalid in listOf(
             raw.replace("Hi", " "), raw.replace("Hi", "x".repeat(321)), raw.replace("Hi", "x\\ny"),
             raw.replace("cur-4", "bad"), raw.replace(item, "$item,$item"), raw.replace(item, ""),
-            raw.replace("true", "false"), raw.replace(":7", ":7.0"), raw.replace(":1,", ":2,"),
+            raw.replace("true", "false"), raw.replace(":7", ":7.0"), raw.replace(":2,", ":1,"),
+            raw.replace(":2,", ":3,"), raw.replace("de\"", "ja\""), raw.replace("de\"", "en\""),
+            raw.replace("Hallo", " "), raw.replace("Hallo", "a".repeat(321)), raw.replace("Hallo", "a\\tb"),
+            raw.replace("\"Hallo\"", "3"), raw.replace("""{"de":"Hallo"}""", "[]"),
             raw.replace("\"Hi\"", "true"), raw.replace(item, "null"), raw + "junk",
             raw.replace("Hi", "a".repeat(MAX_BYTES)), "{}", "[]", "null"
         )) assertNull(invalid.take(70), decodePublication(invalid))
+    }
+
+    @Test
+    fun offlineUpgradeKeepsV1AndRequestsV2WithoutItsValidator() = runTest {
+        store.edit {
+            it[longPreferencesKey("revision")] = 7L
+            it[longPreferencesKey("checked")] = time
+            it[stringPreferencesKey("bundle")] = legacy
+        }
+        val repo = repository()
+        assertTrue(repo.isDue())
+        assertEquals("Ciao", repo.content.first { !it.isNullOrEmpty() }!!.single().it)
+        for (invalid in listOf(
+            Reply(304, null), Reply(200, "\"cur-7\"", legacy),
+            Reply(200, tag, raw.replace("Ciao", "Changed"))
+        )) {
+            answer = { invalid }
+            assertEquals(SyncOutcome.Rejected, repo.refresh(retry = true))
+            assertEquals(legacy, store.data.value[stringPreferencesKey("bundle")])
+        }
+        answer = { Reply(200, tag, raw) }
+        assertEquals(SyncOutcome.Success, repo.refresh(retry = true))
+        assertTrue(requests.all { it == null })
+        assertEquals("Hallo", repository().content.first { !it.isNullOrEmpty() }!!.single().translations?.get("de"))
+        assertFalse(repo.isDue())
     }
 
     @Test
@@ -85,7 +117,7 @@ class CuriositiesRepositoryTest {
         assertEquals(tag, requests.last())
         time -= 2 * day
         assertTrue(repo.isDue())
-        answer = { Reply(200, "\"cur-8\"", """{"schema":1,"revision":8,"enabled":false,"items":[]}""") }
+        answer = { Reply(200, "\"cur-v2-8\"", """{"schema":2,"revision":8,"enabled":false,"items":[]}""") }
         assertEquals(SyncOutcome.Success, repo.refresh())
         repo.content.first { it != null && it.isEmpty() }
         assertFalse(repo.isDue())
@@ -97,8 +129,8 @@ class CuriositiesRepositoryTest {
         repo.refresh()
         time += day
         for (bad in listOf(
-            Reply(200, "\"cur-6\"", raw.replace(":7", ":6")), Reply(200, tag, raw.replace("Hi", "Other")),
-            Reply(200, tag, "bad"), Reply(304, null), Reply(200, "wrong", raw), Reply(404, null)
+            Reply(200, "\"cur-v2-6\"", raw.replace(":7", ":6")), Reply(200, tag, raw.replace("Hi", "Other")),
+            Reply(200, tag, raw.replace("Hallo", "Neu")), Reply(200, tag, "bad"), Reply(304, null), Reply(200, "wrong", raw), Reply(404, null)
         )) {
             answer = { bad }
             assertEquals(SyncOutcome.Rejected, repo.refresh())

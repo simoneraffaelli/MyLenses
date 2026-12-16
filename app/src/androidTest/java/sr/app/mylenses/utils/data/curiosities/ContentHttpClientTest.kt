@@ -14,11 +14,11 @@ import org.junit.runner.RunWith
 class ContentHttpClientTest {
     @Test
     fun onlyAValidatorIsSentAndDecompressedBytesAreLimited() = runBlocking {
-        val tag = "\"cur-7\""
+        val tag = "\"cur-v2-7\""
         val client = ContentHttpClient(OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             assertEquals("GET", request.method)
-            assertEquals("https://api.mylenses.app/v1/content/curiosities", request.url.toString())
+            assertEquals("https://api.mylenses.app/v2/content/curiosities", request.url.toString())
             assertEquals(setOf("If-None-Match"), request.headers.names())
             assertEquals(tag, request.header("If-None-Match"))
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)

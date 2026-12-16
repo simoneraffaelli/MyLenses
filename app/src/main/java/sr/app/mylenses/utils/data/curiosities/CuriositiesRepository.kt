@@ -86,7 +86,7 @@ internal class CuriositiesRepository(
     private fun due(prefs: Preferences, retry: Boolean): Boolean {
         val time = now()
         if (!retry && prefs[failed]?.let { time - it in 0 until TimeUnit.HOURS.toMillis(1) } == true) return false
-        return prefs[checked]?.let { time - it in 0 until TimeUnit.DAYS.toMillis(1) } != true || cached(prefs) == null
+        return prefs[checked]?.let { time - it in 0 until TimeUnit.DAYS.toMillis(1) } != true || cached(prefs)?.schema != 2
     }
 
     suspend fun isDue() = due(store.data.first(), retry = false)
@@ -116,7 +116,7 @@ internal class CuriositiesRepository(
         }
         currentCoroutineContext().ensureActive()
         val result = when {
-            reply.status == 304 && current != null && reply.etag == current.etag -> accept(null, null)
+            reply.status == 304 && current?.schema == 2 && reply.etag == current.etag -> accept(null, null)
             reply.status == 200 -> install(prefs, current, reply)
             reply.status in 500..599 || reply.status == 408 || reply.status == 429 -> SyncOutcome.Retry
             else -> SyncOutcome.Rejected
@@ -132,9 +132,14 @@ internal class CuriositiesRepository(
     private suspend fun install(prefs: Preferences, current: Publication?, reply: Reply): SyncOutcome {
         val raw = reply.body ?: return SyncOutcome.Rejected
         val next = decodePublication(raw) ?: return SyncOutcome.Rejected
-        if (next.etag != reply.etag || next.revision < (prefs[highWater] ?: 0L) ||
-            (current?.revision == next.revision && current != next)
-        ) return SyncOutcome.Rejected
+        if (next.schema != 2 || next.etag != reply.etag || next.revision < (prefs[highWater] ?: 0L)) {
+            return SyncOutcome.Rejected
+        }
+        if (current?.revision == next.revision) {
+            // First v2 download can enrich the same revision, but cannot change its bilingual content.
+            val comparable = if (current.schema == 1) next.items.map { it.copy(translations = null) } else next.items
+            if (current.items != comparable) return SyncOutcome.Rejected
+        }
         return accept(raw, next.revision)
     }
 
