@@ -1,5 +1,6 @@
 package sr.app.mylenses.ui.shop
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -122,13 +124,13 @@ private fun ProductHeading(brand: String, name: String) {
 }
 
 @Composable
-private fun Price(offer: StoreOffer) {
+private fun Price(offer: StoreOffer, showLabel: Boolean = true) {
     val total = offer.totalCents
     if (total == null) {
         Caption(stringResource(R.string.shop_delivery_unknown, price(offer.amountCents)))
         return
     }
-    Caption(stringResource(R.string.shop_delivered))
+    if (showLabel) Caption(stringResource(R.string.shop_delivered))
     Text(price(total), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
     offer.deliveredUnitEur?.let { Caption(stringResource(R.string.shop_unit, currency(it, 4))) }
 }
@@ -144,7 +146,9 @@ internal fun CompareSheet(
     selection: Comparison,
     offers: List<StoreOffer>,
     busy: Boolean,
-    dismiss: () -> Unit
+    dismiss: () -> Unit,
+    sellerUrl: (StoreOffer) -> String?,
+    sellerOpened: () -> Unit
 ) {
     val sheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -171,7 +175,10 @@ internal fun CompareSheet(
                 offers.isEmpty() -> item { Caption(stringResource(R.string.shop_empty_compare)) }
                 else -> {
                     item { Caption(stringResource(R.string.shop_estimate)) }
-                    items(offers) { Seller(it) }
+                    items(offers) { offer ->
+                        HorizontalDivider()
+                        Seller(offer, sellerUrl, sellerOpened)
+                    }
                 }
             }
         }
@@ -179,11 +186,27 @@ internal fun CompareSheet(
 }
 
 @Composable
-private fun Seller(offer: StoreOffer) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        HorizontalDivider(Modifier.padding(bottom = 10.dp))
-        Text(offer.merchant, style = MaterialTheme.typography.titleLarge)
-        Price(offer)
+private fun Seller(offer: StoreOffer, sellerUrl: (StoreOffer) -> String?, sellerOpened: () -> Unit) {
+    val context = LocalContext.current
+    val linked = sellerUrl(offer) != null
+    val action = if (!linked) Modifier else Modifier.clickable(
+        role = Role.Button, onClickLabel = stringResource(R.string.shop_open_seller, offer.merchant)
+    ) {
+        // Check the current comparison and expiry again at the actual tap.
+        val url = sellerUrl(offer) ?: return@clickable
+        if (context.openSellerPage(url)) sellerOpened()
+        else Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+    }
+    Column(Modifier.fillMaxWidth().then(action).padding(top = 14.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(offer.merchant, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            if (linked) {
+                Icon(painterResource(R.drawable.ic_indaco_external), null, Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        Price(offer, showLabel = false)
         val shipping = offer.shippingCents
         if (shipping != null) {
             Caption(if (shipping == 0L) stringResource(R.string.shop_delivery_free)

@@ -14,6 +14,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -93,6 +95,99 @@ class ShopViewModelTest {
         model.leave()
         assertFalse(state.entered)
         assertTrue(state.deals.isEmpty())
+    }
+
+    @Test
+    fun dealsMatchAllWordsInBrandAndModelLocally() = runShopTest {
+        model.start()
+        model.enter()
+        runCurrent()
+        val deals = state.deals
+        assertEquals(selection.id, filterDeals(deals, "   total  ALCON ").single().productId)
+        assertEquals(deals, filterDeals(deals, "  "))
+        assertTrue(filterDeals(deals, "Alcon toric").isEmpty())
+        assertEquals(listOf("markets", "deals"), source.calls)
+        assertEquals(setOf("italy"), saved.keys())
+    }
+
+    @Test
+    fun onlyAValidatedProductPageForTheSelectedShopCanOpen() = runShopTest {
+        model.start()
+        model.enter()
+        runCurrent()
+        model.select(ShopTab.CATALOG)
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.first()
+        assertEquals("adrialenti", offer.shopId)
+        assertNull(model.sellerUrl(offer)) // The fixture is offline even though its URLs look real.
+        assertEquals(offer.url, offer.productUrl())
+        assertNull(offer.copy(shopId = "lentiamo").productUrl())
+        assertNull(offer.copy(shopId = "unknown").productUrl())
+        listOf(
+            "https://www.adrialenti.it.example.com/example-lenti",
+            "https://www.adrialenti.it:8443/example-lenti",
+            "https://www.adrialenti.it/",
+            "https://www.adrialenti.it/example-lenti?tracking=1",
+            "https://www.adrialenti.it/example-lenti#details",
+            "https://www.adrialenti.it/redirect/%2F%2Fexample.com",
+            "https://www.adrialenti.it/../example-lenti"
+        ).forEach { url -> assertNull(url, offer.copy(url = url).productUrl()) }
+    }
+
+    private fun TestScope.visitSeller(): StoreOffer {
+        source.mode = "live"
+        source.livePayload = true
+        model.start()
+        model.enter()
+        runCurrent()
+        model.select(ShopTab.CATALOG)
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.first()
+        assertEquals(offer.url, model.sellerUrl(offer))
+        assertNull(model.sellerUrl(offer.copy(url = "https://www.adrialenti.it/different-lenti")))
+        model.sellerOpened()
+        model.stop()
+        assertNull(model.sellerUrl(offer))
+        return offer
+    }
+
+    @Test
+    fun returningFromSellerRevalidatesBeforeRestoringTheComparison() = runShopTest {
+        val offer = visitSeller()
+        model.start()
+        assertTrue(state.offers.isEmpty())
+        runCurrent()
+        assertEquals(selection, state.comparison)
+        assertEquals(offer.url, model.sellerUrl(offer))
+        assertEquals(listOf("markets", "products", "offers"), source.calls.takeLast(3))
+    }
+
+    @Test
+    fun returningFromSellerNeverSubstitutesAnotherPack() = runShopTest {
+        val offer = visitSeller()
+        source.removeSmallPack = true
+        model.start()
+        runCurrent()
+        assertEquals(listOf(60, 90), state.products.single().options.map { it.pack }.sorted())
+        assertNull(state.comparison)
+        assertNull(model.sellerUrl(offer))
+        assertEquals("products", source.calls.last())
+    }
+
+    @Test
+    fun returningFromSellerRespectsDisabledMarket() = runShopTest {
+        val offer = visitSeller()
+        source.status = MarketStatus.DISABLED
+        model.start()
+        runCurrent()
+        assertNull(model.sellerUrl(offer))
+        assertNull(state.comparison)
+        assertTrue(state.offers.isEmpty())
+        assertEquals("markets", source.calls.last())
     }
 
     @Test
@@ -204,6 +299,8 @@ class ShopViewModelTest {
         ).jsonObject
 
         override var mode = "offline"
+        var livePayload = false
+        var removeSmallPack = false
         val calls = mutableListOf<String>()
         var country = "IT"
         var status = MarketStatus.READY
@@ -228,7 +325,11 @@ class ShopViewModelTest {
 
         override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>> {
             calls += "products"
-            return decode("products", StoreRequest.products("IT"))
+            val result = decode("products", StoreRequest.products("IT"))
+            if (!removeSmallPack || result !is StoreResult.Loaded) return result
+            val rows = result.data.items.map { model -> model.copy(options = model.options.filter { it.pack != 30 }) }
+            return StoreResult.Loaded(result.data.copy(items = rows), result.context, result.next,
+                result.restarted, result.revalidated)
         }
 
         override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>): StoreResult<StorePage<StoreOffer>> {
@@ -237,7 +338,10 @@ class ShopViewModelTest {
             return decode("offers", StoreRequest.offers("IT", selection.id, selection.format))
         }
 
-        private fun <T> decode(name: String, request: StoreRequest<T>) =
-            StoreDecoder.decode(request, data.getValue(name).toString(), now, restarted, revalidated = false)
+        private fun <T> decode(name: String, request: StoreRequest<T>): StoreResult<T> {
+            val original = data.getValue(name).jsonObject
+            val body = if (livePayload) JsonObject(original + ("mode" to JsonPrimitive("live"))) else original
+            return StoreDecoder.decode(request, body.toString(), now, restarted, revalidated = false)
+        }
     }
 }
