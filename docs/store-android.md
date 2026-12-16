@@ -1,11 +1,11 @@
 # Negozio Android · client del pilota
 
-Le versioni 109, 110 e 111 sono riservate ai test interni. La 111 (2.0.3-pilot) è predisposta per aggiornare la 110 già distribuita. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
+Le versioni dalla 109 alla 112 sono riservate ai test interni. La 112 (2.0.4-pilot) aggiorna la 111. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
 
 | Variante | Dati e accesso |
 | --- | --- |
-| Debug 111 | Esempi sintetici locali con etichetta Demo offline. Nessun accesso Firebase o HTTP per il Negozio. |
-| Release 111 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
+| Debug 112 | Esempi sintetici locali con etichetta Demo offline. Nessun accesso Firebase o HTTP per il Negozio. |
+| Release 112 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
 | Versione senza marcatore | Coming Soon. Nessun modello o richiesta del Negozio nella navigazione attiva. |
 
 La scelta di consegna e la vista corrente sopravvivono alla ricreazione della schermata. Offerte, Catalogo e Preferiti condividono la ricerca per marca e modello. Il testo resta in memoria, filtra soltanto i risultati caricati e non viene inviato ai server. Il Negozio legge il totale delle scorte solo se si attiva il promemoria su un preferito.
@@ -14,7 +14,7 @@ Offerte e Catalogo caricano fino a 100 risultati per pagina, senza chiamate per 
 
 ## Siti dei venditori
 
-Nella build interna 111, le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
+Nella build interna 112, le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
 
 Quando si aggiunge un venditore al backend, verificare il dominio anche in `SellerLink.kt`. Le righe di venditori sconosciuti restano consultabili senza collegamento. Al ritorno dal sito si aggiornano i dati e si riapre il confronto se la prima pagina contiene ancora il modello e la stessa quantità.
 
@@ -57,6 +57,10 @@ La variante release usa Play Integrity. Solo debug include il provider debug. No
 
 Eseguire `./gradlew :app:testDebugUnitTest` per il repository e `./gradlew :app:connectedDebugAndroidTest` su emulatore per il client HTTP. Il campione `app/src/test/resources/store/mobile.json` proviene dalle sei risposte offline di `backend.store.endpoint` sul catalogo sintetico dei test del backend. Il test di Retrofit intercetta le richieste prima della rete.
 
+## Novità della build 112
+
+L’app segue la lingua del dispositivo. Per il collaudo, passare dall’italiano a una delle altre 13 lingue anche offline. Verificare che il cambio di lingua mantenga la scelta di consegna in Italia, i prezzi in euro, i preferiti e le scorte. Dopo la sincronizzazione, controllare che le curiosità senza traduzione usino il testo inglese.
+
 ## Novità della build 111
 
 - I [clic aggregati](store-clicks.md) richiedono adesione esplicita. Il conteggio usa un POST separato con App Check, senza ripetere l’invio in caso di errore. I Preferiti sono una vista del Catalogo e non hanno un codice di provenienza separato.
@@ -67,10 +71,10 @@ Per il collaudo con la demo aprire **Aria Daily**, controllare il grafico con un
 
 ## Prova con Google Play
 
-1. Verificare che il codice 111 sia libero in tutti i canali e abbia il marcatore del pilota e che `GET /v1/content/curiosities` restituisca il pacchetto con ETag. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con quel codice.
-2. Aggiornare dal canale interno sopra la 110 senza cancellare i dati. Al primo avvio offline controllare lenti, scorte, promemoria e curiosità. Riconnettersi e verificare la sincronizzazione della Home, indipendente dal Negozio.
+1. Verificare che il codice 112 sia libero in tutti i canali e abbia il marcatore del pilota e che `GET /v2/content/curiosities` restituisca il pacchetto con ETag. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con quel codice.
+2. Aggiornare dal canale interno sopra la 111 senza cancellare i dati. Al primo avvio offline controllare lenti, scorte, promemoria e curiosità. Riconnettersi e verificare la sincronizzazione della Home, indipendente dal Negozio.
 3. Con Play Integrity e canale Android abilitato, scegliere **Consegna in Italia**. Cercare una marca in Offerte, passare a Catalogo e controllare che il filtro resti attivo. Aprire il confronto e seguire una freccia verso il sito del venditore. Tornare all’app e verificare prezzi e quantità dopo l’aggiornamento. Non copiare token nei log.
 4. Verificare che i clic siano disattivati inizialmente. Aprire lo storico e controllare che il sito del venditore resti chiuso. Salvare un formato e riavviare l’app. Controllare che il preferito sia ancora presente e che il promemoria richieda una scelta esplicita.
 5. In un ambiente di prova con accesso Android sospeso, controllare che un aggiornamento rimuova i prezzi e i collegamenti e che le curiosità restino disponibili.
 
-Conservare i marcatori delle versioni 109, 110 e 111 anche in caso di annullamento del test. Per la produzione usare un nuovo codice senza marcatore.
+Conservare i marcatori delle versioni dalla 109 alla 112 anche in caso di annullamento del test. Per la produzione usare un nuovo codice senza marcatore.
