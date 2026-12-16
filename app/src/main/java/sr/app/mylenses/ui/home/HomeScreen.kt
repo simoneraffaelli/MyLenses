@@ -49,7 +49,7 @@ import sr.app.mylenses.ui.motion.motionTouch
 import sr.app.mylenses.ui.motion.rememberHomeMotion
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.enums.Type
-import sr.app.mylenses.utils.lang.Curiosity
+import sr.app.mylenses.utils.data.curiosities.Curiosity
 import java.text.NumberFormat
 import java.time.DateTimeException
 import java.time.format.DateTimeFormatter

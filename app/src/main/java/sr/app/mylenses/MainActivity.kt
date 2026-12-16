@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import sr.app.mylenses.ui.navigation.MyLensesNavigation
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.log.w
-import sr.app.mylenses.utils.worker.SyncManager
+import sr.app.mylenses.utils.worker.UpdateResourcesWorker
 
 class MainActivity : AppCompatActivity() {
 
@@ -54,7 +54,6 @@ class MainActivity : AppCompatActivity() {
             requestNotificationPermission()
         }
         initInAppUpdate()
-        lifecycleScope.launch { SyncManager.checkOnStartup(applicationContext) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -68,6 +67,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        lifecycleScope.launch { UpdateResourcesWorker.scheduleIfDue(applicationContext) }
         refreshReminders()
 
         appUpdateManager

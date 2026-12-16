@@ -16,11 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.log.tree.loggly.LogglyTree
 import sr.app.mylenses.utils.log.tree.loggly.formatters.json.LogglyJsonFormatter
 import sr.app.mylenses.utils.log.w
-import sr.app.mylenses.utils.notifications.push.PushNotificationsHelper
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
 import sr.app.mylenses.utils.preferences.UiPreferences
@@ -58,11 +56,6 @@ class MyLensesApp : Application() {
             }
             applyTheme(saved)
         }
-        //Init StringsManager
-        StringsManager.init()
-        //Init Push
-        PushNotificationsHelper.subscribeToAllMessages()
-        //Init log
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         } else {

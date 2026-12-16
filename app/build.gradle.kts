@@ -158,16 +158,12 @@ dependencies {
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
-    implementation(libs.firebase.messaging)
     implementation(libs.firebase.performance)
 
     implementation(libs.gson)
-    implementation(libs.gsonJoda)
     implementation(libs.joda.time)
     implementation(libs.okhttp.client)
-    implementation(libs.okhttp.logging)
     implementation(libs.retrofit.client)
-    implementation(libs.retrofit.gson)
     implementation(libs.timber)
 
     testImplementation(libs.junit)

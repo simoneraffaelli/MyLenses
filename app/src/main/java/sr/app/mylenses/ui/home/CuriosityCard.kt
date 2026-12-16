@@ -2,10 +2,10 @@ package sr.app.mylenses.ui.home
 
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,10 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,11 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import sr.app.mylenses.R
-import sr.app.mylenses.ui.theme.IndacoPanel
-import sr.app.mylenses.utils.lang.Curiosity
 import kotlin.math.abs
 import kotlin.random.Random
+import sr.app.mylenses.R
+import sr.app.mylenses.ui.theme.IndacoPanel
+import sr.app.mylenses.utils.data.curiosities.Curiosity
 
 @Composable
 internal fun CuriosityCard(
@@ -63,10 +65,18 @@ internal fun CuriosityCard(
     var seed by rememberSaveable { mutableLongStateOf(Random.nextLong()) }
     var previous by rememberSaveable { mutableStateOf<String?>(null) }
     var current by rememberSaveable { mutableStateOf<String?>(null) }
-    val order = remember(catalogue, seed, previous) { curiosityOrder(catalogue.keys.toList(), seed, previous) }
-    val index = remember(order, current) { order.indexOf(current).coerceAtLeast(0) }
+    // Keep the remaining order across translations and additions, prune withdrawn IDs immediately.
+    var cycle by remember(seed) { mutableStateOf(curiosityOrder(catalogue.keys.toList(), seed, previous)) }
+    val order = remember(catalogue, cycle) {
+        cycle.filter { it in catalogue }.ifEmpty { curiosityOrder(catalogue.keys.toList(), seed, previous) }
+    }
+    val index = order.indexOf(current).coerceAtLeast(0)
     val fact = catalogue.getValue(order[index])
-    val advance = {
+    SideEffect {
+        if (cycle != order) cycle = order
+        if (current != fact.id) current = fact.id
+    }
+    val advance by rememberUpdatedState<() -> Unit>({
         if (index == order.lastIndex) {
             previous = fact.id
             seed = Random.nextLong()
@@ -74,16 +84,16 @@ internal fun CuriosityCard(
         } else {
             current = order[index + 1]
         }
-    }
+    })
 
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     var dragging by remember { mutableStateOf(false) }
-    val canChange = order.size > 1
+    val canChange = catalogue.size > 1
     if (autoRotate && canChange && !pressed && !dragging && LocalWindowInfo.current.isWindowFocused) {
         val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
         if (lifecycle == Lifecycle.State.RESUMED && !touchExplorationEnabled()) {
-            LaunchedEffect(fact.id) { afterReadingInterval(advance) }
+            LaunchedEffect(fact.id) { afterReadingInterval { advance() } }
         }
     }
 

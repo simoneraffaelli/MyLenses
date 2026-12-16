@@ -2,18 +2,9 @@ package sr.app.mylenses.utils.data.database
 
 import android.content.Context
 import androidx.core.content.edit
-import androidx.datastore.core.DataMigration
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.joda.time.DateTime
 import org.junit.After
@@ -30,7 +21,6 @@ class DatabaseMigrationTest {
     private val context = instrumentation.targetContext
     private val name = "migration-test"
     private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-    private val file = context.preferencesDataStoreFile(name)
 
     @get:Rule
     val helper = MigrationTestHelper(instrumentation, AppDatabase::class.java)
@@ -39,7 +29,6 @@ class DatabaseMigrationTest {
     fun cleanUp() {
         context.deleteDatabase(name)
         context.deleteSharedPreferences(name)
-        file.delete()
     }
 
     private fun seed(version: Int) {
@@ -53,24 +42,6 @@ class DatabaseMigrationTest {
             putInt(stocksKey, 9)
             putInt(lastLeftLensDurationKey, 7)
             putInt(lastRightLensDurationKey, 7)
-            putLong(lastUpdateCheckKey, 123456L)
-        }
-    }
-
-    private suspend fun withSyncStore(
-        migrations: List<DataMigration<Preferences>> = listOf(syncMigration(context, name)),
-        block: suspend (SyncPreferences) -> Unit
-    ) {
-        val job = Job()
-        val store = PreferenceDataStoreFactory.create(
-            migrations = migrations,
-            scope = CoroutineScope(Dispatchers.IO + job),
-            produceFile = { file }
-        )
-        try {
-            block(SyncPreferences(store))
-        } finally {
-            job.cancelAndJoin()
         }
     }
 
@@ -137,25 +108,37 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun upgradeFromOneWhenDataStoreRunsFirst() = runBlocking {
+    fun upgradeFromOne() = runBlocking {
         seed(1)
-        withSyncStore {
-            assertEquals(123456L, it.lastUpdateCheck.first()?.millis)
-            it.recordUpdateCheck(DateTime(234567L))
-        }
-        assertFalse(preferences.contains(lastUpdateCheckKey))
-        assertEquals(9, preferences.getInt(stocksKey, -1))
         verifyUpgrade()
-        withSyncStore { assertEquals(234567L, it.lastUpdateCheck.first()?.millis) }
     }
 
     @Test
-    fun upgradeFromOneHundredWhenRoomRunsFirst() = runBlocking {
+    fun upgradeFromOneHundred() = runBlocking {
         seed(100)
         verifyUpgrade()
-        assertEquals(123456L, preferences.getLong(lastUpdateCheckKey, -1))
-        withSyncStore { assertEquals(123456L, it.lastUpdateCheck.first()?.millis) }
-        assertFalse(preferences.contains(lastUpdateCheckKey))
+    }
+
+    @Test
+    fun upgradeFrom103DropsOnlyTheDictionaryIndex() {
+        helper.createDatabase(name, 103).use { db ->
+            db.execSQL("INSERT INTO resources VALUES ('it.json', 'url', 'lang', 50, 60)")
+            db.execSQL("INSERT INTO lens_state VALUES (1, 8, 120, 31)")
+            db.execSQL("""INSERT INTO lens (id,type,duration,init_date,init_day,reminder_muted,reminded_on)
+                VALUES (1,0,120,1000,'1970-01-01',1,'1970-01-02')""")
+        }
+        helper.runMigrationsAndValidate(name, 104, true, migration103To104).use { db ->
+            db.query("SELECT stocks, left_duration FROM lens_state").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(8, it.getInt(0))
+                assertEquals(120, it.getInt(1))
+            }
+            db.query("SELECT reminder_muted, reminded_on FROM lens").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+                assertEquals("1970-01-02", it.getString(1))
+            }
+        }
     }
 
     private suspend fun verifyUpgrade() {
@@ -175,7 +158,7 @@ class DatabaseMigrationTest {
             assertEquals(Duration.monthly, state.rightDuration)
 
             val db = database.openHelper.readableDatabase
-            assertEquals(103, db.version)
+            assertEquals(104, db.version)
             db.query("SELECT id, init_date, end_date FROM lens WHERE id IN (1, 2) ORDER BY id").use {
                 assertEquals(2, it.count)
                 assertTrue(it.moveToFirst())
@@ -188,38 +171,13 @@ class DatabaseMigrationTest {
             db.query("SELECT * FROM lens_pair WHERE id = 1 AND is_active = 0 AND left_lens_id = 1 AND right_lens_id = 2").use {
                 assertEquals(1, it.count)
             }
-            db.query("SELECT url, last_updated, sync_date FROM resources WHERE filename = 'it.json'").use {
-                assertTrue(it.moveToFirst())
-                assertEquals("test-url", it.getString(0))
-                assertEquals(50L, it.getLong(1))
-                assertEquals(60L, it.getLong(2))
+            db.query("SELECT name FROM sqlite_master WHERE name='resources'").use {
+                assertEquals(0, it.count)
             }
         }
         assertFalse(preferences.contains(stocksKey))
         assertFalse(preferences.contains(lastLeftLensDurationKey))
         assertFalse(preferences.contains(lastRightLensDurationKey))
-    }
-
-    @Test
-    fun interruptedDataStoreMigrationCanRetry() = runBlocking {
-        seed(100)
-        val interruption = object : DataMigration<Preferences> {
-            override suspend fun shouldMigrate(currentData: Preferences) = true
-            override suspend fun migrate(currentData: Preferences): Preferences = error("interrupted")
-            override suspend fun cleanUp() = Unit
-        }
-        try {
-            withSyncStore(listOf(syncMigration(context, name), interruption)) {
-                it.lastUpdateCheck.first()
-            }
-            fail("Expected the migration to stop before commit")
-        } catch (failure: IllegalStateException) {
-            assertEquals("interrupted", failure.message)
-        }
-        assertEquals(123456L, preferences.getLong(lastUpdateCheckKey, -1))
-        withSyncStore { assertEquals(123456L, it.lastUpdateCheck.first()?.millis) }
-        assertFalse(preferences.contains(lastUpdateCheckKey))
-        assertEquals(9, preferences.getInt(stocksKey, -1))
     }
 
     @Test

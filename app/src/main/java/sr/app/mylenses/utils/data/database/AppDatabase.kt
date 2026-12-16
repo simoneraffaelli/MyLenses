@@ -8,25 +8,22 @@ import androidx.room.TypeConverters
 import com.google.errorprone.annotations.Keep
 import sr.app.mylenses.utils.data.database.converters.Converters
 import sr.app.mylenses.utils.data.database.dao.LensesDao
-import sr.app.mylenses.utils.data.database.dao.ResourcesDao
 import sr.app.mylenses.utils.data.database.models.LensModel
 import sr.app.mylenses.utils.data.database.models.LensPairModel
 import sr.app.mylenses.utils.data.database.models.LensStateModel
-import sr.app.mylenses.utils.data.database.models.ResourceModel
 import sr.app.mylenses.utils.data.databaseName
 import sr.app.mylenses.utils.preferences.SPFileName
 
 @Keep
 @Database(
-    entities = [LensModel::class, LensPairModel::class, ResourceModel::class, LensStateModel::class],
-    version = 103,
+    entities = [LensModel::class, LensPairModel::class, LensStateModel::class],
+    version = 104,
     exportSchema = true,
     autoMigrations = []
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun lensesDao(): LensesDao
-    abstract fun resourcesDao() : ResourcesDao
 
     companion object {
         @Volatile
@@ -41,7 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
             name: String = databaseName,
             preferencesName: String = SPFileName
         ) = Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
-            .addMigrations(migration1To100, migration100To101, migration101To102, migration102To103)
+            .addMigrations(migration1To100, migration100To101, migration101To102, migration102To103, migration103To104)
             .addCallback(LensStateImport(context.applicationContext, preferencesName))
             .build()
     }

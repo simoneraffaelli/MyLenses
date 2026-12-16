@@ -65,7 +65,7 @@ import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
-import sr.app.mylenses.utils.lang.Curiosity
+import sr.app.mylenses.utils.data.curiosities.Curiosity
 
 @RunWith(AndroidJUnit4::class)
 class HomeScreenTest {
@@ -277,7 +277,7 @@ class HomeScreenTest {
 
     @Test
     fun longFactIsReachableAtDoubleTextSize() {
-        val long = "A fact from the language file. ".repeat(10).trim()
+        val long = "An example from the catalog. ".repeat(10).trim()
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 IndacoScreen {
