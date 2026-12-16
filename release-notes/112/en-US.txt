@@ -1,0 +1,5 @@
+MyLenses now follows your phone’s language and supports 14 languages. You can switch languages even when offline.
+
+Home facts receive updated translations when the app syncs. If a translation is missing, the fact appears in English.
+
+The Store remains available for internal testing with delivery to Italy.

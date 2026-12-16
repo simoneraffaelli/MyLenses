@@ -1,0 +1,5 @@
+MyLenses ora segue la lingua del telefono e supporta 14 lingue. Puoi cambiare lingua anche senza connessione.
+
+Le curiosità della Home ricevono le nuove traduzioni durante la sincronizzazione. Se una traduzione manca, vedrai il testo in inglese.
+
+Il Negozio resta disponibile in test interno per le consegne in Italia.
