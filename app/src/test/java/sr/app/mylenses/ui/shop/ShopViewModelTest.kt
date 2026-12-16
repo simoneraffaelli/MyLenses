@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -57,8 +58,17 @@ class ShopViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun runShopTest(block: suspend TestScope.() -> Unit) = runTest {
+        try {
+            block()
+        } finally {
+            // Stop the foreground expiry timer before runTest drains virtual time.
+            model.stop()
+        }
+    }
+
     @Test
-    fun explicitDeliveryChoiceThenNoFallbackAndNoReadsWhileStopped() = runTest {
+    fun explicitDeliveryChoiceThenNoFallbackAndNoReadsWhileStopped() = runShopTest {
         model.start()
         runCurrent()
         assertTrue(source.calls.isEmpty())
@@ -86,7 +96,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun catalogTextNeverLeavesMemoryAndOffersPinPackBoxesAndRevision() = runTest {
+    fun catalogTextNeverLeavesMemoryAndOffersPinPackBoxesAndRevision() = runShopTest {
         model.start()
         model.enter()
         runCurrent()
@@ -110,7 +120,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun expiryDropsComparisonAndPreviousPricesBeforeRevalidation() = runTest {
+    fun expiryDropsComparisonAndPreviousPricesBeforeRevalidation() = runShopTest {
         model.start()
         model.enter()
         runCurrent()
@@ -129,7 +139,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun retryAfterDoesNotCauseAutomaticTraffic() = runTest {
+    fun retryAfterDoesNotCauseAutomaticTraffic() = runShopTest {
         source.failure = StoreResult.Failure(StoreError.RATE_LIMITED, 10)
         model.start()
         model.enter()
@@ -142,7 +152,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun changingTabCancelsOldRequestAndRejectsLatePrices() = runTest {
+    fun changingTabCancelsOldRequestAndRejectsLatePrices() = runShopTest {
         source.block = CompletableDeferred()
         model.start()
         model.enter()
@@ -159,7 +169,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun revisionChangeReplacesRowsInsteadOfAppendingOrMixingSellers() = runTest {
+    fun revisionChangeReplacesRowsInsteadOfAppendingOrMixingSellers() = runShopTest {
         model.start()
         model.enter()
         runCurrent()
@@ -179,7 +189,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun liveSourceRejectsAnOfflinePayload() = runTest {
+    fun liveSourceRejectsAnOfflinePayload() = runShopTest {
         source.mode = "live"
         model.start()
         model.enter()
