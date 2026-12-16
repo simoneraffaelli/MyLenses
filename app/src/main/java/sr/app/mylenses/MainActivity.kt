@@ -20,6 +20,7 @@ import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sr.app.mylenses.ui.navigation.MyLensesNavigation
 import sr.app.mylenses.utils.data.repository.RepositoryManager
@@ -67,7 +68,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch { UpdateResourcesWorker.scheduleIfDue(applicationContext) }
+        lifecycleScope.launch(Dispatchers.IO) { UpdateResourcesWorker.scheduleIfDue(applicationContext) }
         refreshReminders()
 
         appUpdateManager

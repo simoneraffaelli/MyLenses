@@ -2,15 +2,6 @@
 <issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.3)" variant="all" version="9.5.3">
 
     <issue
-        id="MissingFirebaseInstanceTokenRefresh"
-        message="Apps that use Firebase Cloud Messaging should implement `onNewToken()` in order to observe token changes">
-        <location
-            file="src/main/java/sr/app/mylenses/utils/notifications/push/MessagingService.kt"
-            line="8"
-            column="7"/>
-    </issue>
-
-    <issue
         id="LockedOrientationActivity"
         message="Expecting `android:screenOrientation=&quot;unspecified&quot;` or `&quot;fullSensor&quot;` for this activity so the user can use the application in any orientation and provide a great experience on Chrome OS devices">
         <location
