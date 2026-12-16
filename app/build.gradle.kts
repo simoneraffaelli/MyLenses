@@ -27,8 +27,8 @@ android {
         applicationId = "com.raffinato.contactlensreminder"
         minSdk = 28
         targetSdk = 37
-        versionCode = 110
-        versionName = "2.0.2-pilot"
+        versionCode = 111
+        versionName = "2.0.3-pilot"
 
         // A public build with a new, unmarked version code keeps Coming Soon.
         val storePilot = rootProject.file("release-notes/${versionCode}/store-pilot.md").isFile
