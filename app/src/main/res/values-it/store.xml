@@ -1,0 +1,56 @@
+<resources>
+    <string name="shop_demo">Demo offline</string>
+    <string name="shop_preview">Anteprima interna</string>
+    <string name="shop_headline">Le tue lenti, a confronto</string>
+    <string name="shop_intro">Confronta la stessa confezione tra più negozi. Dove vuoi ricevere le lenti?</string>
+    <string name="shop_italy">Consegna in Italia</string>
+    <string name="shop_demo_info">Prodotti e prezzi di esempio. Nessun acquisto.</string>
+    <string name="shop_info">Solo consultazione. Nessuna gradazione o scorta viene inviata.</string>
+    <string name="shop_refresh">Aggiorna prezzi</string>
+    <string name="shop_deals">Offerte</string>
+    <string name="shop_catalog">Catalogo</string>
+    <string name="shop_search">Cerca tra i modelli caricati</string>
+    <string name="shop_clear">Cancella ricerca</string>
+    <string name="shop_loading">Controllo dei prezzi in corso…</string>
+    <string name="shop_no_deals">Nessuna offerta al momento. Puoi confrontare i modelli nel catalogo.</string>
+    <string name="shop_no_matches">Nessun modello corrispondente.</string>
+    <string name="shop_more">Mostra altri risultati</string>
+    <string name="shop_compare">Confronta prezzi</string>
+    <string name="shop_format">%1$s da %2$s</string>
+    <string name="shop_unknown">Totale da verificare</string>
+    <string name="shop_delivered">Totale con spedizione stimata</string>
+    <string name="shop_unit">%1$s per lente</string>
+    <string name="shop_estimate">Totali stimati per la stessa quantità. Verifica la disponibilità della tua gradazione dal venditore.</string>
+    <string name="shop_delivery_free">Spedizione gratuita</string>
+    <string name="shop_delivery_paid">%1$s di prodotto + %2$s di spedizione</string>
+    <string name="shop_delivery_unknown">%1$s senza spedizione. Costo di consegna sconosciuto.</string>
+    <string name="shop_stock_unknown">Disponibilità da verificare</string>
+    <string name="shop_observed">Rilevato il %1$s</string>
+    <string name="shop_empty_compare">Nessun prezzo disponibile per questa confezione.</string>
+    <string name="shop_empty">Nessun prezzo aggiornato per la consegna in Italia.</string>
+    <string name="shop_disabled">Confronto prezzi sospeso in Italia.</string>
+    <string name="shop_unsupported">Il servizio non è ancora disponibile in Italia.</string>
+    <string name="shop_try">Riprova</string>
+    <string name="shop_paused">L’accesso all’anteprima è sospeso.</string>
+    <string name="shop_auth">Verifica dell’app non riuscita. Usa la versione di test installata da Google Play.</string>
+    <string name="shop_network">Connessione non disponibile. Riprova quando sei online.</string>
+    <string name="shop_busy">Il servizio è temporaneamente occupato.</string>
+    <string name="shop_changed">Il catalogo è cambiato. Aggiorna i prezzi.</string>
+    <string name="shop_error">Non è stato possibile verificare i prezzi.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d confezione</item>
+        <item quantity="other">%1$d confezioni</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d lente</item>
+        <item quantity="other">%1$d lenti</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s in meno · %2$d venditore</item>
+        <item quantity="other">%1$s in meno del secondo prezzo su %2$d venditori</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Attendi %1$d secondo prima di riprovare.</item>
+        <item quantity="other">Attendi %1$d secondi prima di riprovare.</item>
+    </plurals>
+</resources>

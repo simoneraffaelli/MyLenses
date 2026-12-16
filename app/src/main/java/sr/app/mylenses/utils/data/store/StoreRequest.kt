@@ -49,7 +49,7 @@ internal class StoreRequest<T> private constructor(
     val serializer: KSerializer<T>
 ) {
     init {
-        require(key.productId == null || key.productId.matches(Regex("[a-z0-9]+(?:-[a-z0-9]+)*")))
+        require(key.productId == null || key.productId.matches(PRODUCT_ID))
         key.params["revision"]?.let { require(it.matches(REVISION)) }
         key.params["shop"]?.let { require(it.matches(Regex("[a-z0-9_-]{1,48}"))) }
     }
