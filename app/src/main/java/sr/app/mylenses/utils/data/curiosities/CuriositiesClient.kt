@@ -29,7 +29,7 @@ internal class ContentHttpClient(
 ) : CuriositiesClient {
     override suspend fun fetch(etag: String?): Reply = suspendCancellableCoroutine { continuation ->
         val request = Request.Builder()
-            .url("https://api.mylenses.app/v1/content/curiosities")
+            .url("https://api.mylenses.app/v2/content/curiosities")
             .apply { if (etag != null) header("If-None-Match", etag) }
             .build()
         val call = calls.newCall(request)

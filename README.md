@@ -50,16 +50,18 @@ is a separate choice and prices stay in euros.
 
 ### Home curiosities
 
-Native Android resources supply all UI labels and two offline facts (cur-4, cur-6) before the first sync. On foreground entry the app schedules unique network-constrained work when the last successful check is at least 24 hours old, the clock moved backwards or the local copy needs repair. GET `https://api.mylenses.app/v1/content/curiosities` carries no market, credentials, device information or App Check header and follows no redirects. Store access remains separate.
+Native Android resources supply all UI labels and two offline facts (cur-4, cur-6) before the first sync. On foreground entry the app schedules unique network-constrained work when the last successful check is at least 24 hours old, the clock moved backwards or the local copy needs repair. GET `https://api.mylenses.app/v2/content/curiosities` carries no market, credentials, device information or App Check header and follows no redirects. Store access remains separate.
 
-A 200 response contains a complete bilingual snapshot, schema 1, increasing integer revision and ETag `"cur-<revision>"`. The client accepts up to 100 unique IDs, 320 UTF-16 units per translation and 256 KiB decompressed. Only an explicit disabled snapshot can be empty. A matching 304 updates the check time. DataStore commits the body and revision together. Repair omits If-None-Match. Invalid or stale responses never replace a good snapshot. Transient errors receive at most four attempts with exponential backoff. Separate foreground requests pause for one hour after failure.
+A 200 response contains a complete multilingual snapshot, schema 2, increasing integer revision and ETag `"cur-v2-<revision>"`. The client accepts up to 100 unique IDs, 320 UTF-16 units per translation and 1536 KiB decompressed. Only an explicit disabled snapshot can be empty. A matching 304 updates the check time. DataStore commits the body and revision together. Repair omits If-None-Match. Invalid or stale responses never replace a good snapshot. Transient errors receive at most four attempts with exponential backoff. Separate foreground requests pause for one hour after failure.
 
-The published list controls visibility, order and IDs. Italian uses the current
-Italian text. For other languages the app uses a bundled translation of the
-nine original facts only while both source texts still match. Added or edited
-facts use the latest English text until translations are available. An empty
-publication stays empty. To update a translation, review the English and Italian
-source strings and the corresponding localized strings together.
+The dashboard publishes Italian, English and a map of optional translations for
+the other twelve supported languages. The device language determines which text
+appears. A missing translation uses English even if a bundled translation exists.
+The complete snapshot works offline and a language switch needs no new request.
+A cached schema 1 publication stays usable on upgrade with local translations for
+unchanged original facts. The first v2 request omits the old validator and can
+enrich the same revision if the IDs, order and both source texts still match.
+An empty publication stays empty.
 
 Compose observes updates without restarting the process. Changing language keeps the same IDs and artwork. Already queued workers retain their class and unique name. No translation manifest, Firebase messaging subscription or language downloads are needed. Check an offline upgrade from builds 108/109, then go online, publish, withdraw, restore with a higher revision and verify the store still requires its own access checks.
 

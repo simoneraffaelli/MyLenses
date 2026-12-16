@@ -12,7 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import sr.app.mylenses.ui.home.localizedFacts
-import sr.app.mylenses.utils.data.curiosities.BilingualFact
+import sr.app.mylenses.utils.data.curiosities.Fact
+import sr.app.mylenses.utils.data.curiosities.factLanguages
 
 @RunWith(AndroidJUnit4::class)
 class DeviceLanguageTest {
@@ -61,13 +62,34 @@ class DeviceLanguageTest {
     }
 
     @Test
+    fun publishedTranslationsOverrideBundledTextAndEmptyOnesFallBackToEnglish() {
+        val fact = Fact("cur-1", device("it").getString(R.string.curiosity_1),
+            device("en").getString(R.string.curiosity_1), factLanguages.associateWith { "New $it" })
+        val cleared = fact.copy(id = "cur-2", translations = emptyMap())
+        for (tag in titles.keys + listOf("ja-JP", "pl-PL,it-IT")) {
+            val language = tag.substringBefore('-')
+            val translated = device(tag).localizedFacts(listOf(fact, cleared, fact.copy(id = "cur-10")))
+            val expected = when (language) {
+                "it" -> fact.it
+                "en", "ja" -> fact.en
+                else -> "New $language"
+            }
+            assertEquals(tag, listOf(expected, if (language == "it") fact.it else fact.en, expected),
+                translated.map { it.text })
+        }
+        val missing = fact.copy(translations = mapOf("de" to "Neu"))
+        assertEquals(fact.en, device("pl-PL,de-DE").localizedFacts(listOf(missing)).single().text)
+        assertEquals(fact.en, device("fr").localizedFacts(listOf(fact.copy(translations = emptyMap()))).single().text)
+    }
+
+    @Test
     fun translatedFactsRespectBothSourceTextsAndThePublishedSelection() {
         val en = device("en")
         val italian = device("it")
         val ids = listOf(R.string.curiosity_1, R.string.curiosity_2, R.string.curiosity_3,
             R.string.curiosity_4, R.string.curiosity_5, R.string.curiosity_6,
             R.string.curiosity_7, R.string.curiosity_8, R.string.curiosity_9)
-        val facts = ids.mapIndexed { i, id -> BilingualFact("cur-${i + 1}", italian.getString(id), en.getString(id)) }
+        val facts = ids.mapIndexed { i, id -> Fact("cur-${i + 1}", italian.getString(id), en.getString(id)) }
         for (tag in titles.keys) {
             val context = device(tag)
             val translated = context.localizedFacts(facts.reversed())
@@ -80,7 +102,7 @@ class DeviceLanguageTest {
             assertTrue(context.localizedFacts(emptyList()).isEmpty())
         }
         val changed = listOf(facts.first().copy(it = "Nuova"), facts[1].copy(en = "Updated"),
-            BilingualFact("cur-100", "Esempio", "Example"))
+            Fact("cur-100", "Esempio", "Example"))
         for (tag in titles.keys.filterNot { it.startsWith("it") } + "ja-JP") {
             assertEquals(tag, changed.map { it.en }, device(tag).localizedFacts(changed).map { it.text })
         }
