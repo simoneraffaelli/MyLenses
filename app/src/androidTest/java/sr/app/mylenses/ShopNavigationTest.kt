@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
@@ -100,6 +101,28 @@ class ShopNavigationTest {
     }
 
     @Test
+    fun dealSearchFollowsTheUserAcrossTabsAndClears() {
+        assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
+        val app = MyLensesApp.instance
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
+            val search = compose.onNode(hasSetTextAction())
+            search.performTextReplacement("no match")
+            compose.onNodeWithText(app.getString(R.string.shop_no_matches)).assertExists()
+            search.performTextReplacement("toric luma")
+            search.performImeAction()
+            compose.onNodeWithText("Vela Toric").assertExists()
+            compose.onNodeWithText("Aria Daily").assertDoesNotExist()
+            compose.onNodeWithText(app.getString(R.string.shop_catalog)).performClick()
+            compose.onNodeWithText("Vela Toric").assertExists()
+            compose.onNodeWithText("Aria Daily").assertDoesNotExist()
+            compose.onNodeWithContentDescription(app.getString(R.string.shop_clear)).performClick()
+            compose.onNodeWithText("Aria Daily").assertExists()
+        }
+    }
+
+    @Test
     fun offlinePilotComparesOneFormatAndFiltersCatalogAfterRecreation() {
         assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
         val app = MyLensesApp.instance
@@ -109,7 +132,7 @@ class ShopNavigationTest {
             compose.onNodeWithText("Aria Daily").assertIsDisplayed().performClick()
             val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
             close.assertIsDisplayed()
-            compose.onNodeWithText("Corallo").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Corallo").performScrollTo().assertIsDisplayed().assertHasNoClickAction()
             pressBack()
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("Corallo")).fetchSemanticsNodes().isEmpty()

@@ -1,6 +1,6 @@
 # Negozio Android · client del pilota
 
-La versione 109 è riservata ai test interni. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Gli acquisti e i link esterni restano disattivati.
+La versione 109 è riservata ai test interni. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
 
 | Variante | Dati e accesso |
 | --- | --- |
@@ -8,9 +8,15 @@ La versione 109 è riservata ai test interni. La scheda Negozio presenta una sce
 | Release 109 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
 | Versione senza marcatore | Coming Soon. Nessun modello o richiesta del Negozio nella navigazione attiva. |
 
-La scelta di consegna e la vista corrente sopravvivono alla ricreazione della schermata. Il testo cercato resta in memoria e filtra soltanto i modelli caricati. Non vengono lette le lenti salvate sul dispositivo.
+La scelta di consegna e la vista corrente sopravvivono alla ricreazione della schermata. Offerte e Catalogo condividono la ricerca per marca e modello. Il testo resta in memoria, filtra soltanto i risultati caricati e non viene inviato ai server. Non vengono lette le lenti salvate sul dispositivo.
 
-La lista Offerte carica 20 confronti per volta. Il Catalogo richiede 100 modelli con le opzioni e il prezzo migliore, senza chiamate per ogni riga. La scheda di confronto mostra al massimo 100 prezzi dello stesso modello, formato e numero di scatole. Una revisione cambiata durante il confronto chiude la scheda e ricarica la lista. Un mercato inattivo o un errore rimuove i prezzi precedenti.
+Offerte e Catalogo caricano fino a 100 risultati per pagina, senza chiamate per ogni riga. La scheda di confronto mostra al massimo 100 prezzi dello stesso modello, formato e numero di scatole. Una revisione cambiata durante il confronto chiude la scheda e ricarica la lista. Un mercato inattivo o un errore rimuove i prezzi precedenti.
+
+## Siti dei venditori
+
+Nella build interna successiva alla 109, le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
+
+Quando si aggiunge un venditore al backend, verificare il dominio anche in `SellerLink.kt`. Le righe di venditori sconosciuti restano consultabili senza collegamento. Al ritorno dal sito si aggiornano i dati e si riapre il confronto se la prima pagina contiene ancora il modello e la stessa quantità.
 
 ## Lettura
 

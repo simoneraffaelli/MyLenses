@@ -26,11 +26,17 @@ import java.time.Duration
 internal enum class ShopTab { DEALS, CATALOG }
 
 // Filter only the pages already in memory. Never send or persist the user's free text.
-internal fun filterProducts(products: List<StoreProduct>, query: String): List<StoreProduct> {
-    if (query.isBlank()) return products
+internal fun filterProducts(products: List<StoreProduct>, query: String) =
+    products.matching(query) { it.brand + " " + it.name }
+
+internal fun filterDeals(deals: List<StoreDeal>, query: String) =
+    deals.matching(query) { it.brand + " " + it.name }
+
+private inline fun <T> List<T>.matching(query: String, label: (T) -> String): List<T> {
+    if (query.isBlank()) return this
     val terms = query.trim().split(Regex("\\s+"))
-    return products.filter { product ->
-        val text = product.brand + " " + product.name
+    return filter { item ->
+        val text = label(item)
         terms.all { text.contains(it, ignoreCase = true) }
     }
 }
@@ -65,10 +71,13 @@ internal class ShopViewModel(
     private var active = false
     private var reading: Job? = null
     private var expiry: Job? = null
+    private var returnToSeller: Comparison? = null
 
     fun start() {
         active = true
-        if (state.value.entered) refresh()
+        val resume = returnToSeller
+        returnToSeller = null
+        if (state.value.entered) loadList(resume)
     }
 
     fun stop() {
@@ -85,6 +94,7 @@ internal class ShopViewModel(
 
     fun leave() {
         cancel()
+        returnToSeller = null
         saved["italy"] = false
         saved["catalog"] = false
         state.value = ShopState()
@@ -97,8 +107,11 @@ internal class ShopViewModel(
         refresh()
     }
 
-    fun refresh() {
+    fun refresh() = loadList(null)
+
+    private fun loadList(resume: Comparison?) {
         if (!active || !state.value.entered) return
+        returnToSeller = null
         cancel()
         val tab = state.value.tab
         state.value = ShopState(entered = true, tab = tab, busy = true)
@@ -110,10 +123,12 @@ internal class ShopViewModel(
             } else if (market.currency != "EUR") {
                 fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
             } else if (tab == ShopTab.DEALS) {
-                deals(StoreRequest.deals(SHOP_MARKET, limit = 20))
+                deals(StoreRequest.deals(SHOP_MARKET, limit = 100))
             } else {
                 products(StoreRequest.products(SHOP_MARKET, limit = 100))
             }
+            // Return from the browser only to a comparison still present in the refreshed list.
+            if (resume != null && state.value.contains(resume)) compare(resume)
         }
     }
 
@@ -159,7 +174,29 @@ internal class ShopViewModel(
         }
     }
 
+    private fun ShopState.contains(selection: Comparison): Boolean {
+        val (id, _, format) = selection
+        return deals.any {
+            it.productId == id && it.offer.pack == format.pack && it.offer.boxes == format.boxes
+        } || products.any { product ->
+            product.id == id && product.options.any { it.pack == format.pack && it.boxes == format.boxes }
+        }
+    }
+
+    fun sellerUrl(offer: StoreOffer): String? {
+        val current = state.value
+        if (!active || current.busy || current.comparison == null || offer !in current.offers) return null
+        val context = current.context ?: return null
+        if (context.mode != "live" || context.expiresAt?.isAfter(clock.instant()) != true) return null
+        return offer.productUrl()
+    }
+
+    fun sellerOpened() {
+        returnToSeller = state.value.comparison
+    }
+
     fun dismiss() {
+        returnToSeller = null
         if (state.value.comparison == null) return
         reading?.cancel()
         state.value = state.value.copy(comparison = null, offers = emptyList(), busy = false)
