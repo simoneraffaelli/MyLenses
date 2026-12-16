@@ -1,0 +1,69 @@
+package sr.app.mylenses.utils.data.store
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class StoreClientTest {
+    @Test
+    fun onlyFixedHttpsRoutesReceiveAppCheckAndConditionalHeaders() = runBlocking {
+        val http = storeHttpClient()
+        assertFalse(http.followRedirects)
+        assertFalse(http.followSslRedirects)
+        assertFalse(http.retryOnConnectionFailure)
+        assertTrue(http.interceptors.isEmpty())
+        assertNull(http.cache)
+
+        // Capture the real Retrofit requests before DNS or sockets.
+        val seen = mutableListOf<Request>()
+        val client = StoreClient(http.newBuilder().addInterceptor { chain ->
+            val request = chain.request()
+            seen += request
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(503).message("Unavailable")
+                .header("Cache-Control", "private, no-store")
+                .header("Retry-After", "25")
+                .body("""{"error":"attestation_unavailable"}""".toResponseBody())
+                .build()
+        }.build())
+        val queries = listOf(
+            StoreRequest.markets(), StoreRequest.filters("IT"),
+            StoreRequest.products("IT", StoreSearch(query = "Bausch & Lomb")),
+            StoreRequest.deals("IT", evidence = DealEvidence.BOTH),
+            StoreRequest.product("IT", "id-1"),
+            StoreRequest.offers("IT", "id-1", StoreFormat(30, 2), delivery = Delivery.FREE)
+        )
+        for (request in queries) {
+            val reply = client.get(request.key, "test-only", if (request.key.cacheable) "W/\"tag\"" else null)
+            assertEquals(503, reply.code)
+            assertTrue(reply.noStore)
+            assertEquals(25L, reply.retryAfter)
+            assertEquals("attestation_unavailable", StoreDecoder.errorCode(reply))
+        }
+        val paths = listOf("markets", "filters", "products", "deals", "products/id-1", "products/id-1/offers")
+        assertEquals(paths.map { "/v1/store/$it" }, seen.map { it.url.encodedPath })
+        seen.forEachIndexed { index, request ->
+            assertEquals("GET", request.method)
+            assertEquals("https", request.url.scheme)
+            assertEquals("api.mylenses.app", request.url.host)
+            assertEquals("test-only", request.header("X-Firebase-AppCheck"))
+            assertNull(request.header("Authorization"))
+            assertEquals(queries[index].key.params, request.url.queryParameterNames.associateWith {
+                request.url.queryParameter(it)
+            })
+        }
+        assertNull(seen.first().header("If-None-Match"))
+        assertNull(seen[2].header("If-None-Match"))
+        assertEquals("W/\"tag\"", seen.last().header("If-None-Match"))
+    }
+}
