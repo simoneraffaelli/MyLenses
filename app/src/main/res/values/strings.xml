@@ -1,5 +1,6 @@
 <resources>
-    <string name="app_name">My Lenses</string>
+    <string name="app_brand" translatable="false">My Lenses</string>
+    <string name="app_name">@string/app_brand</string>
     <string name="notification_title">Lenses have expired!</string>
     <string name="notification_body">Open app to check it out.</string>
     <string name="notification_silence_label">Silence</string>
@@ -113,6 +114,15 @@
         <item>Semiannual</item>
         <item>Annual</item>
     </string-array>
+    <!-- Match the language qualifiers of the UI, including on multilingual devices. -->
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">Contact lenses cannot \"get lost\" in the eye since our anterior ocular portion is closed inside a \"bag\": the conjunctiva.</string>
+    <string name="curiosity_2">The solution from the day before loses its disinfectant and preservative properties and will not work as it should if not changed daily (even if the lenses have not been worn).</string>
+    <string name="curiosity_3">If you already wear glasses, you will need a specific prescription for contact lenses. Contact lenses have additional measurements, such as the diameter and curve of the base, which ensure a perfect fit of the lens.</string>
     <string name="curiosity_4">In the early 1960s, two Czechoslovakian researchers designed the first hydrogel contact lenses: the soft ones.</string>
+    <string name="curiosity_5">Even the lens container is subject to expiration, it is preferable to change it every 3 – 6 months.</string>
     <string name="curiosity_6">The forerunner of contact lenses can be considered Leonardo da Vinci who in 1508 designed a glass device containing water which he added to his studies relating to the visual function.</string>
+    <string name="curiosity_7">Contact lenses are made of inorganic material and therefore should NOT be thrown into the sink or toilet, as they are not biodegradable. They should be placed in the undifferentiated waste bin.</string>
+    <string name="curiosity_8">There are special permanent contact lenses, called intraocular contact lenses, which are applied surgically.</string>
+    <string name="curiosity_9">Contact lenses, now, with such a developed market, have affordable prices, a pair of daily lenses can cost as little as €1 a day.</string>
 </resources>

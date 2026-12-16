@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">Deine Linsen sind abgelaufen</string>
+    <string name="notification_body">Öffne die App, um die Details zu sehen.</string>
+    <string name="notification_silence_label">Stummschalten</string>
+    <string name="notification_left_title">Deine linke Linse ist abgelaufen</string>
+    <string name="notification_right_title">Deine rechte Linse ist abgelaufen</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_theme">Design</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="reminder_settings">Erinnerungen zum Linsenwechsel</string>
+    <string name="reminder_time">Uhrzeit der täglichen Erinnerung</string>
+    <string name="reminder_description">Ab dem Ablaufdatum erhältst du täglich etwa um diese Ortszeit eine Erinnerung. Laufen beide Linsen am selben Tag ab, erhältst du nur eine Benachrichtigung.</string>
+    <string name="reminder_silence_info">Mit „Stummschalten“ beendest du die Erinnerungen für die in der Benachrichtigung genannten Linsen. Dein aktuelles Paar und dein Verlauf bleiben unverändert.</string>
+    <string name="reminder_disabled">Benachrichtigungen sind aus. Android-Einstellungen öffnen</string>
+    <string name="reminder_retry_read">Erinnerungszeit erneut laden</string>
+    <string name="reminder_save_error">Erinnerungszeit konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="reminder_back">Zurück</string>
+    <string name="save_error">Änderungen konnten nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="pair_changed">Das Linsenpaar hat sich geändert. Öffne die Bearbeitung erneut.</string>
+    <string name="sheet_close">Schließen</string>
+
+    <string name="stocks_title">Vorrat</string>
+    <string name="stocks_prompt">Wie viele Linsen hast du noch?</string>
+    <string name="stocks_available">Verfügbare Linsen</string>
+    <string name="stocks_decrease">Eine Linse entfernen</string>
+    <string name="stocks_increase">Eine Linse hinzufügen</string>
+    <string name="stocks_invalid">Gib eine ganze Zahl ab 0 ein.</string>
+    <string name="stocks_save">Vorrat speichern</string>
+    <string name="stocks_reset">Vorrat auf null setzen</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">Linse</item>
+        <item quantity="other">Linsen</item>
+    </plurals>
+
+    <string name="editor_add">Neue Linsen</string>
+    <string name="editor_edit">Linsen bearbeiten</string>
+    <string name="editor_save_new">Paar hinzufügen</string>
+    <string name="editor_save_changes">Änderungen speichern</string>
+    <string name="editor_retry">Erneut versuchen</string>
+    <string name="editor_type">Linsentyp</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d Tag</item>
+        <item quantity="other">%1$s · %2$d Tage</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d T.</string>
+    <string name="editor_calendar">Öffnungsdatum wählen</string>
+    <string name="editor_day_strip">Öffnungsdaten</string>
+    <string name="editor_today">Heute</string>
+    <string name="editor_expiry">Ablaufdatum</string>
+    <string name="editor_expired">Bereits abgelaufen</string>
+    <string name="editor_expires_today">Läuft heute ab</string>
+    <string name="editor_remove">Linsen und Erinnerungen entfernen</string>
+    <string name="editor_remove_title">Aktuelle Linsen entfernen?</string>
+    <string name="editor_remove_message">Beide Linsen verschwinden vom Startbildschirm. Die Erinnerungen dafür enden. Verlauf und Vorrat bleiben erhalten.</string>
+    <string name="editor_cancel">Abbrechen</string>
+
+    <string name="charts_period">In den letzten 90 Tagen getragene Linsen</string>
+    <string name="charts_on_time">rechtzeitig</string>
+    <string name="charts_within">Bis zum Ablaufdatum</string>
+    <string name="charts_overdue">Nach dem Ablaufdatum</string>
+    <string name="charts_total">Gesamt</string>
+    <string name="charts_by_duration">Linsen nach Tragedauer</string>
+    <string name="charts_unknown_duration">Tragedauer unbekannt</string>
+    <string name="charts_note">Jede Linse zählt einzeln, auch wenn du sie noch trägst.</string>
+
+    <string name="settings_rotate">Jede Minute einen neuen Fakt anzeigen</string>
+    <string name="nav_home">Start</string>
+    <string name="home_loading">Linsen werden geladen…</string>
+    <string name="home_your_lenses">Deine Linsen</string>
+    <string name="home_empty">Keine in Gebrauch</string>
+    <string name="home_no_reminder">Keine Erinnerungen</string>
+    <string name="home_add">Paar hinzufügen</string>
+    <string name="home_add_hint">Wähle für jede Linse das Öffnungsdatum und den Linsentyp.</string>
+    <string name="home_next">Nächster Wechsel</string>
+    <string name="home_late">Wechsel überfällig</string>
+    <string name="home_replace">Jetzt wechseln</string>
+    <string name="home_tomorrow">Morgen</string>
+    <string name="home_both">Beide Linsen</string>
+    <string name="home_left">Linke Linse</string>
+    <string name="home_right">Rechte Linse</string>
+    <string name="home_edit_left">Linke Linse bearbeiten</string>
+    <string name="home_edit_right">Rechte Linse bearbeiten</string>
+    <string name="home_expires">Läuft am %1$s ab</string>
+    <string name="home_expired">Am %1$s abgelaufen</string>
+    <string name="home_another">Anderen Fakt anzeigen</string>
+    <plurals name="home_days">
+        <item quantity="one">Tag</item>
+        <item quantity="other">Tage</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d Linse</item>
+        <item quantity="other">%1$d Linsen</item>
+    </plurals>
+
+    <string name="settings_animations">Animationen</string>
+    <string name="settings_tilt">Handyneigung</string>
+    <string name="settings_motion_reduced">Android hat Animationen deaktiviert. Deine Einstellungen bleiben gespeichert.</string>
+    <string name="settings_no_tilt">Kein Bewegungssensor vorhanden. Du kannst die Bänder mit dem Finger bewegen.</string>
+    <string name="settings_tilt_needs_motion">Aktiviere Animationen, um die Neigungssteuerung zu nutzen.</string>
+    <string name="eye_left">Links</string>
+    <string name="eye_right">Rechts</string>
+    <string name="editor_open_date">Öffnungsdatum</string>
+    <string name="home_did_you_know">Wusstest du schon?</string>
+    <string name="charts_empty">Noch keine Daten verfügbar</string>
+    <string name="shop_coming_soon">Demnächst verfügbar</string>
+    <string name="nav_stats">Statistik</string>
+    <string name="nav_shop">Shop</string>
+    <string-array name="lens_durations">
+        <item>1 Woche</item>
+        <item>2 Wochen</item>
+        <item>1 Monat</item>
+        <item>2 Monate</item>
+        <item>4 Monate</item>
+        <item>6 Monate</item>
+        <item>1 Jahr</item>
+    </string-array>
+
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">Eine Kontaktlinse kann nicht hinter dem Auge verschwinden. Die Bindehaut bildet an der Vorderseite des Auges einen geschlossenen Sack.</string>
+    <string name="curiosity_2">Die Kontaktlinsenlösung vom Vortag verliert ihre desinfizierende und konservierende Wirkung. Wechsle sie täglich, auch wenn du die Linsen nicht getragen hast.</string>
+    <string name="curiosity_3">Auch wenn du schon eine Brille hast, brauchst du für Kontaktlinsen eine eigene Anpassung. Zusätzliche Maße wie Durchmesser und Basiskurve sorgen für den richtigen Sitz.</string>
+    <string name="curiosity_4">Anfang der 1960er-Jahre entwickelten zwei Forscher aus der Tschechoslowakei die ersten weichen Kontaktlinsen aus Hydrogel.</string>
+    <string name="curiosity_5">Auch der Kontaktlinsenbehälter hält nicht ewig. Am besten tauschst du ihn alle drei bis sechs Monate aus.</string>
+    <string name="curiosity_6">Leonardo da Vinci zeichnete 1508 für seine Studien zum Sehen ein mit Wasser gefülltes Glasgerät. Es gilt als Vorläufer der Kontaktlinse.</string>
+    <string name="curiosity_7">Kontaktlinsen sind nicht biologisch abbaubar. Wirf sie in den Restmüll, niemals ins Waschbecken oder in die Toilette.</string>
+    <string name="curiosity_8">Es gibt spezielle Linsen, die bei einer Operation dauerhaft ins Auge eingesetzt werden. Sie heißen Intraokularlinsen.</string>
+    <string name="curiosity_9">Ein Paar Tageslinsen gibt es schon ab 1 € pro Tag.</string>
+
+    <string name="shop_demo">Offline-Demo</string>
+    <string name="shop_preview">Interne Vorschau</string>
+    <string name="shop_headline">Preise für Kontaktlinsen vergleichen</string>
+    <string name="shop_intro">Vergleiche dieselbe Packung bei mehreren Anbietern. Wohin sollen deine Linsen geliefert werden?</string>
+    <string name="shop_italy">Lieferung nach Italien</string>
+    <string name="shop_demo_info">Beispielprodukte und Preise. Kein Kauf möglich.</string>
+    <string name="shop_info">Im Vergleich kannst du die Website des Anbieters öffnen. Deine Sehstärken und dein Vorrat bleiben auf diesem Gerät.</string>
+    <string name="shop_delivery_settings">Lieferziel prüfen</string>
+    <string name="shop_open_seller">Produktseite bei %1$s öffnen</string>
+    <string name="shop_link_error">Die Website des Anbieters konnte nicht geöffnet werden.</string>
+    <string name="shop_refresh">Preise aktualisieren</string>
+    <string name="shop_deals">Angebote</string>
+    <string name="shop_catalog">Katalog</string>
+    <string name="shop_search">Marke oder Modell</string>
+    <string name="shop_clear">Suche löschen</string>
+    <string name="shop_loading">Preise werden geprüft…</string>
+    <string name="shop_no_deals">Derzeit gibt es keine Angebote. Du kannst im Katalog Modelle vergleichen.</string>
+    <string name="shop_no_matches">Keine Treffer in den geladenen Ergebnissen.</string>
+    <string name="shop_more">Weitere Ergebnisse anzeigen</string>
+    <string name="shop_compare">Preise vergleichen</string>
+    <string name="shop_format">%1$s mit je %2$s</string>
+    <string name="shop_unknown">Gesamtpreis unbekannt</string>
+    <string name="shop_delivered">Gesamtpreis inkl. geschätzter Versandkosten</string>
+    <string name="shop_unit">%1$s pro Linse</string>
+    <string name="shop_estimate">Die Gesamtpreise für dieselbe Menge enthalten die geschätzten Versandkosten. Prüfe beim Anbieter, ob deine Stärke verfügbar ist.</string>
+    <string name="shop_delivery_free">Kostenloser Versand</string>
+    <string name="shop_delivery_paid">%1$s für Linsen + %2$s Versand</string>
+    <string name="shop_delivery_unknown">%1$s ohne Versand. Versandkosten unbekannt.</string>
+    <string name="shop_stock_unknown">Verfügbarkeit unbestätigt</string>
+    <string name="shop_observed">Geprüft am %1$s</string>
+    <string name="shop_empty_compare">Für diese Packung sind keine Preise verfügbar.</string>
+    <string name="shop_empty">Keine aktuellen Preise für die Lieferung nach Italien.</string>
+    <string name="shop_disabled">Der Preisvergleich für Italien ist pausiert.</string>
+    <string name="shop_unsupported">Dieser Dienst ist in Italien noch nicht verfügbar.</string>
+    <string name="shop_try">Erneut versuchen</string>
+    <string name="shop_paused">Der Zugang zur Vorschau ist pausiert.</string>
+    <string name="shop_auth">Die App konnte nicht überprüft werden. Verwende die über Google Play installierte Testversion.</string>
+    <string name="shop_network">Keine Verbindung. Versuche es erneut, sobald du online bist.</string>
+    <string name="shop_busy">Der Dienst ist vorübergehend ausgelastet.</string>
+    <string name="shop_changed">Der Katalog hat sich geändert. Aktualisiere die Preise.</string>
+    <string name="shop_error">Die Preise konnten nicht überprüft werden.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d Packung</item>
+        <item quantity="other">%1$d Packungen</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d Linse</item>
+        <item quantity="other">%1$d Linsen</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s günstiger · %2$d Anbieter</item>
+        <item quantity="other">%1$s unter dem zweitbesten Preis · %2$d Anbieter</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Versuche es in %1$d Sekunde erneut.</item>
+        <item quantity="other">Versuche es in %1$d Sekunden erneut.</item>
+    </plurals>
+
+    <string name="favorite_tab">Favoriten</string>
+    <string name="favorite_add">Diese Packung zu den Favoriten hinzufügen</string>
+    <string name="favorite_remove">Diese Packung aus den Favoriten entfernen</string>
+    <string name="favorite_show">Verknüpften Favoriten anzeigen</string>
+    <string name="favorite_about">Deine Favoriten bleiben auf diesem Gerät. Wähle eine Packung aus, um hier eine Erinnerung zu sehen, wenn du insgesamt höchstens 2 Linsen übrig hast. Das kannst du jederzeit ausschalten.</string>
+    <string name="favorite_link">Bei geringem Vorrat anzeigen</string>
+    <string name="favorite_failed">Die Favoriten konnten auf diesem Gerät nicht geladen werden.</string>
+    <string name="favorite_empty">Tippe im Preisvergleich auf das Herz, um genau diese Packung auf deinem Gerät zu speichern.</string>
+    <string name="favorite_unavailable">Für diese Packung ist derzeit kein Vergleich verfügbar.</string>
+    <string name="favorite_more">Lade weitere Ergebnisse, um nach dieser Packung zu suchen.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Geringer Vorrat · noch %1$d Linse</item>
+        <item quantity="other">Geringer Vorrat · noch %1$d Linsen</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">Insgesamt %1$d Linse</item>
+        <item quantity="other">Insgesamt %1$d Linsen</item>
+    </plurals>
+
+    <string name="shop_click_choice">Klickstatistiken teilen</string>
+    <string name="shop_click_explanation">Freiwillig. Wenn du die Website eines Anbieters öffnest, erfasst MyLenses für die Klickstatistik den Markt, den Anbieter und den Tab, von dem aus du geklickt hast. Produkte und Sehstärken werden nicht erfasst. Unter „Lieferung nach Italien“ kannst du deine Wahl ändern.</string>
+    <string name="shop_click_error">Zählung pausiert. Deine Auswahl konnte auf diesem Gerät nicht bestätigt werden.</string>
+    <string name="shop_click_disable">Ausschalten erneut versuchen</string>
+
+    <string name="shop_history">Preisverlauf</string>
+    <string name="shop_history_show">Preisverlauf für %1$s anzeigen</string>
+    <string name="shop_history_hide">Preisverlauf für %1$s ausblenden</string>
+    <string name="shop_history_product">Produktpreis ohne Versand</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Nur ein Preis in den letzten 30 Tagen erfasst (UTC)</item>
+        <item quantity="other">Preise an %1$d der letzten 30 Tage erfasst (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Vorherige Erfassung</string>
+    <string name="shop_history_next">Nächste Erfassung</string>
+    <string name="shop_history_flat">Der Preis war bei jeder Erfassung gleich.</string>
+    <string name="shop_history_range">Tiefstpreis %1$s · Höchstpreis %2$s</string>
+</resources>

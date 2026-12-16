@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sr.app.mylenses.BuildConfig
@@ -263,7 +265,7 @@ private fun PreviewBadge() {
 private fun ShopTabs(active: ShopTab, savedOnly: Boolean, onSelect: (ShopTab, Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surfaceContainer, shape = CircleShape) {
-        Row(Modifier.fillMaxWidth().selectableGroup().padding(5.dp)) {
+        Row(Modifier.fillMaxWidth().selectableGroup().padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
             for (label in listOf(R.string.shop_deals, R.string.shop_catalog, R.string.favorite_tab)) {
                 val tab = if (label == R.string.shop_deals) ShopTab.DEALS else ShopTab.CATALOG
                 val favoritesTab = label == R.string.favorite_tab
@@ -276,7 +278,9 @@ private fun ShopTabs(active: ShopTab, savedOnly: Boolean, onSelect: (ShopTab, Bo
                         .padding(vertical = 14.dp, horizontal = 4.dp),
                     color = if (selected) colors.onPrimary else colors.onSurface,
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 15.sp),
+                    maxLines = 2
                 )
             }
         }

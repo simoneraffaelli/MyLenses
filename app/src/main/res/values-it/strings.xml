@@ -117,6 +117,14 @@
         <item>Semestrali</item>
         <item>Annuali</item>
     </string-array>
+    <bool name="use_italian_facts">true</bool>
+    <string name="curiosity_1">Le lenti a contatto non possono \"perdersi\" nell\'occhio dato che la nostra porzione oculare anteriore è chiusa all’interno di un “sacchetto”: la congiuntiva.</string>
+    <string name="curiosity_2">La soluzione del giorno prima perde le sue proprietà di disinfettante e conservante e non funziona come dovrebbe se non cambiata giornalmente (anche se le lenti non sono state indossate).</string>
+    <string name="curiosity_3">Se porti già gli occhiali, avrai bisogno di una prescrizione specifica per le lenti a contatto. Le lenti a contatto hanno misure aggiuntive, come il diametro e la curva della base, che garantiscono un’applicazione della lente perfetta.</string>
     <string name="curiosity_4">Agli inizi degli anni ’60 due ricercatori cecoslovacchi progettano le prime lenti a contatto in idrogel: le morbide.</string>
+    <string name="curiosity_5">Anche il contenitore portalenti è soggetto a scadenza. È preferibile cambiarlo ogni 3 – 6 mesi.</string>
     <string name="curiosity_6">Il precursore delle lenti a contatto può essere considerato Leonardo da Vinci che nel 1508 disegnò un dispositivo di vetro contenente acqua che aggiunse ai suoi studi relativi alla funzione visiva.</string>
+    <string name="curiosity_7">Le lenti a contatto sono composte da materiale inorganico e quindi NON vanno gettate nel lavandino o nel WC, non essendo biodegradabili. Vanno messe nel cestino dell’indifferenziata.</string>
+    <string name="curiosity_8">Esistono delle particolari lenti a contatto permanenti, dette lenti a contatto intraoculari, che si applicano chirurgicamente.</string>
+    <string name="curiosity_9">Le lenti a contatto, adesso, con un mercato così sviluppato hanno dei prezzi abbordabili, un paio di lenti giornaliere può costare anche solo 1 € al giorno.</string>
 </resources>

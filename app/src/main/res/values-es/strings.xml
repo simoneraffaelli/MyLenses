@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">¡Tus lentillas han caducado!</string>
+    <string name="notification_body">Abre la app para comprobarlo.</string>
+    <string name="notification_silence_label">Silenciar</string>
+    <string name="notification_left_title">Tu lentilla izquierda ha caducado</string>
+    <string name="notification_right_title">Tu lentilla derecha ha caducado</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="reminder_settings">Recordatorios de lentillas</string>
+    <string name="reminder_time">Hora del recordatorio diario</string>
+    <string name="reminder_description">A partir de la fecha de caducidad recibirás un aviso diario en torno a esta hora local. Si ambas lentillas caducan el mismo día, recibirás un solo aviso.</string>
+    <string name="reminder_silence_info">«Silenciar» detiene los recordatorios de las lentillas indicadas en la notificación. El par en uso y el historial se mantienen intactos.</string>
+    <string name="reminder_disabled">Notificaciones desactivadas. Abrir ajustes de Android</string>
+    <string name="reminder_retry_read">Volver a cargar la hora del recordatorio</string>
+    <string name="reminder_save_error">No se ha podido guardar la hora del recordatorio. Inténtalo de nuevo.</string>
+    <string name="reminder_back">Atrás</string>
+    <string name="save_error">No se han podido guardar los cambios. Inténtalo de nuevo.</string>
+    <string name="pair_changed">El par de lentillas ha cambiado. Vuelve a abrir el editor.</string>
+    <string name="sheet_close">Cerrar</string>
+    <string name="stocks_title">Reservas</string>
+    <string name="stocks_prompt">¿Cuántas lentillas te quedan?</string>
+    <string name="stocks_available">Lentillas disponibles</string>
+    <string name="stocks_decrease">Quitar una lentilla</string>
+    <string name="stocks_increase">Añadir una lentilla</string>
+    <string name="stocks_invalid">Introduce un número entero igual o superior a cero.</string>
+    <string name="stocks_save">Guardar reservas</string>
+    <string name="stocks_reset">Poner las reservas a cero</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">lentilla</item>
+        <item quantity="many">lentillas</item>
+        <item quantity="other">lentillas</item>
+    </plurals>
+    <string name="editor_add">Nuevas lentillas</string>
+    <string name="editor_edit">Editar lentillas</string>
+    <string name="editor_save_new">Añadir par</string>
+    <string name="editor_save_changes">Guardar cambios</string>
+    <string name="editor_retry">Reintentar</string>
+    <string name="editor_type">Tipo de lentillas</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d día</item>
+        <item quantity="many">%1$s · %2$d días</item>
+        <item quantity="other">%1$s · %2$d días</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d d</string>
+    <string name="editor_calendar">Elegir fecha de apertura</string>
+    <string name="editor_day_strip">Fechas de apertura</string>
+    <string name="editor_today">Hoy</string>
+    <string name="editor_expiry">Fecha de caducidad</string>
+    <string name="editor_expired">Ya ha caducado</string>
+    <string name="editor_expires_today">Caduca hoy</string>
+    <string name="editor_remove">Eliminar lentillas y recordatorios</string>
+    <string name="editor_remove_title">¿Eliminar las lentillas en uso?</string>
+    <string name="editor_remove_message">Ambas lentillas desaparecerán de Inicio y se cancelarán sus recordatorios. Se conservarán el historial y las reservas.</string>
+    <string name="editor_cancel">Cancelar</string>
+    <string name="charts_period">Lentillas usadas en los últimos 90 días</string>
+    <string name="charts_on_time">a tiempo</string>
+    <string name="charts_within">Dentro del plazo</string>
+    <string name="charts_overdue">Fuera de plazo</string>
+    <string name="charts_total">Total</string>
+    <string name="charts_by_duration">Lentillas por duración</string>
+    <string name="charts_unknown_duration">Duración desconocida</string>
+    <string name="charts_note">Cada lentilla se cuenta por separado, incluidas las que aún usas.</string>
+    <string name="settings_rotate">Mostrar una curiosidad nueva cada minuto</string>
+    <string name="nav_home">Inicio</string>
+    <string name="home_loading">Cargando lentillas…</string>
+    <string name="home_your_lenses">Tus lentillas</string>
+    <string name="home_empty">Ninguna en uso</string>
+    <string name="home_no_reminder">Sin recordatorios</string>
+    <string name="home_add">Añadir un par</string>
+    <string name="home_add_hint">Elige la fecha de apertura y el tipo de cada lentilla.</string>
+    <string name="home_next">Próximo cambio</string>
+    <string name="home_late">Cambio atrasado</string>
+    <string name="home_replace">Cambiar ahora</string>
+    <string name="home_tomorrow">Mañana</string>
+    <string name="home_both">Ambas lentillas</string>
+    <string name="home_left">Lentilla izquierda</string>
+    <string name="home_right">Lentilla derecha</string>
+    <string name="home_edit_left">Editar lentilla izquierda</string>
+    <string name="home_edit_right">Editar lentilla derecha</string>
+    <string name="home_expires">Caduca el %1$s</string>
+    <string name="home_expired">Caducó el %1$s</string>
+    <string name="home_another">Mostrar otra curiosidad</string>
+    <plurals name="home_days">
+        <item quantity="one">día</item>
+        <item quantity="many">días</item>
+        <item quantity="other">días</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d lentilla</item>
+        <item quantity="many">%1$d lentillas</item>
+        <item quantity="other">%1$d lentillas</item>
+    </plurals>
+    <string name="settings_animations">Animaciones</string>
+    <string name="settings_tilt">Inclinación del teléfono</string>
+    <string name="settings_motion_reduced">Android ha desactivado las animaciones. Se han guardado tus preferencias.</string>
+    <string name="settings_no_tilt">No hay sensor de movimiento. Puedes arrastrar las cintas con el dedo.</string>
+    <string name="settings_tilt_needs_motion">Activa las animaciones para usar la inclinación.</string>
+    <string name="eye_left">Izquierda</string>
+    <string name="eye_right">Derecha</string>
+    <string name="editor_open_date">Fecha de apertura</string>
+    <string name="home_did_you_know">¿Lo sabías?</string>
+    <string name="charts_empty">Aún no hay datos</string>
+    <string name="shop_coming_soon">Próximamente</string>
+    <string name="nav_stats">Estadísticas</string>
+    <string name="nav_shop">Tienda</string>
+    <string-array name="lens_durations">
+        <item>Semanales</item>
+        <item>De 2 semanas</item>
+        <item>Mensuales</item>
+        <item>Bimestrales</item>
+        <item>Cuatrimestrales</item>
+        <item>Semestrales</item>
+        <item>Anuales</item>
+    </string-array>
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">Las lentillas no pueden «perderse» detrás del ojo. La conjuntiva forma una especie de bolsa que lo impide.</string>
+    <string name="curiosity_2">La solución del día anterior pierde sus propiedades desinfectantes y conservantes. Debe cambiarse a diario, aunque no hayas usado las lentillas.</string>
+    <string name="curiosity_3">Aunque uses gafas, las lentillas requieren una receta específica. Para ajustarlas al ojo también se tienen en cuenta el diámetro y la curva base.</string>
+    <string name="curiosity_4">A principios de los años 60, dos investigadores checoslovacos diseñaron las primeras lentillas blandas de hidrogel.</string>
+    <string name="curiosity_5">El estuche de las lentillas también caduca. Se recomienda cambiarlo cada 3 a 6 meses.</string>
+    <string name="curiosity_6">En 1508, Leonardo da Vinci diseñó un dispositivo de vidrio con agua para estudiar la visión. Se considera un precursor de las lentillas.</string>
+    <string name="curiosity_7">Las lentillas no son biodegradables. Tíralas al contenedor de restos, nunca al lavabo ni al inodoro.</string>
+    <string name="curiosity_8">Hay lentes permanentes que se implantan mediante cirugía. Se llaman lentes intraoculares.</string>
+    <string name="curiosity_9">Un par de lentillas diarias puede costar tan solo 1 € al día.</string>
+    <string name="shop_demo">Demo sin conexión</string>
+    <string name="shop_preview">Vista previa interna</string>
+    <string name="shop_headline">Compara precios de lentillas</string>
+    <string name="shop_intro">Compara la misma caja en varias tiendas. ¿Dónde quieres recibir tus lentillas?</string>
+    <string name="shop_italy">Entrega en Italia</string>
+    <string name="shop_demo_info">Productos y precios de ejemplo. No se pueden realizar compras.</string>
+    <string name="shop_info">Desde la comparación puedes abrir la web del vendedor. Tu graduación y tus reservas se quedan en tu dispositivo.</string>
+    <string name="shop_delivery_settings">Revisar el destino de entrega</string>
+    <string name="shop_open_seller">Abrir la ficha del producto en %1$s</string>
+    <string name="shop_link_error">No se ha podido abrir la web del vendedor.</string>
+    <string name="shop_refresh">Actualizar precios</string>
+    <string name="shop_deals">Ofertas</string>
+    <string name="shop_catalog">Catálogo</string>
+    <string name="shop_search">Marca o modelo</string>
+    <string name="shop_clear">Borrar búsqueda</string>
+    <string name="shop_loading">Comprobando precios…</string>
+    <string name="shop_no_deals">Ahora no hay ofertas. Puedes comparar modelos en el catálogo.</string>
+    <string name="shop_no_matches">No hay coincidencias entre los resultados cargados.</string>
+    <string name="shop_more">Mostrar más resultados</string>
+    <string name="shop_compare">Comparar precios</string>
+    <string name="shop_format">%1$s de %2$s</string>
+    <string name="shop_unknown">Total sin confirmar</string>
+    <string name="shop_delivered">Total con envío estimado</string>
+    <string name="shop_unit">%1$s por lentilla</string>
+    <string name="shop_estimate">Los totales para la misma cantidad incluyen el envío estimado. Consulta con el vendedor si tiene tu graduación.</string>
+    <string name="shop_delivery_free">Envío gratis</string>
+    <string name="shop_delivery_paid">%1$s de lentillas + %2$s de envío</string>
+    <string name="shop_delivery_unknown">%1$s sin envío. Se desconoce el coste del envío.</string>
+    <string name="shop_stock_unknown">Disponibilidad sin confirmar</string>
+    <string name="shop_observed">Consultado el %1$s</string>
+    <string name="shop_empty_compare">No hay precios disponibles para esta caja.</string>
+    <string name="shop_empty">No hay precios actualizados para entregas en Italia.</string>
+    <string name="shop_disabled">La comparación de precios está en pausa en Italia.</string>
+    <string name="shop_unsupported">El servicio aún no está disponible en Italia.</string>
+    <string name="shop_try">Reintentar</string>
+    <string name="shop_paused">El acceso a la vista previa está en pausa.</string>
+    <string name="shop_auth">No se ha podido verificar la app. Usa la versión de prueba instalada desde Google Play.</string>
+    <string name="shop_network">Sin conexión. Vuelve a intentarlo cuando tengas internet.</string>
+    <string name="shop_busy">El servicio está ocupado temporalmente.</string>
+    <string name="shop_changed">El catálogo ha cambiado. Actualiza los precios.</string>
+    <string name="shop_error">No se han podido verificar los precios.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d caja</item>
+        <item quantity="many">%1$d cajas</item>
+        <item quantity="other">%1$d cajas</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d lentilla</item>
+        <item quantity="many">%1$d lentillas</item>
+        <item quantity="other">%1$d lentillas</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s menos · %2$d vendedor</item>
+        <item quantity="many">%1$s menos que el segundo mejor precio entre %2$d vendedores</item>
+        <item quantity="other">%1$s menos que el segundo mejor precio entre %2$d vendedores</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Espera %1$d segundo antes de volver a intentarlo.</item>
+        <item quantity="many">Espera %1$d segundos antes de volver a intentarlo.</item>
+        <item quantity="other">Espera %1$d segundos antes de volver a intentarlo.</item>
+    </plurals>
+    <string name="favorite_tab">Favoritos</string>
+    <string name="favorite_add">Añadir esta caja a favoritos</string>
+    <string name="favorite_remove">Quitar esta caja de favoritos</string>
+    <string name="favorite_show">Mostrar el favorito vinculado</string>
+    <string name="favorite_about">Los favoritos se guardan en este dispositivo. Elige una caja para ver aquí un aviso cuando te queden 2 lentillas o menos en total. Puedes desactivarlo en cualquier momento.</string>
+    <string name="favorite_link">Mostrar si quedan pocas lentillas</string>
+    <string name="favorite_failed">No se han podido leer los favoritos en este dispositivo.</string>
+    <string name="favorite_empty">Toca el corazón al comparar precios para guardar esa caja en este dispositivo.</string>
+    <string name="favorite_unavailable">Por ahora no hay comparación de precios para esta caja.</string>
+    <string name="favorite_more">Carga más resultados para buscar esta caja.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Reserva baja · Queda %1$d lentilla</item>
+        <item quantity="many">Reserva baja · Quedan %1$d lentillas</item>
+        <item quantity="other">Reserva baja · Quedan %1$d lentillas</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">%1$d lentilla en total</item>
+        <item quantity="many">%1$d lentillas en total</item>
+        <item quantity="other">%1$d lentillas en total</item>
+    </plurals>
+    <string name="shop_click_choice">Compartir estadísticas de clics</string>
+    <string name="shop_click_explanation">Es opcional. Al abrir la web de un vendedor, MyLenses recibe el mercado, la tienda y la pestaña de origen para contar los clics. Se excluyen los productos y las graduaciones. Puedes cambiar tu elección en «Entrega en Italia».</string>
+    <string name="shop_click_error">Recuento en pausa. No se ha podido confirmar tu elección en este dispositivo.</string>
+    <string name="shop_click_disable">Volver a intentar desactivarlo</string>
+    <string name="shop_history">Historial de precios</string>
+    <string name="shop_history_show">Mostrar el historial de precios de %1$s</string>
+    <string name="shop_history_hide">Ocultar el historial de precios de %1$s</string>
+    <string name="shop_history_product">Precio del producto sin envío</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Solo un registro en los últimos 30 días (UTC)</item>
+        <item quantity="many">%1$d días con datos en los últimos 30 días (UTC)</item>
+        <item quantity="other">%1$d días con datos en los últimos 30 días (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Registro anterior</string>
+    <string name="shop_history_next">Registro siguiente</string>
+    <string name="shop_history_flat">El precio fue el mismo en todos los registros.</string>
+    <string name="shop_history_range">Mínimo %1$s · Máximo %2$s</string>
+</resources>

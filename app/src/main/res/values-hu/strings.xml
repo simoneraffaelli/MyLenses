@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">Lejárt a lencséid viselési ideje</string>
+    <string name="notification_body">A részletekért nyisd meg az alkalmazást.</string>
+    <string name="notification_silence_label">Némítás</string>
+    <string name="notification_left_title">Lejárt a bal lencséd viselési ideje</string>
+    <string name="notification_right_title">Lejárt a jobb lencséd viselési ideje</string>
+    <string name="settings_title">Beállítások</string>
+    <string name="settings_theme">Téma</string>
+    <string name="theme_system">Rendszer</string>
+    <string name="theme_light">Világos</string>
+    <string name="theme_dark">Sötét</string>
+    <string name="reminder_settings">Lencsecsere-emlékeztetők</string>
+    <string name="reminder_time">Napi emlékeztető időpontja</string>
+    <string name="reminder_description">A lejárat napjától mindennap nagyjából ebben a helyi időpontban kapsz emlékeztetőt. Ha a két lencse ugyanazon a napon jár le, csak egy értesítést kapsz.</string>
+    <string name="reminder_silence_info">A „Némítás” leállítja az értesítésben szereplő lencsék emlékeztetőit. Az aktuális lencsepár és az előzmények nem változnak.</string>
+    <string name="reminder_disabled">Az értesítések ki vannak kapcsolva. Nyisd meg az Android beállításait</string>
+    <string name="reminder_retry_read">Az időpont újbóli betöltése</string>
+    <string name="reminder_save_error">Nem sikerült menteni az emlékeztető időpontját. Próbáld újra.</string>
+    <string name="reminder_back">Vissza</string>
+    <string name="save_error">Nem sikerült menteni a módosításokat. Próbáld újra.</string>
+    <string name="pair_changed">A lencsepár megváltozott. Nyisd meg újra a szerkesztőt.</string>
+    <string name="sheet_close">Bezárás</string>
+    <string name="stocks_title">Készlet</string>
+    <string name="stocks_prompt">Hány lencséd maradt?</string>
+    <string name="stocks_available">Meglévő lencsék</string>
+    <string name="stocks_decrease">Egy lencse levonása</string>
+    <string name="stocks_increase">Egy lencse hozzáadása</string>
+    <string name="stocks_invalid">Nullát vagy pozitív egész számot adj meg.</string>
+    <string name="stocks_save">Készlet mentése</string>
+    <string name="stocks_reset">Készlet nullázása</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">lencse</item>
+        <item quantity="other">lencse</item>
+    </plurals>
+    <string name="editor_add">Új lencsék</string>
+    <string name="editor_edit">Lencsék szerkesztése</string>
+    <string name="editor_save_new">Lencsepár hozzáadása</string>
+    <string name="editor_save_changes">Módosítások mentése</string>
+    <string name="editor_retry">Újra</string>
+    <string name="editor_type">Lencsetípus</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d nap</item>
+        <item quantity="other">%1$s · %2$d nap</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d nap</string>
+    <string name="editor_calendar">Felbontás dátumának kiválasztása</string>
+    <string name="editor_day_strip">Felbontási dátumok</string>
+    <string name="editor_today">Ma</string>
+    <string name="editor_expiry">Lejárat</string>
+    <string name="editor_expired">Már lejárt</string>
+    <string name="editor_expires_today">Ma jár le</string>
+    <string name="editor_remove">Lencsék és emlékeztetők eltávolítása</string>
+    <string name="editor_remove_title">Eltávolítod a jelenlegi lencséket?</string>
+    <string name="editor_remove_message">Mindkét lencse eltűnik a kezdőlapról, és az emlékeztetőik megszűnnek. Az előzményeid és a készleted megmaradnak.</string>
+    <string name="editor_cancel">Mégse</string>
+    <string name="charts_period">Az elmúlt 90 napban használt lencsék</string>
+    <string name="charts_on_time">időben</string>
+    <string name="charts_within">Lejáratig</string>
+    <string name="charts_overdue">Lejárat után</string>
+    <string name="charts_total">Összesen</string>
+    <string name="charts_by_duration">Lencsék viselési idő szerint</string>
+    <string name="charts_unknown_duration">Ismeretlen időtartam</string>
+    <string name="charts_note">Minden lencsét külön számolunk, a jelenleg használtakat is.</string>
+    <string name="settings_rotate">Percenként új érdekesség</string>
+    <string name="nav_home">Kezdőlap</string>
+    <string name="home_loading">Lencsék betöltése…</string>
+    <string name="home_your_lenses">Lencséid</string>
+    <string name="home_empty">Nincs használatban lévő lencse</string>
+    <string name="home_no_reminder">Nincs emlékeztető</string>
+    <string name="home_add">Lencsepár hozzáadása</string>
+    <string name="home_add_hint">Mindkét lencsénél válaszd ki a felbontás dátumát és a lencse típusát.</string>
+    <string name="home_next">Következő csere</string>
+    <string name="home_late">Késik a csere</string>
+    <string name="home_replace">Cseréld le most</string>
+    <string name="home_tomorrow">Holnap</string>
+    <string name="home_both">Mindkét lencse</string>
+    <string name="home_left">Bal lencse</string>
+    <string name="home_right">Jobb lencse</string>
+    <string name="home_edit_left">Bal lencse szerkesztése</string>
+    <string name="home_edit_right">Jobb lencse szerkesztése</string>
+    <string name="home_expires">Lejárat: %1$s</string>
+    <string name="home_expired">Lejárt: %1$s</string>
+    <string name="home_another">Másik érdekesség</string>
+    <plurals name="home_days">
+        <item quantity="one">nap</item>
+        <item quantity="other">nap</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d lencse</item>
+        <item quantity="other">%1$d lencse</item>
+    </plurals>
+    <string name="settings_animations">Animációk</string>
+    <string name="settings_tilt">A telefon döntése</string>
+    <string name="settings_motion_reduced">Az Android kikapcsolta az animációkat. A beállításaid megmaradtak.</string>
+    <string name="settings_no_tilt">Nincs mozgásérzékelő. A szalagokat az ujjaddal is mozgathatod.</string>
+    <string name="settings_tilt_needs_motion">A döntés használatához kapcsold be az animációkat.</string>
+    <string name="eye_left">Bal</string>
+    <string name="eye_right">Jobb</string>
+    <string name="editor_open_date">Felbontás dátuma</string>
+    <string name="home_did_you_know">Tudtad?</string>
+    <string name="charts_empty">Még nincs adat</string>
+    <string name="shop_coming_soon">Hamarosan</string>
+    <string name="nav_stats">Statisztika</string>
+    <string name="nav_shop">Bolt</string>
+    <string-array name="lens_durations">
+        <item>Heti</item>
+        <item>Kétheti</item>
+        <item>Havi</item>
+        <item>Kéthavi</item>
+        <item>Négyhavi</item>
+        <item>Féléves</item>
+        <item>Éves</item>
+    </string-array>
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">A kontaktlencse nem tud „elveszni” a szemedben. A kötőhártya tasakot alkot, így a lencse nem csúszhat a szemgolyó mögé.</string>
+    <string name="curiosity_2">A korábban használt ápolófolyadék veszít a fertőtlenítő és tartósító hatásából. Naponta cseréld, akkor is, ha nem viselted a lencséidet.</string>
+    <string name="curiosity_3">Ha már hordasz szemüveget, a kontaktlencséhez akkor is külön recept kell. A megfelelő illeszkedéshez a lencse átmérője és alapgörbülete is számít.</string>
+    <string name="curiosity_4">Az 1960-as évek elején két csehszlovák kutató tervezte meg az első hidrogélből készült lágy kontaktlencséket.</string>
+    <string name="curiosity_5">A lencsetartó tokot sem lehet örökké használni. Érdemes 3–6 havonta lecserélni.</string>
+    <string name="curiosity_6">Leonardo da Vinci 1508-ban a látást tanulmányozva egy vízzel töltött üvegeszközt rajzolt. Ez a kontaktlencse elődjének tekinthető.</string>
+    <string name="curiosity_7">A kontaktlencsék biológiailag nem bomlanak le. Ne dobd őket a lefolyóba vagy a vécébe, hanem a vegyes hulladék közé.</string>
+    <string name="curiosity_8">Vannak olyan speciális lencsék, amelyeket műtéttel tartósan a szem belsejébe ültetnek. Ezek az úgynevezett intraokuláris lencsék.</string>
+    <string name="curiosity_9">Ma már akár napi 1 euróért is kapható egy pár egynapos kontaktlencse.</string>
+    <string name="shop_demo">Offline bemutató</string>
+    <string name="shop_preview">Belső előnézet</string>
+    <string name="shop_headline">Kontaktlencsék árainak összehasonlítása</string>
+    <string name="shop_intro">Hasonlítsd össze ugyanannak a kiszerelésnek az árát több boltban. Hová kéred a lencséket?</string>
+    <string name="shop_italy">Szállítás Olaszországba</string>
+    <string name="shop_demo_info">A termékek és árak csak példák. Vásárlásra nincs lehetőség.</string>
+    <string name="shop_info">Az árak összehasonlításakor megnyithatod az eladó weboldalát. A dioptriád és a készleted adatai a készülékeden maradnak.</string>
+    <string name="shop_delivery_settings">Szállítási cél ellenőrzése</string>
+    <string name="shop_open_seller">Termékoldal megnyitása itt: %1$s</string>
+    <string name="shop_link_error">Nem sikerült megnyitni az eladó weboldalát.</string>
+    <string name="shop_refresh">Árak frissítése</string>
+    <string name="shop_deals">Ajánlatok</string>
+    <string name="shop_catalog">Katalógus</string>
+    <string name="shop_search">Márka vagy modell</string>
+    <string name="shop_clear">Keresés törlése</string>
+    <string name="shop_loading">Árak ellenőrzése…</string>
+    <string name="shop_no_deals">Jelenleg nincs ajánlat. A katalógusban összehasonlíthatod a modelleket.</string>
+    <string name="shop_no_matches">A betöltött találatok között nincs egyezés.</string>
+    <string name="shop_more">További találatok</string>
+    <string name="shop_compare">Árak összehasonlítása</string>
+    <string name="shop_format">%1$s × %2$s</string>
+    <string name="shop_unknown">A végösszeg nem ismert</string>
+    <string name="shop_delivered">Becsült végösszeg szállítással</string>
+    <string name="shop_unit">%1$s / lencse</string>
+    <string name="shop_estimate">Az azonos mennyiségre számolt végösszegek a becsült szállítási díjat is tartalmazzák. Ellenőrizd az eladónál, hogy elérhető-e a dioptriád.</string>
+    <string name="shop_delivery_free">Ingyenes szállítás</string>
+    <string name="shop_delivery_paid">Lencsék: %1$s + szállítás: %2$s</string>
+    <string name="shop_delivery_unknown">%1$s szállítás nélkül. A szállítási díj nem ismert.</string>
+    <string name="shop_stock_unknown">Az elérhetőség nincs megerősítve</string>
+    <string name="shop_observed">Ellenőrizve: %1$s</string>
+    <string name="shop_empty_compare">Ehhez a kiszereléshez nincs elérhető ár.</string>
+    <string name="shop_empty">Olaszországi szállításhoz nincs friss ár.</string>
+    <string name="shop_disabled">Az árak összehasonlítása Olaszországban szünetel.</string>
+    <string name="shop_unsupported">Ez a szolgáltatás még nem érhető el Olaszországban.</string>
+    <string name="shop_try">Újra</string>
+    <string name="shop_paused">Az előnézet átmenetileg nem érhető el.</string>
+    <string name="shop_auth">Nem sikerült ellenőrizni az alkalmazást. Használd a Google Playről telepített tesztverziót.</string>
+    <string name="shop_network">Nincs internetkapcsolat. Próbáld újra, ha van kapcsolat.</string>
+    <string name="shop_busy">A szolgáltatás átmenetileg foglalt.</string>
+    <string name="shop_changed">A katalógus megváltozott. Frissítsd az árakat.</string>
+    <string name="shop_error">Nem sikerült ellenőrizni az árakat.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d doboz</item>
+        <item quantity="other">%1$d doboz</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d lencse</item>
+        <item quantity="other">%1$d lencse</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">Árelőny: %1$s · %2$d eladó</item>
+        <item quantity="other">Árelőny a másodikhoz képest: %1$s · %2$d eladó</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Próbáld újra %1$d másodperc múlva.</item>
+        <item quantity="other">Próbáld újra %1$d másodperc múlva.</item>
+    </plurals>
+    <string name="favorite_tab">Kedvencek</string>
+    <string name="favorite_add">Kiszerelés hozzáadása a kedvencekhez</string>
+    <string name="favorite_remove">Kiszerelés eltávolítása a kedvencek közül</string>
+    <string name="favorite_show">Kapcsolt kedvenc megjelenítése</string>
+    <string name="favorite_about">A kedvencek ezen a készüléken maradnak. Válassz egy kiszerelést, és itt emlékeztetünk, ha összesen legfeljebb 2 lencséd marad. Az emlékeztetőt bármikor kikapcsolhatod.</string>
+    <string name="favorite_link">Jelzés, ha kevés a lencse</string>
+    <string name="favorite_failed">Nem sikerült betölteni a készüléken mentett kedvenceket.</string>
+    <string name="favorite_empty">Az árak összehasonlításakor koppints a szívre, hogy az adott kiszerelést elmentsd erre a készülékre.</string>
+    <string name="favorite_unavailable">Ennél a kiszerelésnél most nem lehet összehasonlítani az árakat.</string>
+    <string name="favorite_more">A kiszerelés kereséséhez tölts be további találatokat.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Fogy a készlet · %1$d lencse maradt</item>
+        <item quantity="other">Fogy a készlet · %1$d lencse maradt</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">Összesen %1$d lencse</item>
+        <item quantity="other">Összesen %1$d lencse</item>
+    </plurals>
+    <string name="shop_click_choice">Kattintási statisztikák megosztása</string>
+    <string name="shop_click_explanation">A megosztás választható. Az eladó oldalának megnyitásakor a MyLenses a kattintások számlálásához megkapja a piac, a bolt és a kiinduló lap adatait. A terméket és a dioptriát nem küldjük el. A „Szállítás Olaszországba” résznél módosíthatod a döntésed.</string>
+    <string name="shop_click_error">A számlálás szünetel. Nem sikerült megerősíteni a választásodat ezen a készüléken.</string>
+    <string name="shop_click_disable">Próbáld újra kikapcsolni</string>
+    <string name="shop_history">Árelőzmények</string>
+    <string name="shop_history_show">Árelőzmények megjelenítése – %1$s</string>
+    <string name="shop_history_hide">Árelőzmények elrejtése – %1$s</string>
+    <string name="shop_history_product">Termékár szállítás nélkül</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Az elmúlt 30 napból %1$d napra van áradat (UTC)</item>
+        <item quantity="other">Az elmúlt 30 napból %1$d napra van áradat (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Előző áradat</string>
+    <string name="shop_history_next">Következő áradat</string>
+    <string name="shop_history_flat">Mindig ugyanazt az árat rögzítettük.</string>
+    <string name="shop_history_range">Minimum %1$s · maximum %2$s</string>
+</resources>

@@ -73,6 +73,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Keep every supported language available offline after a device language change.
+    androidResources {
+        localeFilters += setOf("en", "it", "ru", "pl", "es", "fr", "nl", "de", "uk", "pt", "hi", "hu", "cs", "el")
+    }
+    bundle {
+        language { enableSplit = false }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
