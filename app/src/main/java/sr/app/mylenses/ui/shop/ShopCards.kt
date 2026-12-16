@@ -148,7 +148,7 @@ internal fun CompareSheet(
     busy: Boolean,
     dismiss: () -> Unit,
     sellerUrl: (StoreOffer) -> String?,
-    sellerOpened: () -> Unit
+    sellerOpened: (StoreOffer) -> Unit
 ) {
     val sheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -186,7 +186,7 @@ internal fun CompareSheet(
 }
 
 @Composable
-private fun Seller(offer: StoreOffer, sellerUrl: (StoreOffer) -> String?, sellerOpened: () -> Unit) {
+private fun Seller(offer: StoreOffer, sellerUrl: (StoreOffer) -> String?, sellerOpened: (StoreOffer) -> Unit) {
     val context = LocalContext.current
     val linked = sellerUrl(offer) != null
     val action = if (!linked) Modifier else Modifier.clickable(
@@ -194,7 +194,7 @@ private fun Seller(offer: StoreOffer, sellerUrl: (StoreOffer) -> String?, seller
     ) {
         // Check the current comparison and expiry again at the actual tap.
         val url = sellerUrl(offer) ?: return@clickable
-        if (context.openSellerPage(url)) sellerOpened()
+        if (context.openSellerPage(url)) sellerOpened(offer)
         else Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
     }
     Column(Modifier.fillMaxWidth().then(action).padding(top = 14.dp, bottom = 4.dp),

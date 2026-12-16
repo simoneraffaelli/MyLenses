@@ -10,6 +10,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import sr.app.mylenses.utils.data.store.ClickSource
 import sr.app.mylenses.utils.data.store.MarketStatus
 import sr.app.mylenses.utils.data.store.StoreContext
 import sr.app.mylenses.utils.data.store.StoreDeal
@@ -68,6 +69,7 @@ internal class ShopViewModel(
         tab = if (saved.get<Boolean>("catalog") == true) ShopTab.CATALOG else ShopTab.DEALS
     ))
     val uiState = state.asStateFlow()
+    val clicks get() = if (source.mode == "live") source.clicks else null
     private var active = false
     private var reading: Job? = null
     private var expiry: Job? = null
@@ -191,8 +193,11 @@ internal class ShopViewModel(
         return offer.productUrl()
     }
 
-    fun sellerOpened() {
+    fun sellerOpened(offer: StoreOffer) {
+        if (sellerUrl(offer) == null) return
         returnToSeller = state.value.comparison
+        val origin = if (state.value.tab == ShopTab.DEALS) ClickSource.DEALS else ClickSource.CATALOG
+        clicks?.opened(offer.shopId, origin)
     }
 
     fun dismiss() {

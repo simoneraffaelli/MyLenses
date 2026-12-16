@@ -51,6 +51,7 @@ import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.store.MarketStatus
+import sr.app.mylenses.utils.data.store.StoreClicks
 import sr.app.mylenses.utils.data.store.StoreError
 
 @Composable
@@ -61,7 +62,7 @@ internal fun ShopRoute(model: ShopViewModel) {
         onStopOrDispose { model.stop() }
     }
     if (!state.entered) {
-        ShopWelcome(model::enter)
+        ShopWelcome(model::enter, model.clicks)
         return
     }
 
@@ -185,7 +186,7 @@ private fun NoMatches() {
 }
 
 @Composable
-private fun ShopWelcome(onEnter: () -> Unit) {
+private fun ShopWelcome(onEnter: () -> Unit, clicks: StoreClicks?) {
     IndacoPage {
         IndacoPanel {
             Column(
@@ -218,6 +219,7 @@ private fun ShopWelcome(onEnter: () -> Unit) {
                 )
             }
         }
+        if (clicks != null) ShopClickSettings(clicks)
     }
 }
 

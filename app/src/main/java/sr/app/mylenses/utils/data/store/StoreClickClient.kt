@@ -1,0 +1,37 @@
+package sr.app.mylenses.utils.data.store
+
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody
+import okio.BufferedSink
+
+internal fun interface ClickTransport {
+    fun send(shopId: String, source: ClickSource, token: String): Boolean
+}
+
+// Called only on the release pilot's IO scope after the seller intent has succeeded.
+internal class StoreClickClient(private val factory: Call.Factory = storeHttpClient()) : ClickTransport {
+    override fun send(shopId: String, source: ClickSource, token: String): Boolean {
+        val json = buildJsonObject {
+            put("market", "IT")
+            put("shop_id", shopId)
+            put("source", source.key)
+        }.toString()
+        val body = object : RequestBody() {
+            override fun contentType() = "application/json".toMediaType()
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) {
+                sink.writeUtf8(json)
+            }
+        }
+        val request = Request.Builder()
+            .url("https://api.mylenses.app/v1/store/clicks")
+            .header("X-Firebase-AppCheck", token)
+            .post(body)
+            .build()
+        return factory.newCall(request).execute().use { it.isSuccessful }
+    }
+}
