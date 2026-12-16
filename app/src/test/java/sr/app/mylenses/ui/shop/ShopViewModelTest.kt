@@ -24,7 +24,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import sr.app.mylenses.utils.data.store.ClickSource
+import sr.app.mylenses.utils.data.store.ClickTransport
+import sr.app.mylenses.utils.data.store.FakeClickPreferences
 import sr.app.mylenses.utils.data.store.MarketStatus
+import sr.app.mylenses.utils.data.store.StoreClicks
+import sr.app.mylenses.utils.data.store.StoreTokenSource
 import sr.app.mylenses.utils.data.store.StoreDeal
 import sr.app.mylenses.utils.data.store.StoreDecoder
 import sr.app.mylenses.utils.data.store.StoreError
@@ -136,6 +141,45 @@ class ShopViewModelTest {
         ).forEach { url -> assertNull(url, offer.copy(url = url).productUrl()) }
     }
 
+    @Test
+    fun onlySuccessfulLiveHandoffsCountOnceAndRememberTheOriginatingTab() = runShopTest {
+        val seen = mutableListOf<Pair<String, ClickSource>>()
+        val clicks = StoreClicks(
+            FakeClickPreferences(), StoreTokenSource { "test" },
+            ClickTransport { shop, origin, _ -> seen.add(shop to origin) }, backgroundScope
+        )
+        source.clicks = clicks
+        runCurrent()
+        clicks.setEnabled(true)
+        runCurrent()
+        assertNull(model.clicks)
+        model.start()
+        model.enter()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        model.sellerOpened(state.offers.first()) // Offline demo.
+        model.stop()
+        runCurrent()
+        assertTrue(seen.isEmpty())
+
+        val offer = visitSeller()
+        model.start()
+        runCurrent()
+        assertEquals(listOf(offer.shopId to ClickSource.CATALOG), seen)
+        model.dismiss()
+        model.select(ShopTab.DEALS)
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        model.sellerOpened(offer.copy(url = "https://www.adrialenti.it/different-lenti"))
+        runCurrent()
+        assertEquals(1, seen.size)
+        model.sellerOpened(offer)
+        runCurrent()
+        assertEquals(listOf(offer.shopId to ClickSource.CATALOG, offer.shopId to ClickSource.DEALS), seen)
+    }
+
     private fun TestScope.visitSeller(): StoreOffer {
         source.mode = "live"
         source.livePayload = true
@@ -149,7 +193,7 @@ class ShopViewModelTest {
         val offer = state.offers.first()
         assertEquals(offer.url, model.sellerUrl(offer))
         assertNull(model.sellerUrl(offer.copy(url = "https://www.adrialenti.it/different-lenti")))
-        model.sellerOpened()
+        model.sellerOpened(offer)
         model.stop()
         assertNull(model.sellerUrl(offer))
         return offer
@@ -299,6 +343,7 @@ class ShopViewModelTest {
         ).jsonObject
 
         override var mode = "offline"
+        override var clicks: StoreClicks? = null
         var livePayload = false
         var removeSmallPack = false
         val calls = mutableListOf<String>()

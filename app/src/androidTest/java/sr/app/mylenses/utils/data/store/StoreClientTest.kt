@@ -6,6 +6,7 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,6 +16,29 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StoreClientTest {
+    @Test
+    fun sellerClickIsASingleAuthenticatedPostWithOnlyThreeFields() {
+        var attempts = 0
+        val client = StoreClickClient(storeHttpClient().newBuilder().addInterceptor { chain ->
+            val request = chain.request()
+            attempts++
+            assertEquals("POST", request.method)
+            assertEquals("https://api.mylenses.app/v1/store/clicks", request.url.toString())
+            assertEquals(setOf("X-Firebase-AppCheck"), request.headers.names())
+            assertEquals("test-only", request.header("X-Firebase-AppCheck"))
+            val body = checkNotNull(request.body)
+            assertTrue(body.isOneShot())
+            assertEquals("application/json", body.contentType().toString())
+            val buffer = Buffer()
+            body.writeTo(buffer)
+            assertEquals("""{"market":"IT","shop_id":"mille","source":"deals"}""", buffer.readUtf8())
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(204).message("No Content").body("".toResponseBody()).build()
+        }.build())
+        assertTrue(client.send("mille", ClickSource.DEALS, "test-only"))
+        assertEquals(1, attempts)
+    }
+
     @Test
     fun onlyFixedHttpsRoutesReceiveAppCheckAndConditionalHeaders() = runBlocking {
         val http = storeHttpClient()
