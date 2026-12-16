@@ -5,18 +5,22 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.Espresso.pressBackUnconditionally
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -95,6 +99,31 @@ class ShopNavigationTest {
         }
     }
 
+    @Test
+    fun offlinePilotComparesOneFormatAndFiltersCatalogAfterRecreation() {
+        assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
+        val app = MyLensesApp.instance
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.onNodeWithContentDescription(StringsManager.get("store")).performClick()
+            compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
+            compose.onNodeWithText("Aria Daily").assertIsDisplayed().performClick()
+            val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
+            close.assertIsDisplayed()
+            compose.onNodeWithText("Corallo").performScrollTo().assertIsDisplayed()
+            pressBack()
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("Corallo")).fetchSemanticsNodes().isEmpty()
+            }
+            val catalog = app.getString(R.string.shop_catalog)
+            compose.onNodeWithText(catalog).performClick()
+            scenario.recreate()
+            compose.onNodeWithText(catalog).assertIsSelected()
+            compose.onNode(hasSetTextAction()).performTextReplacement("Vela")
+            compose.onNodeWithText("Vela Toric").assertExists()
+            compose.onNodeWithText("Aria Daily").assertDoesNotExist()
+        }
+    }
+
     private fun ActivityScenario<MainActivity>.checkBackExits() {
         pressBackUnconditionally()
         // Android can either finish the root activity or move the task to the background.
@@ -103,7 +132,12 @@ class ShopNavigationTest {
 
     private fun checkShop() {
         checkTabWithoutHeader(StringsManager.get("store"))
-        compose.onNodeWithText(StringsManager.get("comingSoon")).assertIsDisplayed().assertHasNoClickAction()
+        if (BuildConfig.STORE_PILOT) {
+            compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_headline)).assertIsDisplayed()
+            compose.onNodeWithText(StringsManager.get("comingSoon")).assertDoesNotExist()
+        } else {
+            compose.onNodeWithText(StringsManager.get("comingSoon")).assertIsDisplayed().assertHasNoClickAction()
+        }
     }
 
     private fun checkTabWithoutHeader(label: String) {

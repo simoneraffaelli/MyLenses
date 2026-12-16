@@ -15,9 +15,9 @@ class Play:
         self.tracks = {"internal": [release(108)], "production": [release(107)]}
         self.calls = []
         self.state = "PUBLISHED"
-        self.fail = None
+        self.fail: str | None = None
         self.code = 108
-        self.digest = None
+        self.digest: str | None = None
 
     def __call__(self, method, path, body=None):
         self.calls.append((method, path, body))
@@ -28,12 +28,20 @@ class Play:
         edit = BASE + "/edits/test"
         if path == edit + "/tracks" and method == "GET":
             return {"tracks": [{"track": t, "releases": r} for t, r in self.tracks.items()]}
-        if path == "/upload" + edit + "/bundles?uploadType=media" and method == "POST":
+        return self.track_call(method, path, body, edit)
+
+    def track_call(self, method, path, body, edit):
+        if method == "POST" and path == "/upload" + edit + "/bundles?uploadType=media":
+            if not isinstance(body, bytes):
+                raise AssertionError("Expected bundle bytes")
             return {"versionCode": self.code, "sha256": self.digest or hashlib.sha256(body).hexdigest()}
         if path in [f"{BASE}/tracks/{t}/releases" for t in self.tracks] and method == "GET":
             return {"releases": [{"releaseLifecycleState": "RELEASE_LIFECYCLE_STATE_" + self.state,
                                   "activeArtifacts": [{"versionCode": self.code}]}]}
-        if method == "PUT" and path == edit + "/tracks/" + body["track"]:
+        return self.edit_call(method, path, body, edit)
+
+    def edit_call(self, method, path, body, edit):
+        if method == "PUT" and isinstance(body, dict) and path == edit + "/tracks/" + body["track"]:
             return body
         if method == "POST" and path in (edit + ":validate", edit + ":commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW"):
             return {"id": "test"}
@@ -68,6 +76,16 @@ class ReleaseTest(unittest.TestCase):
         for locale in ("it-IT", "en-US"):
             path = Path(__file__).resolve().parents[2] / "release-notes/108" / f"{locale}.txt"
             self.assertIn(len(path.read_text(encoding="utf-8").strip()), range(1, 501))
+
+    def test_store_pilot_cannot_reach_production(self):
+        (self.root / "release-notes/108/store-pilot.md").touch()
+        for operation in (PROMOTE, COMPLETE):
+            with self.assertRaisesRegex(ValueError, "internal only"):
+                self.send(operation)
+        self.assertEqual(self.play.calls, [])
+        self.play.tracks["internal"] = []
+        self.send(INTERNAL)
+        self.assertEqual(self.play.writes()[0]["track"], "internal")
 
     def test_internal_upload_on_recognized_tracks(self):
         for track in ("internal", "qa"):

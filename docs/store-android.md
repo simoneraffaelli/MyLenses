@@ -1,6 +1,16 @@
 # Negozio Android · client del pilota
 
-La scheda resta su Coming Soon. Aprire l'app, le scorte o la scheda non interroga il catalogo. Il collegamento alla UI e il consenso alla pubblicazione restano separati. Le risposte del pilota devono avere `publishable=false`.
+La versione 109 è riservata ai test interni. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Gli acquisti e i link esterni restano disattivati.
+
+| Variante | Dati e accesso |
+| --- | --- |
+| Debug 109 | Esempi sintetici locali con etichetta Demo offline. Nessun accesso Firebase o HTTP per il Negozio. |
+| Release 109 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
+| Versione senza marcatore | Coming Soon. Nessun modello o richiesta del Negozio nella navigazione attiva. |
+
+La scelta di consegna e la vista corrente sopravvivono alla ricreazione della schermata. Il testo cercato resta in memoria e filtra soltanto i modelli caricati. Non vengono lette le lenti salvate sul dispositivo.
+
+La lista Offerte carica 20 confronti per volta. Il Catalogo richiede 100 modelli con le opzioni e il prezzo migliore, senza chiamate per ogni riga. La scheda di confronto mostra al massimo 100 prezzi dello stesso modello, formato e numero di scatole. Una revisione cambiata durante il confronto chiude la scheda e ricarica la lista. Un mercato inattivo o un errore rimuove i prezzi precedenti.
 
 ## Lettura
 
@@ -41,4 +51,11 @@ La variante release usa Play Integrity. Solo debug include il provider debug. No
 
 Eseguire `./gradlew :app:testDebugUnitTest` per il repository e `./gradlew :app:connectedDebugAndroidTest` su emulatore per il client HTTP. Il campione `app/src/test/resources/store/mobile.json` proviene dalle sei risposte offline di `backend.store.endpoint` sul catalogo sintetico dei test del backend. Il test di Retrofit intercetta le richieste prima della rete.
 
-Per la prima prova reale servirà una build sul canale interno di Play con una lettura esplicita collegata alla UI e il backend abilitato alla sola app release. Verificare mercati, primo catalogo, riconvalida, canale sospeso e funzionamento di scorte e promemoria. Questa fase non abilita l'accesso remoto e non pubblica una build.
+## Prova con Google Play
+
+1. Verificare che il codice 109 sia libero e che la 108 non debba più essere promossa dal canale interno. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con codice 109.
+2. Installare dal canale interno con un account di test. Non usare l'APK di debug per verificare Play Integrity. Con accesso Android sospeso sul server, scegliere **Consegna in Italia** e verificare che non compaiano prezzi. Controllare scorte e promemoria.
+3. Per la prova autorizzata abilitare `ML_APP_CHECK_ENABLED=true` sul backend configurato con il solo App ID di release, applicare la modifica e riprovare. Controllare offerte, catalogo, confronto con spedizione, ricerca, aggiornamento e ritorno in primo piano. Non copiare token nei log.
+4. A fine prova riportare il canale Android su `false` e applicare la modifica. Verificare che un aggiornamento tolga le schede precedenti. Il test di accesso non autorizza la pubblicazione dei dati.
+
+Se il rilascio del pilota viene annullato, il marcatore della 109 va comunque conservato. Per la produzione usare un nuovo codice senza marcatore.

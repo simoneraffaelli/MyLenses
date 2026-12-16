@@ -7,6 +7,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
+internal val PRODUCT_ID = Regex("[a-z0-9]+(?:-[a-z0-9]+)*")
+
 @Serializable
 internal enum class MarketStatus {
     @SerialName("ready") READY,
@@ -84,7 +86,7 @@ internal data class StoreProduct(
     val options: List<StoreOption>
 ) {
     init {
-        require(options.isNotEmpty())
+        require(id.matches(PRODUCT_ID) && options.isNotEmpty())
     }
 }
 
@@ -97,7 +99,7 @@ internal data class StoreOption(
     val best: StoreOffer? = null
 ) {
     init {
-        require(pack > 0 && boxes > 0 && sellers > 0 && deliveredSellers in 0..sellers)
+        require(pack in 1..9999 && boxes in 1..9999 && sellers > 0 && deliveredSellers in 0..sellers)
         if (best != null) {
             require(best.pack == pack && best.boxes == boxes && best.totalCents != null)
             require(best.availability == Availability.IN_STOCK)
@@ -135,7 +137,7 @@ internal data class StoreOffer(
     init {
         val link = URI.create(url)
         require(link.scheme == "https" && link.host != null && link.userInfo == null)
-        require(pack > 0 && boxes > 0 && lenses.toLong() == pack.toLong() * boxes)
+        require(pack in 1..9999 && boxes in 1..9999 && lenses.toLong() == pack.toLong() * boxes)
         require(amountCents > 0 && unit.matches(UNIT))
         if (shippingCents == null) {
             require(totalCents == null && deliveredUnit == null)
@@ -166,6 +168,7 @@ internal data class StoreDeal(
     val history: StoreHistory?
 ) {
     init {
+        require(productId.matches(PRODUCT_ID))
         require(operators >= 3 && gapCents > 0 && offer.totalCents != null)
         require(offer.availability == Availability.IN_STOCK && historyConfirmed == (history?.material == true))
     }

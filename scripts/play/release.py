@@ -99,14 +99,22 @@ def production(api, tracks, code, operation):
             "Check the current production version and retained artifacts.")
     if operation == PROMOTE:
         require(len(stable) == len(current) == 1, "Expected one stable production release.")
-        track = internal_track(tracks)
-        source = tracks[track]
-        require(len(source) == 1 and source[0]["status"] == "completed"
-                and source[0]["versionCodes"] == [code], "Check the active internal version.")
-        require_published(api, track, code)
-        return {**source[0], "status": "inProgress", "userFraction": FRACTION}
+        return promote(api, tracks, code)
 
     require(operation == COMPLETE, "Unknown release operation.")
+    return complete_rollout(api, current, stable, code)
+
+
+def promote(api, tracks, code):
+    track = internal_track(tracks)
+    source = tracks[track]
+    require(len(source) == 1 and source[0]["status"] == "completed"
+            and source[0]["versionCodes"] == [code], "Check the active internal version.")
+    require_published(api, track, code)
+    return {**source[0], "status": "inProgress", "userFraction": FRACTION}
+
+
+def complete_rollout(api, current, stable, code):
     staged = [r for r in current if r["status"] == "inProgress"]
     require(len(staged) == 1 and len(current) == len(stable) + 1
             and staged[0]["versionCodes"] == [code]
@@ -122,7 +130,9 @@ def publish(operation, code, bundle=None, api=request, root=Path(".")):
     require(re.fullmatch(r"[1-9][0-9]{0,9}", code), "Enter a numeric version code.")
     require(operation in (INTERNAL, PROMOTE, COMPLETE), "Unknown release operation.")
     require((bundle is not None) == (operation == INTERNAL), "Only internal testing accepts a bundle.")
-    release = candidate(code, root) if operation == INTERNAL else None
+    pilot = root / "release-notes" / code / "store-pilot.md"
+    require(operation == INTERNAL or not pilot.exists(), "Store pilot builds are internal only.")
+    release = candidate(code, root) if operation == INTERNAL else {}
     edit_id = api("POST", f"{BASE}/edits", {})["id"]
     edit = f"{BASE}/edits/{quote(edit_id, safe='')}"
     try:

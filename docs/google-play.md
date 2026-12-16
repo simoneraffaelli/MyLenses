@@ -1,6 +1,12 @@
 # Release MyLenses on Google Play
 
-The [Google Play workflow](../.github/workflows/google-play.yml) runs only on manual dispatch from `main` in `simoneraffaelli/MyLenses`. The app ID is `com.raffinato.contactlensreminder`. Both this workflow and the version bump must reach `main` before releasing 2.0.0 (108).
+The [Google Play workflow](../.github/workflows/google-play.yml) runs only on manual dispatch from `main` in `simoneraffaelli/MyLenses`. The app ID is `com.raffinato.contactlensreminder`. The workflow and the version bump must reach `main` before publishing a release.
+
+## Internal Store pilot
+
+The [Store pilot](store-android.md) reserves version 109. Confirm the code is unused in Play Console. If the preceding internal release still needs promotion, finish that step before replacing the active internal track.
+
+The file `release-notes/109/store-pilot.md` enables the Store for that code and prevents both production operations in the publishing script. Keep the marker in Git even after moving to another version. The script cannot prevent manual Play Console actions. Never promote this bundle manually. For a public build use a higher unmarked code and its own notes.
 
 ## One-time setup
 
