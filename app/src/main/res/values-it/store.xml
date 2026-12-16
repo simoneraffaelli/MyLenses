@@ -39,18 +39,22 @@
     <string name="shop_error">Non è stato possibile verificare i prezzi.</string>
     <plurals name="shop_boxes">
         <item quantity="one">%1$d confezione</item>
+        <item quantity="many">%1$d confezioni</item>
         <item quantity="other">%1$d confezioni</item>
     </plurals>
     <plurals name="shop_lenses">
         <item quantity="one">%1$d lente</item>
+        <item quantity="many">%1$d lenti</item>
         <item quantity="other">%1$d lenti</item>
     </plurals>
     <plurals name="shop_gap">
         <item quantity="one">%1$s in meno · %2$d venditore</item>
+        <item quantity="many">%1$s in meno del secondo prezzo su %2$d venditori</item>
         <item quantity="other">%1$s in meno del secondo prezzo su %2$d venditori</item>
     </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Attendi %1$d secondo prima di riprovare.</item>
+        <item quantity="many">Attendi %1$d secondi prima di riprovare.</item>
         <item quantity="other">Attendi %1$d secondi prima di riprovare.</item>
     </plurals>
 </resources>
