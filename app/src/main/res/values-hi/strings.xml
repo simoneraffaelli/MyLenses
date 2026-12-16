@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">आपके लेंस बदलने का समय हो गया है</string>
+    <string name="notification_body">जानकारी के लिए ऐप खोलें।</string>
+    <string name="notification_silence_label">रिमाइंडर रोकें</string>
+    <string name="notification_left_title">बायाँ लेंस बदलने का समय हो गया है</string>
+    <string name="notification_right_title">दायाँ लेंस बदलने का समय हो गया है</string>
+    <string name="settings_title">सेटिंग</string>
+    <string name="settings_theme">थीम</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="reminder_settings">लेंस बदलने के रिमाइंडर</string>
+    <string name="reminder_time">रोज़ के रिमाइंडर का समय</string>
+    <string name="reminder_description">लेंस बदलने की तारीख से हर दिन स्थानीय समय के अनुसार लगभग इसी समय रिमाइंडर मिलेगा। अगर दोनों लेंस एक ही दिन बदलने हैं, तो एक ही सूचना मिलेगी।</string>
+    <string name="reminder_silence_info">“रिमाइंडर रोकें” पर टैप करने से उस सूचना में बताए गए लेंस के रिमाइंडर बंद हो जाएँगे। इस्तेमाल में मौजूद लेंस की जोड़ी और पिछले रिकॉर्ड में कोई बदलाव नहीं होगा।</string>
+    <string name="reminder_disabled">सूचनाएँ बंद हैं। Android की सेटिंग खोलें</string>
+    <string name="reminder_retry_read">रिमाइंडर का समय फिर से लोड करें</string>
+    <string name="reminder_save_error">रिमाइंडर का समय सेव नहीं हुआ। फिर कोशिश करें।</string>
+    <string name="reminder_back">वापस</string>
+    <string name="save_error">बदलाव सेव नहीं हुए। फिर कोशिश करें।</string>
+    <string name="pair_changed">लेंस की जोड़ी बदल गई है। बदलाव करने के लिए इस स्क्रीन को फिर से खोलें।</string>
+    <string name="sheet_close">बंद करें</string>
+    <string name="stocks_title">स्टॉक</string>
+    <string name="stocks_prompt">आपके पास कितने लेंस बचे हैं?</string>
+    <string name="stocks_available">उपलब्ध लेंस</string>
+    <string name="stocks_decrease">एक लेंस घटाएँ</string>
+    <string name="stocks_increase">एक लेंस जोड़ें</string>
+    <string name="stocks_invalid">शून्य या उससे बड़ी कोई पूर्ण संख्या डालें।</string>
+    <string name="stocks_save">स्टॉक सेव करें</string>
+    <string name="stocks_reset">स्टॉक शून्य करें</string>
+    <!-- The count is displayed separately beside this unit. -->
+    <plurals name="stocks_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">लेंस</item>
+        <item quantity="other">लेंस</item>
+    </plurals>
+    <string name="editor_add">नए लेंस</string>
+    <string name="editor_edit">लेंस की जानकारी बदलें</string>
+    <string name="editor_save_new">जोड़ी जोड़ें</string>
+    <string name="editor_save_changes">बदलाव सेव करें</string>
+    <string name="editor_retry">फिर कोशिश करें</string>
+    <string name="editor_type">लेंस का प्रकार</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d दिन</item>
+        <item quantity="other">%1$s · %2$d दिन</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d दिन</string>
+    <string name="editor_calendar">पैक खोलने की तारीख चुनें</string>
+    <string name="editor_day_strip">पैक खोलने की तारीखें</string>
+    <string name="editor_today">आज</string>
+    <string name="editor_expiry">बदलने की तारीख</string>
+    <string name="editor_expired">बदलने की तारीख बीत गई</string>
+    <string name="editor_expires_today">आज बदलें</string>
+    <string name="editor_remove">लेंस और रिमाइंडर हटाएँ</string>
+    <string name="editor_remove_title">इस्तेमाल में मौजूद लेंस हटाएँ?</string>
+    <string name="editor_remove_message">होम स्क्रीन से दोनों लेंस हट जाएँगे और उनके रिमाइंडर बंद हो जाएँगे। आपके पिछले रिकॉर्ड और स्टॉक में कोई बदलाव नहीं होगा।</string>
+    <string name="editor_cancel">रद्द करें</string>
+    <string name="charts_period">पिछले 90 दिनों में इस्तेमाल किए गए लेंस</string>
+    <string name="charts_on_time">समय पर</string>
+    <string name="charts_within">बदलने की तारीख तक</string>
+    <string name="charts_overdue">बदलने की तारीख के बाद</string>
+    <string name="charts_total">कुल</string>
+    <string name="charts_by_duration">इस्तेमाल की अवधि के अनुसार लेंस</string>
+    <string name="charts_unknown_duration">अवधि पता नहीं है</string>
+    <string name="charts_note">हर लेंस अलग से गिना जाता है। इसमें अभी इस्तेमाल हो रहे लेंस भी शामिल हैं।</string>
+    <string name="settings_rotate">हर मिनट एक नई रोचक बात दिखाएँ</string>
+    <string name="nav_home">होम</string>
+    <string name="home_loading">लेंस की जानकारी लोड हो रही है…</string>
+    <string name="home_your_lenses">आपके लेंस</string>
+    <string name="home_empty">कोई लेंस इस्तेमाल में नहीं है</string>
+    <string name="home_no_reminder">कोई रिमाइंडर नहीं</string>
+    <string name="home_add">जोड़ी जोड़ें</string>
+    <string name="home_add_hint">हर लेंस के लिए पैक खोलने की तारीख और लेंस का प्रकार चुनें।</string>
+    <string name="home_next">अगली बार लेंस बदलें</string>
+    <string name="home_late">लेंस बदलने में देरी हुई</string>
+    <string name="home_replace">अभी बदलें</string>
+    <string name="home_tomorrow">कल</string>
+    <string name="home_both">दोनों लेंस</string>
+    <string name="home_left">बायाँ लेंस</string>
+    <string name="home_right">दायाँ लेंस</string>
+    <string name="home_edit_left">बाएँ लेंस की जानकारी बदलें</string>
+    <string name="home_edit_right">दाएँ लेंस की जानकारी बदलें</string>
+    <string name="home_expires">%1$s को बदलें</string>
+    <string name="home_expired">%1$s को बदलना था</string>
+    <string name="home_another">एक और रोचक बात दिखाएँ</string>
+    <!-- The count is displayed separately beside this unit. -->
+    <plurals name="home_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">दिन</item>
+        <item quantity="other">दिन</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d लेंस</item>
+        <item quantity="other">%1$d लेंस</item>
+    </plurals>
+    <string name="settings_animations">ऐनिमेशन</string>
+    <string name="settings_tilt">फ़ोन का झुकाव</string>
+    <string name="settings_motion_reduced">Android ने ऐनिमेशन बंद कर दिए हैं। आपकी सेटिंग सेव हैं।</string>
+    <string name="settings_no_tilt">मोशन सेंसर उपलब्ध नहीं है। आप उँगली से रिबन खिसका सकते हैं।</string>
+    <string name="settings_tilt_needs_motion">फ़ोन झुकाकर इस्तेमाल करने के लिए ऐनिमेशन चालू करें।</string>
+    <string name="eye_left">बायाँ</string>
+    <string name="eye_right">दायाँ</string>
+    <string name="editor_open_date">पैक खोलने की तारीख</string>
+    <string name="home_did_you_know">क्या आप जानते हैं?</string>
+    <string name="charts_empty">अभी कोई डेटा नहीं है</string>
+    <string name="shop_coming_soon">जल्द आ रहा है</string>
+    <string name="nav_stats">आँकड़े</string>
+    <string name="nav_shop">स्टोर</string>
+    <string-array name="lens_durations">
+        <item>साप्ताहिक</item>
+        <item>हर दो हफ़्ते</item>
+        <item>मासिक</item>
+        <item>हर दो महीने</item>
+        <item>हर चार महीने</item>
+        <item>हर छह महीने</item>
+        <item>सालाना</item>
+    </string-array>
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">कॉन्टैक्ट लेंस आँख के पीछे नहीं जा सकते। आँख के सामने के हिस्से को ढकने वाली झिल्ली, जिसे कंजंक्टाइवा कहते हैं, उनका रास्ता रोकती है।</string>
+    <string name="curiosity_2">पिछले दिन का लेंस सॉल्यूशन कीटाणुओं से पूरी तरह बचाव नहीं कर पाता। इसे रोज़ बदलें, भले ही आपने लेंस न पहने हों।</string>
+    <string name="curiosity_3">अगर आप चश्मा पहनते हैं, तब भी कॉन्टैक्ट लेंस के लिए अलग पर्चा चाहिए। सही फ़िट के लिए इसमें लेंस का व्यास और बेस कर्व भी दिए जाते हैं।</string>
+    <string name="curiosity_4">1960 के दशक की शुरुआत में चेकोस्लोवाकिया के दो शोधकर्ताओं ने हाइड्रोजेल से बने पहले मुलायम कॉन्टैक्ट लेंस डिज़ाइन किए।</string>
+    <string name="curiosity_5">लेंस रखने का केस भी समय के साथ बदलना पड़ता है। इसे हर 3 से 6 महीने में बदलना बेहतर है।</string>
+    <string name="curiosity_6">1508 में लियोनार्दो दा विंची ने दृष्टि पर अपने अध्ययन के लिए पानी से भरे काँच के एक उपकरण का चित्र बनाया था। इसे कॉन्टैक्ट लेंस का शुरुआती रूप माना जा सकता है।</string>
+    <string name="curiosity_7">कॉन्टैक्ट लेंस प्राकृतिक रूप से नहीं गलते। उन्हें सिंक या टॉयलेट में न बहाएँ। उन्हें सामान्य कचरे के डिब्बे में डालें।</string>
+    <string name="curiosity_8">कुछ ख़ास लेंस ऑपरेशन से आँख के अंदर स्थायी रूप से लगाए जाते हैं। इन्हें इंट्राऑक्युलर लेंस कहते हैं।</string>
+    <string name="curiosity_9">आजकल एक दिन के लिए इस्तेमाल होने वाले कॉन्टैक्ट लेंस की एक जोड़ी सिर्फ़ 1 यूरो में भी मिल सकती है।</string>
+    <string name="shop_demo">ऑफ़लाइन डेमो</string>
+    <string name="shop_preview">आंतरिक प्रीव्यू</string>
+    <string name="shop_headline">कॉन्टैक्ट लेंस की कीमतों की तुलना करें</string>
+    <string name="shop_intro">अलग-अलग स्टोर में एक ही पैक की कीमतों की तुलना करें। आपको लेंस कहाँ मँगाने हैं?</string>
+    <string name="shop_italy">इटली में डिलीवरी</string>
+    <string name="shop_demo_info">ये प्रोडक्ट और कीमतें सिर्फ़ उदाहरण हैं। यहाँ खरीदारी नहीं की जा सकती।</string>
+    <string name="shop_info">कीमतों की तुलना करते समय आप विक्रेता की वेबसाइट खोल सकते हैं। आपके लेंस का नंबर और स्टॉक की जानकारी आपके डिवाइस पर ही रहती है।</string>
+    <string name="shop_delivery_settings">डिलीवरी की जगह जाँचें</string>
+    <string name="shop_open_seller">%1$s पर प्रोडक्ट का पेज खोलें</string>
+    <string name="shop_link_error">विक्रेता की वेबसाइट नहीं खुली।</string>
+    <string name="shop_refresh">कीमतें अपडेट करें</string>
+    <string name="shop_deals">ऑफ़र</string>
+    <string name="shop_catalog">कैटलॉग</string>
+    <string name="shop_search">ब्रांड या मॉडल</string>
+    <string name="shop_clear">खोज हटाएँ</string>
+    <string name="shop_loading">कीमतें जाँची जा रही हैं…</string>
+    <string name="shop_no_deals">अभी कोई ऑफ़र नहीं है। कैटलॉग में मॉडल की तुलना करें।</string>
+    <string name="shop_no_matches">लोड किए गए नतीजों में कोई मेल नहीं मिला।</string>
+    <string name="shop_more">और नतीजे दिखाएँ</string>
+    <string name="shop_compare">कीमतों की तुलना करें</string>
+    <string name="shop_format">%1$s × %2$s</string>
+    <string name="shop_unknown">कुल कीमत उपलब्ध नहीं है</string>
+    <string name="shop_delivered">डिलीवरी सहित अनुमानित कुल कीमत</string>
+    <string name="shop_unit">प्रति लेंस %1$s</string>
+    <string name="shop_estimate">एक ही मात्रा की कुल कीमत में डिलीवरी का अनुमानित खर्च शामिल है। विक्रेता से जाँच लें कि आपके नंबर के लेंस उपलब्ध हैं या नहीं।</string>
+    <string name="shop_delivery_free">मुफ़्त डिलीवरी</string>
+    <string name="shop_delivery_paid">लेंस %1$s + डिलीवरी %2$s</string>
+    <string name="shop_delivery_unknown">डिलीवरी के बिना %1$s। डिलीवरी का खर्च पता नहीं है।</string>
+    <string name="shop_stock_unknown">उपलब्धता की पुष्टि नहीं हुई है</string>
+    <string name="shop_observed">%1$s को जाँचा गया</string>
+    <string name="shop_empty_compare">इस पैक की कीमतें उपलब्ध नहीं हैं।</string>
+    <string name="shop_empty">इटली में डिलीवरी के लिए ताज़ा कीमतें उपलब्ध नहीं हैं।</string>
+    <string name="shop_disabled">इटली में कीमतों की तुलना फ़िलहाल बंद है।</string>
+    <string name="shop_unsupported">यह सेवा अभी इटली में उपलब्ध नहीं है।</string>
+    <string name="shop_try">फिर कोशिश करें</string>
+    <string name="shop_paused">प्रीव्यू का ऐक्सेस फ़िलहाल बंद है।</string>
+    <string name="shop_auth">ऐप की पुष्टि नहीं हो सकी। Google Play से इंस्टॉल किए गए टेस्ट वर्शन का इस्तेमाल करें।</string>
+    <string name="shop_network">इंटरनेट कनेक्शन नहीं है। कनेक्ट होने पर फिर कोशिश करें।</string>
+    <string name="shop_busy">सेवा अभी व्यस्त है।</string>
+    <string name="shop_changed">कैटलॉग बदल गया है। कीमतें अपडेट करें।</string>
+    <string name="shop_error">कीमतों की पुष्टि नहीं हो सकी।</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d डिब्बा</item>
+        <item quantity="other">%1$d डिब्बे</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d लेंस</item>
+        <item quantity="other">%1$d लेंस</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s कम · %2$d विक्रेता</item>
+        <item quantity="other">अगली सबसे कम कीमत से %1$s कम · %2$d विक्रेता</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">%1$d सेकंड बाद फिर कोशिश करें।</item>
+        <item quantity="other">%1$d सेकंड बाद फिर कोशिश करें।</item>
+    </plurals>
+    <string name="favorite_tab">पसंदीदा</string>
+    <string name="favorite_add">यह पैक पसंदीदा में जोड़ें</string>
+    <string name="favorite_remove">यह पैक पसंदीदा से हटाएँ</string>
+    <string name="favorite_show">लिंक किया गया पसंदीदा पैक दिखाएँ</string>
+    <string name="favorite_about">पसंदीदा पैक इसी डिवाइस पर सेव रहते हैं। कुल 2 या उससे कम लेंस बचने पर यहाँ रिमाइंडर पाने के लिए एक पैक चुनें। आप इसे कभी भी बंद कर सकते हैं।</string>
+    <string name="favorite_link">स्टॉक कम होने पर दिखाएँ</string>
+    <string name="favorite_failed">इस डिवाइस पर पसंदीदा पैक लोड नहीं हो सके।</string>
+    <string name="favorite_empty">कीमतों की तुलना करते समय दिल पर टैप करें। वही पैक इस डिवाइस पर सेव हो जाएगा।</string>
+    <string name="favorite_unavailable">इस पैक की कीमतों की तुलना अभी उपलब्ध नहीं है।</string>
+    <string name="favorite_more">यह पैक खोजने के लिए और नतीजे लोड करें।</string>
+    <plurals name="favorite_low">
+        <item quantity="one">स्टॉक कम है · बचे हुए लेंस: %1$d</item>
+        <item quantity="other">स्टॉक कम है · बचे हुए लेंस: %1$d</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">कुल %1$d लेंस</item>
+        <item quantity="other">कुल %1$d लेंस</item>
+    </plurals>
+    <string name="shop_click_choice">क्लिक के आँकड़े शेयर करें</string>
+    <string name="shop_click_explanation">वैकल्पिक। विक्रेता की वेबसाइट खोलने पर क्लिक गिनने के लिए MyLenses को बाज़ार, स्टोर और उस टैब की जानकारी मिलती है जहाँ से आपने साइट खोली। इसमें प्रोडक्ट या लेंस का नंबर शामिल नहीं होता। आप “इटली में डिलीवरी” में अपनी पसंद बदल सकते हैं।</string>
+    <string name="shop_click_error">गिनती रोक दी गई है। इस डिवाइस पर आपकी पसंद की पुष्टि नहीं हो सकी।</string>
+    <string name="shop_click_disable">फिर से बंद करने की कोशिश करें</string>
+    <string name="shop_history">कीमतों का इतिहास</string>
+    <string name="shop_history_show">%1$s की पुरानी कीमतें दिखाएँ</string>
+    <string name="shop_history_hide">%1$s की पुरानी कीमतें छिपाएँ</string>
+    <string name="shop_history_product">डिलीवरी के बिना प्रोडक्ट की कीमत</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">पिछले 30 दिनों में %1$d दिन की कीमत दर्ज हुई (UTC)</item>
+        <item quantity="other">पिछले 30 दिनों में %1$d दिनों की कीमतें दर्ज हुईं (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">पिछली दर्ज कीमत</string>
+    <string name="shop_history_next">अगली दर्ज कीमत</string>
+    <string name="shop_history_flat">हर बार एक ही कीमत दर्ज हुई।</string>
+    <string name="shop_history_range">सबसे कम %1$s · सबसे ज़्यादा %2$s</string>
+</resources>

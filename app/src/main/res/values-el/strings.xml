@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">Οι φακοί σας έληξαν</string>
+    <string name="notification_body">Ανοίξτε την εφαρμογή για έλεγχο.</string>
+    <string name="notification_silence_label">Παύση υπενθυμίσεων</string>
+    <string name="notification_left_title">Ο αριστερός φακός σας έληξε</string>
+    <string name="notification_right_title">Ο δεξιός φακός σας έληξε</string>
+    <string name="settings_title">Ρυθμίσεις</string>
+    <string name="settings_theme">Θέμα</string>
+    <string name="theme_system">Σύστημα</string>
+    <string name="theme_light">Φωτεινό</string>
+    <string name="theme_dark">Σκούρο</string>
+    <string name="reminder_settings">Υπενθυμίσεις φακών</string>
+    <string name="reminder_time">Ώρα καθημερινής υπενθύμισης</string>
+    <string name="reminder_description">Από την ημέρα λήξης θα λαμβάνετε υπενθύμιση κάθε μέρα περίπου αυτή την τοπική ώρα. Αν οι δύο φακοί λήγουν την ίδια μέρα, θα λάβετε μία μόνο ειδοποίηση.</string>
+    <string name="reminder_silence_info">Η «Παύση υπενθυμίσεων» σταματά τις υπενθυμίσεις για τους φακούς της συγκεκριμένης ειδοποίησης. Το τρέχον ζευγάρι και το ιστορικό σας δεν αλλάζουν.</string>
+    <string name="reminder_disabled">Οι ειδοποιήσεις είναι απενεργοποιημένες. Ανοίξτε τις ρυθμίσεις Android</string>
+    <string name="reminder_retry_read">Νέα προσπάθεια φόρτωσης της ώρας υπενθύμισης</string>
+    <string name="reminder_save_error">Δεν ήταν δυνατή η αποθήκευση της ώρας υπενθύμισης. Δοκιμάστε ξανά.</string>
+    <string name="reminder_back">Πίσω</string>
+    <string name="save_error">Οι αλλαγές δεν αποθηκεύτηκαν. Δοκιμάστε ξανά.</string>
+    <string name="pair_changed">Το ζευγάρι φακών άλλαξε. Ανοίξτε ξανά την οθόνη επεξεργασίας.</string>
+    <string name="sheet_close">Κλείσιμο</string>
+    <string name="stocks_title">Απόθεμα</string>
+    <string name="stocks_prompt">Πόσοι φακοί σάς απομένουν;</string>
+    <string name="stocks_available">Διαθέσιμοι φακοί</string>
+    <string name="stocks_decrease">Αφαίρεση ενός φακού</string>
+    <string name="stocks_increase">Προσθήκη ενός φακού</string>
+    <string name="stocks_invalid">Εισαγάγετε έναν ακέραιο αριθμό από το μηδέν και πάνω.</string>
+    <string name="stocks_save">Αποθήκευση αποθέματος</string>
+    <string name="stocks_reset">Μηδενισμός αποθέματος</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">φακός</item>
+        <item quantity="other">φακοί</item>
+    </plurals>
+    <string name="editor_add">Νέοι φακοί</string>
+    <string name="editor_edit">Επεξεργασία φακών</string>
+    <string name="editor_save_new">Προσθήκη ζευγαριού</string>
+    <string name="editor_save_changes">Αποθήκευση αλλαγών</string>
+    <string name="editor_retry">Δοκιμάστε ξανά</string>
+    <string name="editor_type">Τύπος φακών</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d ημέρα</item>
+        <item quantity="other">%1$s · %2$d ημέρες</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d ημ.</string>
+    <string name="editor_calendar">Επιλογή ημερομηνίας ανοίγματος</string>
+    <string name="editor_day_strip">Ημερομηνίες ανοίγματος</string>
+    <string name="editor_today">Σήμερα</string>
+    <string name="editor_expiry">Ημερομηνία λήξης</string>
+    <string name="editor_expired">Έχει ήδη λήξει</string>
+    <string name="editor_expires_today">Λήγει σήμερα</string>
+    <string name="editor_remove">Αφαίρεση φακών και υπενθυμίσεων</string>
+    <string name="editor_remove_title">Να αφαιρεθούν οι φακοί που χρησιμοποιείτε;</string>
+    <string name="editor_remove_message">Και οι δύο φακοί θα αφαιρεθούν από την αρχική οθόνη και οι υπενθυμίσεις τους θα ακυρωθούν. Το ιστορικό και το απόθεμά σας θα διατηρηθούν.</string>
+    <string name="editor_cancel">Ακύρωση</string>
+    <string name="charts_period">Φακοί που χρησιμοποιήσατε τις τελευταίες 90 ημέρες</string>
+    <string name="charts_on_time">στην ώρα τους</string>
+    <string name="charts_within">Έως την ημερομηνία λήξης</string>
+    <string name="charts_overdue">Μετά τη λήξη</string>
+    <string name="charts_total">Σύνολο</string>
+    <string name="charts_by_duration">Φακοί ανά διάρκεια χρήσης</string>
+    <string name="charts_unknown_duration">Άγνωστη διάρκεια</string>
+    <string name="charts_note">Κάθε φακός μετράει ξεχωριστά, ακόμη κι αν παραμένει σε χρήση.</string>
+    <string name="settings_rotate">Νέα πληροφορία κάθε λεπτό</string>
+    <string name="nav_home">Αρχική</string>
+    <string name="home_loading">Φόρτωση φακών…</string>
+    <string name="home_your_lenses">Οι φακοί σας</string>
+    <string name="home_empty">Κανένας σε χρήση</string>
+    <string name="home_no_reminder">Καμία υπενθύμιση</string>
+    <string name="home_add">Προσθήκη ζευγαριού</string>
+    <string name="home_add_hint">Επιλέξτε ημερομηνία ανοίγματος και τύπο για κάθε φακό.</string>
+    <string name="home_next">Επόμενη αλλαγή</string>
+    <string name="home_late">Εκπρόθεσμη αλλαγή</string>
+    <string name="home_replace">Αλλαγή τώρα</string>
+    <string name="home_tomorrow">Αύριο</string>
+    <string name="home_both">Και οι δύο φακοί</string>
+    <string name="home_left">Αριστερός φακός</string>
+    <string name="home_right">Δεξιός φακός</string>
+    <string name="home_edit_left">Επεξεργασία αριστερού φακού</string>
+    <string name="home_edit_right">Επεξεργασία δεξιού φακού</string>
+    <string name="home_expires">Λήγει στις %1$s</string>
+    <string name="home_expired">Έληξε στις %1$s</string>
+    <string name="home_another">Εμφάνιση άλλης πληροφορίας</string>
+    <plurals name="home_days">
+        <item quantity="one">ημέρα</item>
+        <item quantity="other">ημέρες</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d φακός</item>
+        <item quantity="other">%1$d φακοί</item>
+    </plurals>
+    <string name="settings_animations">Κινούμενα γραφικά</string>
+    <string name="settings_tilt">Κλίση τηλεφώνου</string>
+    <string name="settings_motion_reduced">Το Android απενεργοποίησε τα κινούμενα γραφικά. Οι προτιμήσεις σας παραμένουν αποθηκευμένες.</string>
+    <string name="settings_no_tilt">Δεν υπάρχει αισθητήρας κίνησης. Μπορείτε να σύρετε τις κορδέλες με το δάχτυλο.</string>
+    <string name="settings_tilt_needs_motion">Ενεργοποιήστε τα κινούμενα γραφικά για να χρησιμοποιήσετε την κλίση.</string>
+    <string name="eye_left">Αριστερός</string>
+    <string name="eye_right">Δεξιός</string>
+    <string name="editor_open_date">Ημερομηνία ανοίγματος</string>
+    <string name="home_did_you_know">Το ξέρατε;</string>
+    <string name="charts_empty">Δεν υπάρχουν ακόμη δεδομένα</string>
+    <string name="shop_coming_soon">Σύντομα διαθέσιμο</string>
+    <string name="nav_stats">Στατιστικά</string>
+    <string name="nav_shop">Κατάστημα</string>
+    <string-array name="lens_durations">
+        <item>Εβδομαδιαίοι</item>
+        <item>Δύο εβδομάδων</item>
+        <item>Μηνιαίοι</item>
+        <item>Δίμηνοι</item>
+        <item>Τετράμηνοι</item>
+        <item>Εξάμηνοι</item>
+        <item>Ετήσιοι</item>
+    </string-array>
+    <string name="curiosity_4">Στις αρχές της δεκαετίας του 1960, δύο ερευνητές από την Τσεχοσλοβακία σχεδίασαν τους πρώτους μαλακούς φακούς επαφής από υδρογέλη.</string>
+    <string name="curiosity_6">Το 1508, μελετώντας την όραση, ο Λεονάρντο ντα Βίντσι σχεδίασε μια γυάλινη συσκευή με νερό που θεωρείται πρόδρομος των φακών επαφής.</string>
+    <string name="shop_demo">Επίδειξη εκτός σύνδεσης</string>
+    <string name="shop_preview">Εσωτερική δοκιμή</string>
+    <string name="shop_headline">Σύγκριση τιμών φακών επαφής</string>
+    <string name="shop_intro">Συγκρίνετε την ίδια συσκευασία σε διαφορετικά καταστήματα. Πού θέλετε να παραλάβετε τους φακούς σας;</string>
+    <string name="shop_italy">Παράδοση στην Ιταλία</string>
+    <string name="shop_demo_info">Ενδεικτικά προϊόντα και τιμές. Δεν γίνονται αγορές.</string>
+    <string name="shop_info">Από τη σύγκριση μπορείτε να ανοίξετε τον ιστότοπο του πωλητή. Οι βαθμοί των φακών και το απόθεμά σας παραμένουν στη συσκευή σας.</string>
+    <string name="shop_delivery_settings">Έλεγχος προορισμού παράδοσης</string>
+    <string name="shop_open_seller">Άνοιγμα σελίδας προϊόντος στο %1$s</string>
+    <string name="shop_link_error">Ο ιστότοπος του πωλητή δεν άνοιξε.</string>
+    <string name="shop_refresh">Ανανέωση τιμών</string>
+    <string name="shop_deals">Προσφορές</string>
+    <string name="shop_catalog">Κατάλογος</string>
+    <string name="shop_search">Μάρκα ή μοντέλο</string>
+    <string name="shop_clear">Εκκαθάριση αναζήτησης</string>
+    <string name="shop_loading">Έλεγχος τιμών…</string>
+    <string name="shop_no_deals">Δεν υπάρχουν προσφορές προς το παρόν. Συγκρίνετε μοντέλα στον κατάλογο.</string>
+    <string name="shop_no_matches">Δεν βρέθηκε αντιστοιχία στα αποτελέσματα που φορτώθηκαν.</string>
+    <string name="shop_more">Περισσότερα αποτελέσματα</string>
+    <string name="shop_compare">Σύγκριση τιμών</string>
+    <string name="shop_format">%1$s × %2$s</string>
+    <string name="shop_unknown">Σύνολο προς επιβεβαίωση</string>
+    <string name="shop_delivered">Εκτιμώμενο σύνολο με μεταφορικά</string>
+    <string name="shop_unit">%1$s ανά φακό</string>
+    <string name="shop_estimate">Τα σύνολα αφορούν την ίδια ποσότητα και περιλαμβάνουν εκτίμηση μεταφορικών. Ελέγξτε με τον πωλητή αν υπάρχουν οι βαθμοί σας.</string>
+    <string name="shop_delivery_free">Δωρεάν αποστολή</string>
+    <string name="shop_delivery_paid">%1$s για τους φακούς + %2$s μεταφορικά</string>
+    <string name="shop_delivery_unknown">%1$s χωρίς μεταφορικά. Άγνωστο κόστος αποστολής.</string>
+    <string name="shop_stock_unknown">Η διαθεσιμότητα δεν έχει επιβεβαιωθεί</string>
+    <string name="shop_observed">Καταγραφή στις %1$s</string>
+    <string name="shop_empty_compare">Δεν υπάρχουν τιμές για αυτή τη συσκευασία.</string>
+    <string name="shop_empty">Δεν υπάρχουν ενημερωμένες τιμές για παράδοση στην Ιταλία.</string>
+    <string name="shop_disabled">Η σύγκριση τιμών στην Ιταλία έχει ανασταλεί.</string>
+    <string name="shop_unsupported">Η υπηρεσία δεν είναι ακόμη διαθέσιμη στην Ιταλία.</string>
+    <string name="shop_try">Δοκιμάστε ξανά</string>
+    <string name="shop_paused">Η πρόσβαση στη δοκιμή έχει ανασταλεί.</string>
+    <string name="shop_auth">Η επαλήθευση της εφαρμογής απέτυχε. Χρησιμοποιήστε τη δοκιμαστική έκδοση που εγκαταστήσατε από το Google Play.</string>
+    <string name="shop_network">Δεν υπάρχει σύνδεση. Δοκιμάστε ξανά όταν συνδεθείτε.</string>
+    <string name="shop_busy">Η υπηρεσία είναι προσωρινά απασχολημένη.</string>
+    <string name="shop_changed">Ο κατάλογος άλλαξε. Ανανεώστε τις τιμές.</string>
+    <string name="shop_error">Δεν ήταν δυνατή η επαλήθευση των τιμών.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d συσκευασία</item>
+        <item quantity="other">%1$d συσκευασίες</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d φακός</item>
+        <item quantity="other">%1$d φακοί</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s λιγότερα · %2$d πωλητής</item>
+        <item quantity="other">%1$s κάτω από τη δεύτερη καλύτερη τιμή · %2$d πωλητές</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Περιμένετε %1$d δευτερόλεπτο πριν δοκιμάσετε ξανά.</item>
+        <item quantity="other">Περιμένετε %1$d δευτερόλεπτα πριν δοκιμάσετε ξανά.</item>
+    </plurals>
+    <string name="favorite_tab">Αγαπημένα</string>
+    <string name="favorite_add">Προσθήκη συσκευασίας στα αγαπημένα</string>
+    <string name="favorite_remove">Αφαίρεση συσκευασίας από τα αγαπημένα</string>
+    <string name="favorite_show">Εμφάνιση συνδεδεμένου αγαπημένου</string>
+    <string name="favorite_about">Τα αγαπημένα παραμένουν σε αυτή τη συσκευή. Επιλέξτε μία μόνο συσκευασία για να βλέπετε εδώ μια υπενθύμιση όταν απομένουν έως 2 φακοί συνολικά. Μπορείτε να την απενεργοποιήσετε όποτε θέλετε.</string>
+    <string name="favorite_link">Εμφάνιση όταν απομένουν λίγοι φακοί</string>
+    <string name="favorite_failed">Δεν ήταν δυνατή η ανάγνωση των αγαπημένων στη συσκευή.</string>
+    <string name="favorite_empty">Πατήστε την καρδιά στη σύγκριση τιμών για να αποθηκεύσετε τη συγκεκριμένη συσκευασία σε αυτή τη συσκευή.</string>
+    <string name="favorite_unavailable">Η σύγκριση δεν είναι διαθέσιμη για αυτή τη συσκευασία.</string>
+    <string name="favorite_more">Φορτώστε περισσότερα αποτελέσματα για να βρείτε αυτή τη συσκευασία.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Χαμηλό απόθεμα · Απομένει %1$d φακός</item>
+        <item quantity="other">Χαμηλό απόθεμα · Απομένουν %1$d φακοί</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">%1$d φακός συνολικά</item>
+        <item quantity="other">%1$d φακοί συνολικά</item>
+    </plurals>
+    <string name="shop_click_choice">Κοινοποίηση στατιστικών κλικ</string>
+    <string name="shop_click_explanation">Προαιρετικό. Όταν ανοίγετε τον ιστότοπο ενός πωλητή, το MyLenses λαμβάνει τον κωδικό της αγοράς, τον πωλητή και την καρτέλα προέλευσης για να μετρά τα κλικ. Δεν περιλαμβάνονται προϊόντα ή βαθμοί φακών. Μπορείτε να αλλάξετε την επιλογή σας στην «Παράδοση στην Ιταλία».</string>
+    <string name="shop_click_error">Η καταμέτρηση σταμάτησε. Δεν ήταν δυνατή η επιβεβαίωση της επιλογής σας στη συσκευή.</string>
+    <string name="shop_click_disable">Νέα προσπάθεια απενεργοποίησης</string>
+    <string name="shop_history">Ιστορικό τιμών</string>
+    <string name="shop_history_show">Εμφάνιση ιστορικού τιμών για %1$s</string>
+    <string name="shop_history_hide">Απόκρυψη ιστορικού τιμών για %1$s</string>
+    <string name="shop_history_product">Τιμή προϊόντος χωρίς μεταφορικά</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Τιμή διαθέσιμη για %1$d από τις τελευταίες 30 ημέρες (UTC)</item>
+        <item quantity="other">Τιμές διαθέσιμες για %1$d από τις τελευταίες 30 ημέρες (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Προηγούμενη καταγραφή</string>
+    <string name="shop_history_next">Επόμενη καταγραφή</string>
+    <string name="shop_history_flat">Η τιμή ήταν ίδια σε όλες τις καταγραφές.</string>
+    <string name="shop_history_range">Ελάχιστη %1$s · Μέγιστη %2$s</string>
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">Ένας φακός επαφής δεν μπορεί να «χαθεί» πίσω από το μάτι. Ο επιπεφυκότας σχηματίζει έναν σάκο που τον εμποδίζει.</string>
+    <string name="curiosity_2">Το χθεσινό υγρό χάνει τις απολυμαντικές και συντηρητικές του ιδιότητες. Χρειάζεται καθημερινή αλλαγή, ακόμη κι αν δεν φορέσατε τους φακούς.</string>
+    <string name="curiosity_3">Ακόμη κι αν φοράτε ήδη γυαλιά, χρειάζεστε ειδική συνταγή για φακούς επαφής. Για τη σωστή εφαρμογή τους λαμβάνονται υπόψη και η διάμετρος και η καμπυλότητα βάσης.</string>
+    <string name="curiosity_5">Και η θήκη των φακών επαφής έχει περιορισμένη διάρκεια ζωής. Προτιμήστε να την αλλάζετε κάθε 3 έως 6 μήνες.</string>
+    <string name="curiosity_7">Οι φακοί επαφής δεν είναι βιοδιασπώμενοι. Πετάξτε τους στα σύμμεικτα απορρίμματα, ποτέ στον νιπτήρα ή στη λεκάνη της τουαλέτας.</string>
+    <string name="curiosity_8">Υπάρχουν μόνιμοι ενδοφθάλμιοι φακοί που τοποθετούνται με χειρουργική επέμβαση.</string>
+    <string name="curiosity_9">Ένα ζευγάρι ημερήσιων φακών επαφής μπορεί να κοστίζει μόλις 1 € την ημέρα.</string>
+</resources>

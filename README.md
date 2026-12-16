@@ -39,11 +39,27 @@ Use a dedicated emulator with synthetic data. Build the previous and candidate A
 3. Edit the right eye, put the app in the background and run `adb shell am kill sr.app.mylenses` for debug or `adb shell am kill com.raffinato.contactlensreminder` for release. Return from Recents, check the draft and cancel it. Verify the saved pair and stock are unchanged.
 4. On API 33 or later, verify that declining notification permission still allows access to Home and that reminder settings remain accessible.
 
+### Languages
+
+The app follows the device language preferences. English is the default. The other
+languages are Italian, Russian, Polish, Spanish, French, Dutch, German, Ukrainian,
+Portuguese, Hindi, Hungarian, Czech and Greek. Keep the locale filters in
+`app/build.gradle.kts` in sync with the resource directories. The bundle includes
+these languages together so a language change works offline. Delivery to Italy
+is a separate choice and prices stay in euros.
+
 ### Home curiosities
 
 Native Android resources supply all UI labels and two offline facts (cur-4, cur-6) before the first sync. On foreground entry the app schedules unique network-constrained work when the last successful check is at least 24 hours old, the clock moved backwards or the local copy needs repair. GET `https://api.mylenses.app/v1/content/curiosities` carries no market, credentials, device information or App Check header and follows no redirects. Store access remains separate.
 
 A 200 response contains a complete bilingual snapshot, schema 1, increasing integer revision and ETag `"cur-<revision>"`. The client accepts up to 100 unique IDs, 320 UTF-16 units per translation and 256 KiB decompressed. Only an explicit disabled snapshot can be empty. A matching 304 updates the check time. DataStore commits the body and revision together. Repair omits If-None-Match. Invalid or stale responses never replace a good snapshot. Transient errors receive at most four attempts with exponential backoff. Separate foreground requests pause for one hour after failure.
+
+The published list controls visibility, order and IDs. Italian uses the current
+Italian text. For other languages the app uses a bundled translation of the
+nine original facts only while both source texts still match. Added or edited
+facts use the latest English text until translations are available. An empty
+publication stays empty. To update a translation, review the English and Italian
+source strings and the corresponding localized strings together.
 
 Compose observes updates without restarting the process. Changing language keeps the same IDs and artwork. Already queued workers retain their class and unique name. No translation manifest, Firebase messaging subscription or language downloads are needed. Check an offline upgrade from builds 108/109, then go online, publish, withdraw, restore with a higher revision and verify the store still requires its own access checks.
 

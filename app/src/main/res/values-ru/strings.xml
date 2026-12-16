@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">Пора заменить обе линзы</string>
+    <string name="notification_body">Откройте приложение, чтобы узнать подробности.</string>
+    <string name="notification_silence_label">Больше не напоминать</string>
+    <string name="notification_left_title">Пора заменить левую линзу</string>
+    <string name="notification_right_title">Пора заменить правую линзу</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="reminder_settings">Напоминания о замене линз</string>
+    <string name="reminder_time">Время ежедневного напоминания</string>
+    <string name="reminder_description">Со дня окончания срока ношения вы будете получать напоминание каждый день примерно в указанный час по местному времени. Если обе линзы нужно заменить в один день, придёт одно уведомление.</string>
+    <string name="reminder_silence_info">Кнопка «Больше не напоминать» отключает напоминания только для линз из уведомления. Текущая пара и история сохранятся.</string>
+    <string name="reminder_disabled">Уведомления отключены. Открыть настройки Android</string>
+    <string name="reminder_retry_read">Снова загрузить время напоминания</string>
+    <string name="reminder_save_error">Не удалось сохранить время напоминания. Повторите попытку.</string>
+    <string name="reminder_back">Назад</string>
+    <string name="save_error">Не удалось сохранить изменения. Повторите попытку.</string>
+    <string name="pair_changed">Пара линз изменилась. Снова откройте редактор.</string>
+    <string name="sheet_close">Закрыть</string>
+    <string name="stocks_title">Запас линз</string>
+    <string name="stocks_prompt">Сколько линз у вас осталось?</string>
+    <string name="stocks_available">Линз в запасе</string>
+    <string name="stocks_decrease">Убрать одну линзу</string>
+    <string name="stocks_increase">Добавить одну линзу</string>
+    <string name="stocks_invalid">Введите ноль или целое положительное число.</string>
+    <string name="stocks_save">Сохранить запас</string>
+    <string name="stocks_reset">Обнулить запас</string>
+    <!-- The count appears in a separate text element. -->
+    <plurals name="stocks_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">линза</item>
+        <item quantity="few">линзы</item>
+        <item quantity="many">линз</item>
+        <item quantity="other">линзы</item>
+    </plurals>
+    <string name="editor_add">Новые линзы</string>
+    <string name="editor_edit">Изменить линзы</string>
+    <string name="editor_save_new">Добавить пару</string>
+    <string name="editor_save_changes">Сохранить изменения</string>
+    <string name="editor_retry">Повторить</string>
+    <string name="editor_type">Тип линз</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d день</item>
+        <item quantity="few">%1$s · %2$d дня</item>
+        <item quantity="many">%1$s · %2$d дней</item>
+        <item quantity="other">%1$s · %2$d дня</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d дн.</string>
+    <string name="editor_calendar">Выбрать дату вскрытия упаковки</string>
+    <string name="editor_day_strip">Даты вскрытия</string>
+    <string name="editor_today">Сегодня</string>
+    <string name="editor_expiry">Дата замены</string>
+    <string name="editor_expired">Срок ношения истёк</string>
+    <string name="editor_expires_today">Замена сегодня</string>
+    <string name="editor_remove">Удалить линзы и напоминания</string>
+    <string name="editor_remove_title">Удалить текущие линзы?</string>
+    <string name="editor_remove_message">Обе линзы исчезнут с главного экрана, а напоминания о них отключатся. История и запас линз сохранятся.</string>
+    <string name="editor_cancel">Отмена</string>
+    <string name="charts_period">Линзы, которые вы носили за последние 90 дней</string>
+    <string name="charts_on_time">вовремя</string>
+    <string name="charts_within">В пределах срока ношения</string>
+    <string name="charts_overdue">С превышением срока ношения</string>
+    <string name="charts_total">Всего</string>
+    <string name="charts_by_duration">Линзы по сроку ношения</string>
+    <string name="charts_unknown_duration">Срок неизвестен</string>
+    <string name="charts_note">Линзы учитываются по отдельности, в том числе те, которые вы сейчас носите.</string>
+    <string name="settings_rotate">Менять интересный факт каждую минуту</string>
+    <string name="nav_home">Главная</string>
+    <string name="home_loading">Загрузка линз…</string>
+    <string name="home_your_lenses">Ваши линзы</string>
+    <string name="home_empty">Нет активных линз</string>
+    <string name="home_no_reminder">Нет напоминаний</string>
+    <string name="home_add">Добавить пару</string>
+    <string name="home_add_hint">Укажите дату вскрытия упаковки и тип каждой линзы.</string>
+    <string name="home_next">Следующая замена</string>
+    <string name="home_late">Срок замены прошёл</string>
+    <string name="home_replace">Замените сейчас</string>
+    <string name="home_tomorrow">Завтра</string>
+    <string name="home_both">Обе линзы</string>
+    <string name="home_left">Левая линза</string>
+    <string name="home_right">Правая линза</string>
+    <string name="home_edit_left">Изменить данные левой линзы</string>
+    <string name="home_edit_right">Изменить данные правой линзы</string>
+    <string name="home_expires">Замена %1$s</string>
+    <string name="home_expired">Срок истёк %1$s</string>
+    <string name="home_another">Показать другой факт</string>
+    <!-- The count appears in a separate text element. -->
+    <plurals name="home_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">день</item>
+        <item quantity="few">дня</item>
+        <item quantity="many">дней</item>
+        <item quantity="other">дня</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d линза</item>
+        <item quantity="few">%1$d линзы</item>
+        <item quantity="many">%1$d линз</item>
+        <item quantity="other">%1$d линзы</item>
+    </plurals>
+    <string name="settings_animations">Анимация</string>
+    <string name="settings_tilt">Наклон телефона</string>
+    <string name="settings_motion_reduced">Анимация отключена в Android. Ваши настройки сохранены.</string>
+    <string name="settings_no_tilt">Датчик движения недоступен. Ленты можно двигать пальцем.</string>
+    <string name="settings_tilt_needs_motion">Включите анимацию, чтобы использовать наклон телефона.</string>
+    <string name="eye_left">Левая</string>
+    <string name="eye_right">Правая</string>
+    <string name="editor_open_date">Дата вскрытия</string>
+    <string name="home_did_you_know">Знаете ли вы?</string>
+    <string name="charts_empty">Пока нет данных</string>
+    <string name="shop_coming_soon">Скоро</string>
+    <string name="nav_stats">Статистика</string>
+    <string name="nav_shop">Магазин</string>
+    <string-array name="lens_durations">
+        <item>Недельные</item>
+        <item>Двухнедельные</item>
+        <item>Месячные</item>
+        <item>На два месяца</item>
+        <item>На четыре месяца</item>
+        <item>На полгода</item>
+        <item>На год</item>
+    </string-array>
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">Контактная линза не может «потеряться» за глазом. Этому мешает конъюнктива — оболочка, образующая замкнутый карман.</string>
+    <string name="curiosity_2">Вчерашний раствор теряет дезинфицирующие и консервирующие свойства. Его нужно менять каждый день, даже если вы не надевали линзы.</string>
+    <string name="curiosity_3">Даже если вы уже носите очки, для контактных линз нужен отдельный рецепт. При подборе учитывают и другие параметры, например диаметр и радиус базовой кривизны линзы.</string>
+    <string name="curiosity_4">В начале 1960-х годов два исследователя из Чехословакии разработали первые мягкие контактные линзы из гидрогеля.</string>
+    <string name="curiosity_5">У контейнера для линз тоже есть срок службы. Его рекомендуют менять каждые 3–6 месяцев.</string>
+    <string name="curiosity_6">В 1508 году Леонардо да Винчи, изучая зрение, нарисовал стеклянное устройство с водой. Его можно считать прообразом контактных линз.</string>
+    <string name="curiosity_7">Контактные линзы не разлагаются естественным путём. Не смывайте их в раковину или унитаз. Выбрасывайте их в контейнер для смешанных отходов.</string>
+    <string name="curiosity_8">Существуют специальные линзы для постоянного ношения, которые устанавливают внутрь глаза хирургическим путём. Их называют интраокулярными линзами.</string>
+    <string name="curiosity_9">Сейчас есть и недорогие контактные линзы. Пара однодневных линз может стоить всего 1 € в день.</string>
+    <string name="shop_demo">Демо без интернета</string>
+    <string name="shop_preview">Внутренний тест</string>
+    <string name="shop_headline">Сравните цены на контактные линзы</string>
+    <string name="shop_intro">Сравните цены на одинаковые упаковки в разных магазинах. Куда доставить линзы?</string>
+    <string name="shop_italy">Доставка в Италию</string>
+    <string name="shop_demo_info">Товары и цены приведены для примера. Покупки недоступны.</string>
+    <string name="shop_info">Из списка цен можно перейти на сайт продавца. Рецепт и данные о запасе линз остаются на устройстве.</string>
+    <string name="shop_delivery_settings">Проверить страну доставки</string>
+    <string name="shop_open_seller">Открыть страницу товара на сайте %1$s</string>
+    <string name="shop_link_error">Не удалось открыть сайт продавца.</string>
+    <string name="shop_refresh">Обновить цены</string>
+    <string name="shop_deals">Выгодно</string>
+    <string name="shop_catalog">Каталог</string>
+    <string name="shop_search">Бренд или модель</string>
+    <string name="shop_clear">Очистить поиск</string>
+    <string name="shop_loading">Проверяем цены…</string>
+    <string name="shop_no_deals">Сейчас нет выгодных предложений. Сравните модели в каталоге.</string>
+    <string name="shop_no_matches">Среди загруженных результатов совпадений нет.</string>
+    <string name="shop_more">Показать ещё</string>
+    <string name="shop_compare">Сравнить цены</string>
+    <string name="shop_format">%1$s × %2$s</string>
+    <string name="shop_unknown">Итоговая сумма неизвестна</string>
+    <string name="shop_delivered">Примерная сумма с доставкой</string>
+    <string name="shop_unit">%1$s за линзу</string>
+    <string name="shop_estimate">Суммы рассчитаны для одинакового количества линз с учётом примерной стоимости доставки. Наличие линз с нужными параметрами уточните у продавца.</string>
+    <string name="shop_delivery_free">Бесплатная доставка</string>
+    <string name="shop_delivery_paid">Линзы %1$s + доставка %2$s</string>
+    <string name="shop_delivery_unknown">%1$s без доставки. Стоимость доставки неизвестна.</string>
+    <string name="shop_stock_unknown">Наличие не подтверждено</string>
+    <string name="shop_observed">Проверено %1$s</string>
+    <string name="shop_empty_compare">Нет цен для этой упаковки.</string>
+    <string name="shop_empty">Нет актуальных цен для доставки в Италию.</string>
+    <string name="shop_disabled">Сравнение цен в Италии приостановлено.</string>
+    <string name="shop_unsupported">Сервис пока недоступен в Италии.</string>
+    <string name="shop_try">Повторить</string>
+    <string name="shop_paused">Доступ к тестовой версии приостановлен.</string>
+    <string name="shop_auth">Не удалось проверить приложение. Используйте тестовую версию, установленную из Google Play.</string>
+    <string name="shop_network">Нет подключения к интернету. Повторите попытку, когда появится связь.</string>
+    <string name="shop_busy">Сервис временно занят.</string>
+    <string name="shop_changed">Каталог изменился. Обновите цены.</string>
+    <string name="shop_error">Не удалось проверить цены.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d упаковка</item>
+        <item quantity="few">%1$d упаковки</item>
+        <item quantity="many">%1$d упаковок</item>
+        <item quantity="other">%1$d упаковки</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d линза</item>
+        <item quantity="few">%1$d линзы</item>
+        <item quantity="many">%1$d линз</item>
+        <item quantity="other">%1$d линзы</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">На %1$s дешевле следующего предложения · %2$d продавец</item>
+        <item quantity="few">На %1$s дешевле следующего предложения · %2$d продавца</item>
+        <item quantity="many">На %1$s дешевле следующего предложения · %2$d продавцов</item>
+        <item quantity="other">На %1$s дешевле следующего предложения · %2$d продавца</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Повторите попытку через %1$d секунду.</item>
+        <item quantity="few">Повторите попытку через %1$d секунды.</item>
+        <item quantity="many">Повторите попытку через %1$d секунд.</item>
+        <item quantity="other">Повторите попытку через %1$d секунды.</item>
+    </plurals>
+    <string name="favorite_tab">Избранное</string>
+    <string name="favorite_add">Добавить эту упаковку в избранное</string>
+    <string name="favorite_remove">Удалить эту упаковку из избранного</string>
+    <string name="favorite_show">Показать выбранную упаковку в избранном</string>
+    <string name="favorite_about">Избранное хранится на этом устройстве. Выберите одну упаковку, чтобы видеть здесь напоминание, когда в запасе останется не больше 2 линз. Напоминание можно отключить в любой момент.</string>
+    <string name="favorite_link">Показать, когда линзы на исходе</string>
+    <string name="favorite_failed">Не удалось загрузить избранное с этого устройства.</string>
+    <string name="favorite_empty">Нажмите на сердечко при сравнении цен, чтобы сохранить именно эту упаковку на устройстве.</string>
+    <string name="favorite_unavailable">Сравнение цен на эту упаковку сейчас недоступно.</string>
+    <string name="favorite_more">Загрузите больше результатов, чтобы найти эту упаковку.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">В запасе осталась %1$d линза</item>
+        <item quantity="few">В запасе осталось %1$d линзы</item>
+        <item quantity="many">В запасе осталось %1$d линз</item>
+        <item quantity="other">В запасе осталось %1$d линзы</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">Всего %1$d линза</item>
+        <item quantity="few">Всего %1$d линзы</item>
+        <item quantity="many">Всего %1$d линз</item>
+        <item quantity="other">Всего %1$d линзы</item>
+    </plurals>
+    <string name="shop_click_choice">Делиться статистикой переходов</string>
+    <string name="shop_click_explanation">По желанию. Когда вы открываете сайт продавца, MyLenses получает страну доставки, код магазина и вкладку, с которой вы перешли. Товары и рецепты в статистику не входят. Изменить выбор можно в разделе «Доставка в Италию».</string>
+    <string name="shop_click_error">Подсчёт переходов приостановлен. Не удалось подтвердить ваш выбор на устройстве.</string>
+    <string name="shop_click_disable">Попробовать отключить снова</string>
+    <string name="shop_history">История цен</string>
+    <string name="shop_history_show">Показать историю цен магазина %1$s</string>
+    <string name="shop_history_hide">Скрыть историю цен магазина %1$s</string>
+    <string name="shop_history_product">Цена товара без доставки</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Данные за %1$d день из последних 30 (UTC)</item>
+        <item quantity="few">Данные за %1$d дня из последних 30 (UTC)</item>
+        <item quantity="many">Данные за %1$d дней из последних 30 (UTC)</item>
+        <item quantity="other">Данные за %1$d дня из последних 30 (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Предыдущее значение</string>
+    <string name="shop_history_next">Следующее значение</string>
+    <string name="shop_history_flat">Во все дни наблюдений цена была одинаковой.</string>
+    <string name="shop_history_range">Минимум %1$s · Максимум %2$s</string>
+</resources>

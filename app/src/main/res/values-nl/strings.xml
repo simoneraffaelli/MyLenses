@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">Je lenzen zijn verlopen</string>
+    <string name="notification_body">Open de app voor meer informatie.</string>
+    <string name="notification_silence_label">Dempen</string>
+    <string name="notification_left_title">Je linkerlens is verlopen</string>
+    <string name="notification_right_title">Je rechterlens is verlopen</string>
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_theme">Thema</string>
+    <string name="theme_system">Systeem</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="reminder_settings">Herinneringen voor lenswissels</string>
+    <string name="reminder_time">Tijdstip van de dagelijkse herinnering</string>
+    <string name="reminder_description">Vanaf de vervaldatum krijg je elke dag rond dit tijdstip een herinnering, in je lokale tijd. Verlopen beide lenzen op dezelfde dag? Dan krijg je maar één melding.</string>
+    <string name="reminder_silence_info">Met ‘Dempen’ stop je de herinneringen voor de lenzen in die melding. Je huidige paar en je geschiedenis blijven ongewijzigd.</string>
+    <string name="reminder_disabled">Meldingen staan uit. Open de Android-instellingen</string>
+    <string name="reminder_retry_read">Tijdstip opnieuw laden</string>
+    <string name="reminder_save_error">Kan het tijdstip niet opslaan. Probeer het opnieuw.</string>
+    <string name="reminder_back">Terug</string>
+    <string name="save_error">Kan de wijzigingen niet opslaan. Probeer het opnieuw.</string>
+    <string name="pair_changed">Het paar lenzen is gewijzigd. Open het bewerkscherm opnieuw.</string>
+    <string name="sheet_close">Sluiten</string>
+
+    <string name="stocks_title">Voorraad</string>
+    <string name="stocks_prompt">Hoeveel lenzen heb je nog?</string>
+    <string name="stocks_available">Beschikbare lenzen</string>
+    <string name="stocks_decrease">Eén lens verwijderen</string>
+    <string name="stocks_increase">Eén lens toevoegen</string>
+    <string name="stocks_invalid">Voer een geheel getal van 0 of hoger in.</string>
+    <string name="stocks_save">Voorraad opslaan</string>
+    <string name="stocks_reset">Voorraad op nul zetten</string>
+    <plurals name="stocks_unit">
+        <item quantity="one">lens</item>
+        <item quantity="other">lenzen</item>
+    </plurals>
+
+    <string name="editor_add">Nieuwe lenzen</string>
+    <string name="editor_edit">Lenzen bewerken</string>
+    <string name="editor_save_new">Paar toevoegen</string>
+    <string name="editor_save_changes">Wijzigingen opslaan</string>
+    <string name="editor_retry">Opnieuw proberen</string>
+    <string name="editor_type">Lenstype</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d dag</item>
+        <item quantity="other">%1$s · %2$d dagen</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d d</string>
+    <string name="editor_calendar">Openingsdatum kiezen</string>
+    <string name="editor_day_strip">Openingsdatums</string>
+    <string name="editor_today">Vandaag</string>
+    <string name="editor_expiry">Vervaldatum</string>
+    <string name="editor_expired">Al verlopen</string>
+    <string name="editor_expires_today">Verloopt vandaag</string>
+    <string name="editor_remove">Lenzen en herinneringen verwijderen</string>
+    <string name="editor_remove_title">Huidige lenzen verwijderen?</string>
+    <string name="editor_remove_message">Beide lenzen verdwijnen van het beginscherm en de bijbehorende herinneringen stoppen. Je geschiedenis en voorraad blijven behouden.</string>
+    <string name="editor_cancel">Annuleren</string>
+
+    <string name="charts_period">Lenzen gedragen in de afgelopen 90 dagen</string>
+    <string name="charts_on_time">op tijd</string>
+    <string name="charts_within">Uiterlijk op de vervaldatum</string>
+    <string name="charts_overdue">Na de vervaldatum</string>
+    <string name="charts_total">Totaal</string>
+    <string name="charts_by_duration">Lenzen per draagduur</string>
+    <string name="charts_unknown_duration">Draagduur onbekend</string>
+    <string name="charts_note">Elke lens telt apart mee, ook als je die nog draagt.</string>
+
+    <string name="settings_rotate">Elke minuut een nieuw weetje tonen</string>
+    <string name="nav_home">Start</string>
+    <string name="home_loading">Lenzen laden…</string>
+    <string name="home_your_lenses">Je lenzen</string>
+    <string name="home_empty">Geen in gebruik</string>
+    <string name="home_no_reminder">Geen herinneringen</string>
+    <string name="home_add">Paar toevoegen</string>
+    <string name="home_add_hint">Kies voor elke lens de openingsdatum en het lenstype.</string>
+    <string name="home_next">Volgende wissel</string>
+    <string name="home_late">Wisseldatum voorbij</string>
+    <string name="home_replace">Nu vervangen</string>
+    <string name="home_tomorrow">Morgen</string>
+    <string name="home_both">Beide lenzen</string>
+    <string name="home_left">Linkerlens</string>
+    <string name="home_right">Rechterlens</string>
+    <string name="home_edit_left">Linkerlens bewerken</string>
+    <string name="home_edit_right">Rechterlens bewerken</string>
+    <string name="home_expires">Verloopt op %1$s</string>
+    <string name="home_expired">Verlopen op %1$s</string>
+    <string name="home_another">Ander weetje tonen</string>
+    <plurals name="home_days">
+        <item quantity="one">dag</item>
+        <item quantity="other">dagen</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d lens</item>
+        <item quantity="other">%1$d lenzen</item>
+    </plurals>
+
+    <string name="settings_animations">Animaties</string>
+    <string name="settings_tilt">Kantelen van de telefoon</string>
+    <string name="settings_motion_reduced">Android heeft animaties uitgeschakeld. Je voorkeuren blijven bewaard.</string>
+    <string name="settings_no_tilt">Geen bewegingssensor beschikbaar. Je kunt de linten nog wel met je vinger verslepen.</string>
+    <string name="settings_tilt_needs_motion">Zet animaties aan om kantelen te gebruiken.</string>
+    <string name="eye_left">Links</string>
+    <string name="eye_right">Rechts</string>
+    <string name="editor_open_date">Openingsdatum</string>
+    <string name="home_did_you_know">Wist je dat?</string>
+    <string name="charts_empty">Nog geen gegevens beschikbaar</string>
+    <string name="shop_coming_soon">Binnenkort beschikbaar</string>
+    <string name="nav_stats">Statistiek</string>
+    <string name="nav_shop">Winkel</string>
+    <string-array name="lens_durations">
+        <item>1 week</item>
+        <item>2 weken</item>
+        <item>1 maand</item>
+        <item>2 maanden</item>
+        <item>4 maanden</item>
+        <item>6 maanden</item>
+        <item>1 jaar</item>
+    </string-array>
+
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">Een contactlens kan niet achter je oog verdwijnen. Het bindvlies vormt aan de voorkant van je oog een gesloten zakje.</string>
+    <string name="curiosity_2">Lenzenvloeistof van de vorige dag verliest haar ontsmettende en conserverende werking. Ververs de vloeistof dagelijks, ook als je je lenzen niet hebt gedragen.</string>
+    <string name="curiosity_3">Ook als je al een bril draagt, heb je een apart voorschrift voor contactlenzen nodig. Extra maten zoals de diameter en de basiscurve zorgen dat de lens goed past.</string>
+    <string name="curiosity_4">Begin jaren zestig ontwikkelden twee Tsjechoslowaakse onderzoekers de eerste zachte contactlenzen van hydrogel.</string>
+    <string name="curiosity_5">Ook een lenzendoosje gaat niet eeuwig mee. Vervang het bij voorkeur om de drie tot zes maanden.</string>
+    <string name="curiosity_6">In 1508 tekende Leonardo da Vinci voor zijn onderzoek naar het gezichtsvermogen een glazen toestel gevuld met water. Het geldt als een voorloper van de contactlens.</string>
+    <string name="curiosity_7">Contactlenzen zijn niet biologisch afbreekbaar. Gooi ze bij het restafval en spoel ze nooit door de gootsteen of het toilet.</string>
+    <string name="curiosity_8">Er bestaan speciale lenzen die met een operatie blijvend in het oog worden geplaatst. Ze heten intraoculaire lenzen.</string>
+    <string name="curiosity_9">Een paar daglenzen is er al vanaf € 1 per dag.</string>
+
+    <string name="shop_demo">Offline demo</string>
+    <string name="shop_preview">Interne preview</string>
+    <string name="shop_headline">Prijzen van contactlenzen vergelijken</string>
+    <string name="shop_intro">Vergelijk dezelfde verpakking bij verschillende winkels. Waar wil je je lenzen laten bezorgen?</string>
+    <string name="shop_italy">Bezorging in Italië</string>
+    <string name="shop_demo_info">Voorbeeldproducten en prijzen. Je kunt niets kopen.</string>
+    <string name="shop_info">Vanuit de vergelijking kun je de website van de verkoper openen. Je lenssterktes en voorraad blijven op dit apparaat.</string>
+    <string name="shop_delivery_settings">Bezorgland bekijken</string>
+    <string name="shop_open_seller">Productpagina bij %1$s openen</string>
+    <string name="shop_link_error">Kan de website van de verkoper niet openen.</string>
+    <string name="shop_refresh">Prijzen vernieuwen</string>
+    <string name="shop_deals">Deals</string>
+    <string name="shop_catalog">Catalogus</string>
+    <string name="shop_search">Merk of model</string>
+    <string name="shop_clear">Zoekopdracht wissen</string>
+    <string name="shop_loading">Prijzen controleren…</string>
+    <string name="shop_no_deals">Er zijn nu geen deals. Je kunt modellen vergelijken in de catalogus.</string>
+    <string name="shop_no_matches">Niets gevonden in de geladen resultaten.</string>
+    <string name="shop_more">Meer resultaten tonen</string>
+    <string name="shop_compare">Prijzen vergelijken</string>
+    <string name="shop_format">%1$s van %2$s</string>
+    <string name="shop_unknown">Totaalprijs onbekend</string>
+    <string name="shop_delivered">Totaal inclusief geschatte verzendkosten</string>
+    <string name="shop_unit">%1$s per lens</string>
+    <string name="shop_estimate">De totaalprijzen voor dezelfde hoeveelheid zijn inclusief geschatte verzendkosten. Controleer bij de verkoper of je sterkte beschikbaar is.</string>
+    <string name="shop_delivery_free">Gratis verzending</string>
+    <string name="shop_delivery_paid">%1$s voor lenzen + %2$s verzendkosten</string>
+    <string name="shop_delivery_unknown">%1$s exclusief verzending. Verzendkosten onbekend.</string>
+    <string name="shop_stock_unknown">Beschikbaarheid niet bevestigd</string>
+    <string name="shop_observed">Gecontroleerd op %1$s</string>
+    <string name="shop_empty_compare">Geen prijzen beschikbaar voor deze verpakking.</string>
+    <string name="shop_empty">Geen actuele prijzen voor bezorging in Italië.</string>
+    <string name="shop_disabled">De prijsvergelijking voor Italië is gepauzeerd.</string>
+    <string name="shop_unsupported">Deze dienst is nog niet beschikbaar in Italië.</string>
+    <string name="shop_try">Opnieuw proberen</string>
+    <string name="shop_paused">De toegang tot de preview is gepauzeerd.</string>
+    <string name="shop_auth">Kan de app niet verifiëren. Gebruik de testversie die je via Google Play hebt geïnstalleerd.</string>
+    <string name="shop_network">Geen verbinding. Probeer het opnieuw zodra je online bent.</string>
+    <string name="shop_busy">De dienst is tijdelijk bezet.</string>
+    <string name="shop_changed">De catalogus is gewijzigd. Vernieuw de prijzen.</string>
+    <string name="shop_error">Kan de prijzen niet controleren.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d verpakking</item>
+        <item quantity="other">%1$d verpakkingen</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d lens</item>
+        <item quantity="other">%1$d lenzen</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s goedkoper · %2$d verkoper</item>
+        <item quantity="other">%1$s goedkoper dan de op één na laagste prijs · %2$d verkopers</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Probeer het over %1$d seconde opnieuw.</item>
+        <item quantity="other">Probeer het over %1$d seconden opnieuw.</item>
+    </plurals>
+
+    <string name="favorite_tab">Favorieten</string>
+    <string name="favorite_add">Deze verpakking aan favorieten toevoegen</string>
+    <string name="favorite_remove">Deze verpakking uit favorieten verwijderen</string>
+    <string name="favorite_show">Gekoppelde favoriet tonen</string>
+    <string name="favorite_about">Je favorieten blijven op dit apparaat. Kies één verpakking om hier een herinnering te zien zodra je in totaal nog 2 lenzen of minder hebt. Je kunt dit altijd uitzetten.</string>
+    <string name="favorite_link">Tonen bij lage voorraad</string>
+    <string name="favorite_failed">Kan de favorieten op dit apparaat niet laden.</string>
+    <string name="favorite_empty">Tik bij de prijsvergelijking op het hartje om precies die verpakking op dit apparaat op te slaan.</string>
+    <string name="favorite_unavailable">Voor deze verpakking is nu geen vergelijking beschikbaar.</string>
+    <string name="favorite_more">Laad meer resultaten om deze verpakking te zoeken.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Lage voorraad · nog %1$d lens</item>
+        <item quantity="other">Lage voorraad · nog %1$d lenzen</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">%1$d lens in totaal</item>
+        <item quantity="other">%1$d lenzen in totaal</item>
+    </plurals>
+
+    <string name="shop_click_choice">Klikstatistieken delen</string>
+    <string name="shop_click_explanation">Optioneel. Als je de website van een verkoper opent, ontvangt MyLenses voor de klikstatistieken de markt, de verkoper en het tabblad waarop je hebt getikt. Producten en lenssterktes worden niet vastgelegd. Je kunt je keuze wijzigen onder ‘Bezorging in Italië’.</string>
+    <string name="shop_click_error">Telling gepauzeerd. Kan je keuze op dit apparaat niet bevestigen.</string>
+    <string name="shop_click_disable">Opnieuw proberen uit te zetten</string>
+
+    <string name="shop_history">Prijsverloop</string>
+    <string name="shop_history_show">Prijsverloop voor %1$s tonen</string>
+    <string name="shop_history_hide">Prijsverloop voor %1$s verbergen</string>
+    <string name="shop_history_product">Productprijs exclusief verzendkosten</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Eén prijsmeting in de afgelopen 30 dagen (UTC)</item>
+        <item quantity="other">Prijzen gemeten op %1$d van de afgelopen 30 dagen (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Vorige meting</string>
+    <string name="shop_history_next">Volgende meting</string>
+    <string name="shop_history_flat">De prijs was bij alle metingen gelijk.</string>
+    <string name="shop_history_range">Laagste %1$s · hoogste %2$s</string>
+</resources>

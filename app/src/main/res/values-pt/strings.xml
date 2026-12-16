@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">@string/app_brand</string>
+    <string name="notification_title">As tuas lentes expiraram!</string>
+    <string name="notification_body">Abre a aplicação para confirmar.</string>
+    <string name="notification_silence_label">Silenciar</string>
+    <string name="notification_left_title">A lente esquerda expirou</string>
+    <string name="notification_right_title">A lente direita expirou</string>
+    <string name="settings_title">Definições</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="reminder_settings">Lembretes das lentes</string>
+    <string name="reminder_time">Hora do lembrete diário</string>
+    <string name="reminder_description">A partir da data de validade, vais receber um lembrete diário por volta desta hora local. Se as duas lentes perderem a validade no mesmo dia, recebes apenas um aviso.</string>
+    <string name="reminder_silence_info">A opção «Silenciar» desativa os lembretes das lentes indicadas na notificação. O par em uso e o histórico mantêm-se.</string>
+    <string name="reminder_disabled">Notificações desativadas. Abrir as definições do Android</string>
+    <string name="reminder_retry_read">Voltar a carregar a hora do lembrete</string>
+    <string name="reminder_save_error">Não foi possível guardar a hora do lembrete. Tenta novamente.</string>
+    <string name="reminder_back">Voltar</string>
+    <string name="save_error">Não foi possível guardar as alterações. Tenta novamente.</string>
+    <string name="pair_changed">O par de lentes mudou. Volta a abrir o editor.</string>
+    <string name="sheet_close">Fechar</string>
+    <string name="stocks_title">Reserva</string>
+    <string name="stocks_prompt">Quantas lentes te restam?</string>
+    <string name="stocks_available">Lentes disponíveis</string>
+    <string name="stocks_decrease">Retirar uma lente</string>
+    <string name="stocks_increase">Adicionar uma lente</string>
+    <string name="stocks_invalid">Introduz um número inteiro igual ou superior a zero.</string>
+    <string name="stocks_save">Guardar reserva</string>
+    <string name="stocks_reset">Repor a reserva a zero</string>
+    <!-- The count is displayed separately beside this unit. -->
+    <plurals name="stocks_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">lente</item>
+        <item quantity="many">lentes</item>
+        <item quantity="other">lentes</item>
+    </plurals>
+    <string name="editor_add">Novas lentes</string>
+    <string name="editor_edit">Editar lentes</string>
+    <string name="editor_save_new">Adicionar par</string>
+    <string name="editor_save_changes">Guardar alterações</string>
+    <string name="editor_retry">Tentar novamente</string>
+    <string name="editor_type">Tipo de lentes</string>
+    <plurals name="editor_duration">
+        <item quantity="one">%1$s · %2$d dia</item>
+        <item quantity="many">%1$s · %2$d dias</item>
+        <item quantity="other">%1$s · %2$d dias</item>
+    </plurals>
+    <string name="editor_summary">%1$s · %2$d d</string>
+    <string name="editor_calendar">Escolher data de abertura</string>
+    <string name="editor_day_strip">Datas de abertura</string>
+    <string name="editor_today">Hoje</string>
+    <string name="editor_expiry">Data de validade</string>
+    <string name="editor_expired">Fora de prazo</string>
+    <string name="editor_expires_today">Expira hoje</string>
+    <string name="editor_remove">Remover lentes e lembretes</string>
+    <string name="editor_remove_title">Remover as lentes em uso?</string>
+    <string name="editor_remove_message">As duas lentes vão deixar de aparecer no Início e os respetivos lembretes serão cancelados. O histórico e a reserva mantêm-se.</string>
+    <string name="editor_cancel">Cancelar</string>
+    <string name="charts_period">Lentes usadas nos últimos 90 dias</string>
+    <string name="charts_on_time">dentro do prazo</string>
+    <string name="charts_within">Dentro do prazo</string>
+    <string name="charts_overdue">Fora do prazo</string>
+    <string name="charts_total">Total</string>
+    <string name="charts_by_duration">Lentes por duração</string>
+    <string name="charts_unknown_duration">Duração desconhecida</string>
+    <string name="charts_note">Cada lente é contada individualmente, incluindo as que ainda usas.</string>
+    <string name="settings_rotate">Mostrar uma curiosidade nova a cada minuto</string>
+    <string name="nav_home">Início</string>
+    <string name="home_loading">A carregar lentes…</string>
+    <string name="home_your_lenses">As tuas lentes</string>
+    <string name="home_empty">Nenhuma em uso</string>
+    <string name="home_no_reminder">Sem lembretes</string>
+    <string name="home_add">Adicionar um par</string>
+    <string name="home_add_hint">Escolhe a data de abertura e o tipo de cada lente.</string>
+    <string name="home_next">Próxima troca</string>
+    <string name="home_late">Troca em atraso</string>
+    <string name="home_replace">Trocar agora</string>
+    <string name="home_tomorrow">Amanhã</string>
+    <string name="home_both">Ambas as lentes</string>
+    <string name="home_left">Lente esquerda</string>
+    <string name="home_right">Lente direita</string>
+    <string name="home_edit_left">Editar lente esquerda</string>
+    <string name="home_edit_right">Editar lente direita</string>
+    <string name="home_expires">Expira a %1$s</string>
+    <string name="home_expired">Expirou a %1$s</string>
+    <string name="home_another">Mostrar outra curiosidade</string>
+    <!-- The count is displayed separately beside this unit. -->
+    <plurals name="home_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">dia</item>
+        <item quantity="many">dias</item>
+        <item quantity="other">dias</item>
+    </plurals>
+    <plurals name="home_stock">
+        <item quantity="one">%1$d lente</item>
+        <item quantity="many">%1$d lentes</item>
+        <item quantity="other">%1$d lentes</item>
+    </plurals>
+    <string name="settings_animations">Animações</string>
+    <string name="settings_tilt">Inclinação do telefone</string>
+    <string name="settings_motion_reduced">O Android desativou as animações. As tuas preferências foram guardadas.</string>
+    <string name="settings_no_tilt">Não há sensor de movimento. Podes arrastar as fitas com o dedo.</string>
+    <string name="settings_tilt_needs_motion">Ativa as animações para usar a inclinação.</string>
+    <string name="eye_left">Esquerda</string>
+    <string name="eye_right">Direita</string>
+    <string name="editor_open_date">Data de abertura</string>
+    <string name="home_did_you_know">Sabias que…?</string>
+    <string name="charts_empty">Ainda não há dados</string>
+    <string name="shop_coming_soon">Em breve</string>
+    <string name="nav_stats">Estatísticas</string>
+    <string name="nav_shop">Loja</string>
+    <string-array name="lens_durations">
+        <item>Semanais</item>
+        <item>De 2 semanas</item>
+        <item>Mensais</item>
+        <item>Bimestrais</item>
+        <item>Quadrimestrais</item>
+        <item>Semestrais</item>
+        <item>Anuais</item>
+    </string-array>
+    <bool name="use_italian_facts">false</bool>
+    <string name="curiosity_1">As lentes de contacto não se podem «perder» atrás do olho. A conjuntiva forma uma espécie de bolsa que o impede.</string>
+    <string name="curiosity_2">A solução do dia anterior perde as suas propriedades desinfetantes e conservantes. Deve ser substituída todos os dias, mesmo que não tenhas usado as lentes.</string>
+    <string name="curiosity_3">Mesmo que uses óculos, precisas de uma prescrição específica para lentes de contacto. O diâmetro e a curva base também contam para ajustar a lente ao olho.</string>
+    <string name="curiosity_4">No início dos anos 60, dois investigadores checoslovacos criaram as primeiras lentes de contacto moles de hidrogel.</string>
+    <string name="curiosity_5">O estojo das lentes também tem prazo de validade. É preferível trocá-lo a cada 3 a 6 meses.</string>
+    <string name="curiosity_6">Em 1508, Leonardo da Vinci desenhou um dispositivo de vidro com água para estudar a visão. É considerado um precursor das lentes de contacto.</string>
+    <string name="curiosity_7">As lentes de contacto não são biodegradáveis. Deita-as no lixo indiferenciado, nunca no lavatório nem na sanita.</string>
+    <string name="curiosity_8">Há lentes permanentes que se implantam por cirurgia. Chamam-se lentes intraoculares.</string>
+    <string name="curiosity_9">Um par de lentes de contacto diárias pode custar apenas 1 € por dia.</string>
+    <string name="shop_demo">Demonstração offline</string>
+    <string name="shop_preview">Pré-visualização interna</string>
+    <string name="shop_headline">Compara preços de lentes de contacto</string>
+    <string name="shop_intro">Compara a mesma embalagem em várias lojas. Onde queres receber as lentes?</string>
+    <string name="shop_italy">Entrega em Itália</string>
+    <string name="shop_demo_info">Produtos e preços de exemplo. Não é possível fazer compras.</string>
+    <string name="shop_info">Na comparação podes abrir o site do vendedor. A tua graduação e a reserva de lentes ficam no dispositivo.</string>
+    <string name="shop_delivery_settings">Rever o destino de entrega</string>
+    <string name="shop_open_seller">Abrir a página do produto em %1$s</string>
+    <string name="shop_link_error">Não foi possível abrir o site do vendedor.</string>
+    <string name="shop_refresh">Atualizar preços</string>
+    <string name="shop_deals">Ofertas</string>
+    <string name="shop_catalog">Catálogo</string>
+    <string name="shop_search">Marca ou modelo</string>
+    <string name="shop_clear">Limpar pesquisa</string>
+    <string name="shop_loading">A verificar preços…</string>
+    <string name="shop_no_deals">Não há ofertas de momento. Podes comparar modelos no catálogo.</string>
+    <string name="shop_no_matches">Não há correspondências nos resultados carregados.</string>
+    <string name="shop_more">Mostrar mais resultados</string>
+    <string name="shop_compare">Comparar preços</string>
+    <string name="shop_format">%1$s de %2$s</string>
+    <string name="shop_unknown">Total por confirmar</string>
+    <string name="shop_delivered">Total com portes estimados</string>
+    <string name="shop_unit">%1$s por lente</string>
+    <string name="shop_estimate">Os totais para a mesma quantidade incluem os portes estimados. Confirma com o vendedor se a tua graduação está disponível.</string>
+    <string name="shop_delivery_free">Portes grátis</string>
+    <string name="shop_delivery_paid">%1$s de lentes + %2$s de portes</string>
+    <string name="shop_delivery_unknown">%1$s sem portes. Custo de envio desconhecido.</string>
+    <string name="shop_stock_unknown">Disponibilidade por confirmar</string>
+    <string name="shop_observed">Verificado a %1$s</string>
+    <string name="shop_empty_compare">Não há preços disponíveis para esta embalagem.</string>
+    <string name="shop_empty">Não há preços atualizados para entregas em Itália.</string>
+    <string name="shop_disabled">A comparação de preços está suspensa em Itália.</string>
+    <string name="shop_unsupported">O serviço ainda não está disponível em Itália.</string>
+    <string name="shop_try">Tentar novamente</string>
+    <string name="shop_paused">O acesso à pré-visualização está suspenso.</string>
+    <string name="shop_auth">Não foi possível verificar a aplicação. Usa a versão de teste instalada através do Google Play.</string>
+    <string name="shop_network">Sem ligação. Tenta novamente quando tiveres acesso à Internet.</string>
+    <string name="shop_busy">O serviço está temporariamente ocupado.</string>
+    <string name="shop_changed">O catálogo mudou. Atualiza os preços.</string>
+    <string name="shop_error">Não foi possível verificar os preços.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d caixa</item>
+        <item quantity="many">%1$d caixas</item>
+        <item quantity="other">%1$d caixas</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d lente</item>
+        <item quantity="many">%1$d lentes</item>
+        <item quantity="other">%1$d lentes</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">Menos %1$s · %2$d vendedor</item>
+        <item quantity="many">Menos %1$s do que o segundo melhor preço entre %2$d vendedores</item>
+        <item quantity="other">Menos %1$s do que o segundo melhor preço entre %2$d vendedores</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Espera %1$d segundo antes de voltar a tentar.</item>
+        <item quantity="many">Espera %1$d segundos antes de voltar a tentar.</item>
+        <item quantity="other">Espera %1$d segundos antes de voltar a tentar.</item>
+    </plurals>
+    <string name="favorite_tab">Favoritos</string>
+    <string name="favorite_add">Adicionar esta embalagem aos favoritos</string>
+    <string name="favorite_remove">Remover esta embalagem dos favoritos</string>
+    <string name="favorite_show">Mostrar o favorito associado</string>
+    <string name="favorite_about">Os favoritos ficam guardados neste dispositivo. Escolhe uma embalagem para veres aqui um aviso quando te restarem 2 lentes ou menos no total. Podes desativá-lo quando quiseres.</string>
+    <string name="favorite_link">Mostrar se restarem poucas lentes</string>
+    <string name="favorite_failed">Não foi possível ler os favoritos neste dispositivo.</string>
+    <string name="favorite_empty">Ao comparar preços, toca no coração para guardar essa embalagem neste dispositivo.</string>
+    <string name="favorite_unavailable">De momento não há comparação de preços para esta embalagem.</string>
+    <string name="favorite_more">Carrega mais resultados para procurar esta embalagem.</string>
+    <plurals name="favorite_low">
+        <item quantity="one">Reserva baixa · Resta %1$d lente</item>
+        <item quantity="many">Reserva baixa · Restam %1$d lentes</item>
+        <item quantity="other">Reserva baixa · Restam %1$d lentes</item>
+    </plurals>
+    <plurals name="favorite_count">
+        <item quantity="one">%1$d lente no total</item>
+        <item quantity="many">%1$d lentes no total</item>
+        <item quantity="other">%1$d lentes no total</item>
+    </plurals>
+    <string name="shop_click_choice">Partilhar estatísticas de cliques</string>
+    <string name="shop_click_explanation">É opcional. Ao abrires o site de um vendedor, a MyLenses recebe o mercado, a loja e o separador de origem para contar os cliques. A contagem exclui produtos e graduações. Podes mudar a tua escolha em «Entrega em Itália».</string>
+    <string name="shop_click_error">Contagem suspensa. Não foi possível confirmar a tua escolha neste dispositivo.</string>
+    <string name="shop_click_disable">Tentar desativar novamente</string>
+    <string name="shop_history">Histórico de preços</string>
+    <string name="shop_history_show">Mostrar o histórico de preços de %1$s</string>
+    <string name="shop_history_hide">Ocultar o histórico de preços de %1$s</string>
+    <string name="shop_history_product">Preço do produto sem portes</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Registo de %1$d dia nos últimos 30 dias (UTC)</item>
+        <item quantity="many">%1$d dias com dados nos últimos 30 dias (UTC)</item>
+        <item quantity="other">%1$d dias com dados nos últimos 30 dias (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Registo anterior</string>
+    <string name="shop_history_next">Registo seguinte</string>
+    <string name="shop_history_flat">O preço foi o mesmo em todos os registos.</string>
+    <string name="shop_history_range">Mínimo %1$s · Máximo %2$s</string>
+</resources>
