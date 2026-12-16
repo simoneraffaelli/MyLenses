@@ -42,6 +42,8 @@ jobs:
       - run: python3 -I scripts/play/release.py check "$VERSION_CODE"
       - uses: ./.github/actions/setup-android
       - name: Build once and defer the Crashlytics upload
+        env:
+          MYLENSES_LOGGLY_TOKEN: ${{ secrets.MYLENSES_LOGGLY_TOKEN }}
         run: |
           test ! -f app/signing/signing.properties
           ./gradlew :app:testDebugUnitTest :app:lintDebug :app:bundleRelease -x :app:uploadCrashlyticsMappingFileRelease

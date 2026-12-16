@@ -48,11 +48,13 @@ In **Settings → Environments** create the following environments *before* runn
 
 | Environment | Environment variables | Environment secrets |
 | --- | --- | --- |
-| `play-build` | None | `PLAY_TRANSFER_PASSWORD` |
+| `play-build` | None | `PLAY_TRANSFER_PASSWORD`, optional `MYLENSES_LOGGLY_TOKEN` |
 | `play-internal` | `PLAY_WIF_PROVIDER`, internal `PLAY_SERVICE_ACCOUNT` | `PLAY_TRANSFER_PASSWORD`, `PLAY_KEYSTORE_B64`, `PLAY_STORE_PASSWORD`, `PLAY_KEY_ALIAS`, `PLAY_KEY_PASSWORD` |
 | `play-production` | `PLAY_WIF_PROVIDER`, production `PLAY_SERVICE_ACCOUNT` | None |
 
 Use the same random transfer password in the first two environments. Generate a dedicated 32-byte random value with a password manager. The two Play variables come from the Cloud Shell output. Keep all secrets in the listed environments only. Never commit the keystore, passwords or service account credentials.
+
+To enable Loggly, set `MYLENSES_LOGGLY_TOKEN` to a dedicated Loggly customer token for ingestion in the `play-build` environment before **Publish Internal**. The build embeds it in the app, so anyone with the APK can extract it. Keep API credentials out of the app. A missing token skips Loggly and leaves Crashlytics enabled. Promotions reuse the same bundle. Adding or rotating the token requires a new build.
 
 To copy the upload keystore as a single Base64 line on Windows, run the following in a private PowerShell session with your own path, paste directly into the environment secret and clear the clipboard. Base64 is reversible. GitHub secrets are limited to 48 KB.
 

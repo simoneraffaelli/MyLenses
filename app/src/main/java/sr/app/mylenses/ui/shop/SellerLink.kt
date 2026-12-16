@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import sr.app.mylenses.utils.data.store.StoreOffer
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.w
 import java.net.URI
 
 // Keep unknown sellers visible, but enable navigation only for verified storefronts.
@@ -29,8 +31,10 @@ internal fun StoreOffer.productUrl(): String? {
 internal fun Context.openSellerPage(url: String): Boolean = try {
     startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
     true
-} catch (_: ActivityNotFoundException) {
+} catch (failure: ActivityNotFoundException) {
+    w(LogEvent.STORE_LINK_FAILED, failure)
     false
-} catch (_: SecurityException) {
+} catch (failure: SecurityException) {
+    w(LogEvent.STORE_LINK_FAILED, failure)
     false
 }

@@ -9,7 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.joda.time.DateTimeZone
 import sr.app.mylenses.utils.data.repository.RepositoryManager
-import sr.app.mylenses.utils.log.w
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.e
 import java.util.TimeZone
 
 class NotificationsBroadcastReceiver : BroadcastReceiver() {
@@ -23,7 +24,7 @@ class NotificationsBroadcastReceiver : BroadcastReceiver() {
             try {
                 handle(intent, RepositoryManager.reminders)
             } catch (failure: Exception) {
-                w(failure)
+                e(LogEvent.REMINDERS_RECEIVER, failure)
             } finally {
                 pending.finish()
             }

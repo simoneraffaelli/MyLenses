@@ -13,6 +13,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import sr.app.mylenses.utils.data.curiosities.SyncOutcome
 import sr.app.mylenses.utils.data.repository.RepositoryManager
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.w
 
 // Keep the persisted class and unique work name so jobs queued by versions 108/109 run the new sync.
 class UpdateResourcesWorker(context: Context, parameters: WorkerParameters) :
@@ -21,7 +23,8 @@ class UpdateResourcesWorker(context: Context, parameters: WorkerParameters) :
     override suspend fun doWork(): Result {
         val outcome = try {
             RepositoryManager.curiosities.refresh(retry = runAttemptCount > 0)
-        } catch (_: IOException) {
+        } catch (failure: IOException) {
+            w(LogEvent.CURIOSITIES_STORAGE, failure)
             SyncOutcome.Retry
         }
         return when (outcome) {
@@ -35,7 +38,8 @@ class UpdateResourcesWorker(context: Context, parameters: WorkerParameters) :
         internal suspend fun scheduleIfDue(context: Context) {
             val due = try {
                 RepositoryManager.curiosities.isDue()
-            } catch (_: IOException) {
+            } catch (failure: IOException) {
+                w(LogEvent.CURIOSITIES_CACHE_READ, failure)
                 true
             }
             if (!due) return

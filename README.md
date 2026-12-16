@@ -102,7 +102,9 @@ Debug builds and tests require no signing credentials. Release builds are unsign
 
 ### Release logging
 
-To enable Loggly for release builds, set `MYLENSES_LOGGLY_TOKEN` in your user-level Gradle properties or environment. Use a client ingestion token only. It will be present in the release APK. With no token, Crashlytics stays enabled and Loggly is skipped. Debug builds use local logging.
+For local release builds set `MYLENSES_LOGGLY_TOKEN` in your user-level Gradle properties or environment. For Google Play use the [play-build environment secret](docs/google-play.md#github). Use a dedicated Loggly customer token for ingestion only. It will be present in the release APK.
+
+Release builds with a token forward predefined Timber warnings and errors to Loggly. Reports contain an event code, app and device details and, when available, the exception type and source locations. Avoid logging user data, URLs and response bodies. Crashlytics remains enabled in release even without a Loggly token. Debug builds log locally.
 
 # Contributing
 If you want to contribute to this project just fork the project, make your modifications and then open a pull request. All should be configured the right way, just let me know if you can't :)
