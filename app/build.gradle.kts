@@ -27,8 +27,12 @@ android {
         applicationId = "com.raffinato.contactlensreminder"
         minSdk = 28
         targetSdk = 37
-        versionCode = 108
-        versionName = "2.0.0"
+        versionCode = 109
+        versionName = "2.0.1-pilot"
+
+        // A public build with a new, unmarked version code keeps Coming Soon.
+        val storePilot = rootProject.file("release-notes/${versionCode}/store-pilot.md").isFile
+        buildConfigField("boolean", "STORE_PILOT", storePilot.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -98,6 +102,13 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        // Use the second Android client already registered in google-services.json.
+        variant.applicationId.set("sr.app.mylenses")
+    }
+}
+
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(17))
 }
@@ -134,6 +145,8 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.navigation3)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.play.services)
     debugImplementation(libs.androidx.compose.preview)
     debugImplementation(libs.androidx.compose.tooling)
     debugImplementation(libs.androidx.compose.test.manifest)
@@ -141,6 +154,8 @@ dependencies {
     implementation(libs.play.app.update)
 
     implementation(platform(libs.firebase.bom))
+    debugImplementation(libs.firebase.appcheck.debug)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)

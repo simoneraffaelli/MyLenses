@@ -1,0 +1,94 @@
+package sr.app.mylenses.utils.data.store
+
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
+import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.http.GET
+import retrofit2.http.HeaderMap
+import retrofit2.http.Path
+import retrofit2.http.QueryMap
+import java.util.concurrent.TimeUnit
+
+internal fun interface StoreTransport {
+    suspend fun get(key: StoreKey, token: String, validator: String?): StoreReply
+}
+
+internal class StoreReply(
+    val code: Int,
+    val body: String = "",
+    val etag: String? = null,
+    val noStore: Boolean = false,
+    val retryAfter: Long? = null
+)
+
+// No shared interceptors, disk cache, arbitrary URLs or redirects carrying the App Check header.
+internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTransport {
+    private val api = Retrofit.Builder()
+        .baseUrl("https://api.mylenses.app/v1/store/")
+        .callFactory(factory)
+        .build()
+        .create(StoreApi::class.java)
+
+    override suspend fun get(key: StoreKey, token: String, validator: String?): StoreReply {
+        val headers = buildMap {
+            put("X-Firebase-AppCheck", token)
+            validator?.let { put("If-None-Match", it) }
+        }
+        val response = when (key.endpoint) {
+            StoreEndpoint.MARKETS -> api.markets(headers)
+            StoreEndpoint.FILTERS -> api.filters(headers, key.params)
+            StoreEndpoint.PRODUCTS -> api.products(headers, key.params)
+            StoreEndpoint.DEALS -> api.deals(headers, key.params)
+            StoreEndpoint.DETAIL -> api.product(headers, requireNotNull(key.productId), key.params)
+            StoreEndpoint.OFFERS -> api.offers(headers, requireNotNull(key.productId), key.params)
+        }
+        val body = response.body() ?: response.errorBody()
+        return StoreReply(
+            code = response.code(),
+            body = body?.use { it.string() }.orEmpty(),
+            etag = response.headers()["ETag"],
+            noStore = response.raw().cacheControl.noStore,
+            retryAfter = response.headers()["Retry-After"]?.toLongOrNull()?.takeIf { it > 0 }
+        )
+    }
+}
+
+internal fun storeHttpClient() = OkHttpClient.Builder()
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .retryOnConnectionFailure(false)
+    .callTimeout(20, TimeUnit.SECONDS)
+    .build()
+
+private typealias Parameters = Map<String, String>
+private typealias RawResponse = Response<ResponseBody>
+
+private interface StoreApi {
+    @GET("markets")
+    suspend fun markets(@HeaderMap headers: Parameters): RawResponse
+
+    @GET("filters")
+    suspend fun filters(@HeaderMap headers: Parameters, @QueryMap query: Parameters): RawResponse
+
+    @GET("products")
+    suspend fun products(@HeaderMap headers: Parameters, @QueryMap query: Parameters): RawResponse
+
+    @GET("deals")
+    suspend fun deals(@HeaderMap headers: Parameters, @QueryMap query: Parameters): RawResponse
+
+    @GET("products/{id}")
+    suspend fun product(
+        @HeaderMap headers: Parameters,
+        @Path("id") productId: String,
+        @QueryMap query: Parameters
+    ): RawResponse
+
+    @GET("products/{id}/offers")
+    suspend fun offers(
+        @HeaderMap headers: Parameters,
+        @Path("id") productId: String,
+        @QueryMap query: Parameters
+    ): RawResponse
+}

@@ -1,0 +1,15 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/splash_lens">
+    <target android:name="lens">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="@integer/splash_motion_duration"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="rotation"
+                android:valueFrom="0"
+                android:valueTo="-12"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

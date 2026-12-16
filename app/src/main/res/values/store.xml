@@ -1,0 +1,56 @@
+<resources>
+    <string name="shop_demo">Offline demo</string>
+    <string name="shop_preview">Internal preview</string>
+    <string name="shop_headline">Compare contact lens prices</string>
+    <string name="shop_intro">Compare the same pack across stores. Where should your lenses be delivered?</string>
+    <string name="shop_italy">Delivery to Italy</string>
+    <string name="shop_demo_info">Sample products and prices. No purchases.</string>
+    <string name="shop_info">Preview only. Your prescription and stock stay on your device.</string>
+    <string name="shop_refresh">Refresh prices</string>
+    <string name="shop_deals">Deals</string>
+    <string name="shop_catalog">Catalog</string>
+    <string name="shop_search">Search loaded models</string>
+    <string name="shop_clear">Clear search</string>
+    <string name="shop_loading">Checking prices…</string>
+    <string name="shop_no_deals">No deals right now. Compare models in the catalog.</string>
+    <string name="shop_no_matches">No matching models.</string>
+    <string name="shop_more">Show more results</string>
+    <string name="shop_compare">Compare prices</string>
+    <string name="shop_format">%1$s of %2$s</string>
+    <string name="shop_unknown">Total unavailable</string>
+    <string name="shop_delivered">Estimated delivered total</string>
+    <string name="shop_unit">%1$s per lens</string>
+    <string name="shop_estimate">Estimated totals for the same quantity. Check prescription availability with the seller.</string>
+    <string name="shop_delivery_free">Free shipping</string>
+    <string name="shop_delivery_paid">%1$s for lenses + %2$s shipping</string>
+    <string name="shop_delivery_unknown">%1$s before shipping. Delivery cost unknown.</string>
+    <string name="shop_stock_unknown">Availability unconfirmed</string>
+    <string name="shop_observed">Checked on %1$s</string>
+    <string name="shop_empty_compare">No prices available for this pack.</string>
+    <string name="shop_empty">No current prices for delivery to Italy.</string>
+    <string name="shop_disabled">Price comparison is paused in Italy.</string>
+    <string name="shop_unsupported">This service is not available in Italy yet.</string>
+    <string name="shop_try">Try again</string>
+    <string name="shop_paused">Preview access is paused.</string>
+    <string name="shop_auth">App verification failed. Use the test version installed from Google Play.</string>
+    <string name="shop_network">No connection. Try again when online.</string>
+    <string name="shop_busy">The service is temporarily busy.</string>
+    <string name="shop_changed">The catalog has changed. Refresh prices.</string>
+    <string name="shop_error">Could not verify prices.</string>
+    <plurals name="shop_boxes">
+        <item quantity="one">%1$d box</item>
+        <item quantity="other">%1$d boxes</item>
+    </plurals>
+    <plurals name="shop_lenses">
+        <item quantity="one">%1$d lens</item>
+        <item quantity="other">%1$d lenses</item>
+    </plurals>
+    <plurals name="shop_gap">
+        <item quantity="one">%1$s less · %2$d seller</item>
+        <item quantity="other">%1$s below the next price across %2$d sellers</item>
+    </plurals>
+    <plurals name="shop_wait">
+        <item quantity="one">Wait %1$d second before trying again.</item>
+        <item quantity="other">Wait %1$d seconds before trying again.</item>
+    </plurals>
+</resources>
