@@ -1,5 +1,8 @@
 package sr.app.mylenses.ui.shop
 
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import sr.app.mylenses.utils.data.store.Availability
 import sr.app.mylenses.utils.data.store.MarketStatus
 import sr.app.mylenses.utils.data.store.StoreContext
@@ -14,6 +17,7 @@ import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.ZoneOffset
 
 // Synthetic products and sellers only. No Firebase, network, real links or fallback in release.
 internal object PilotSource : ShopSource {
@@ -42,9 +46,22 @@ internal object PilotSource : ShopSource {
         val option = product.options.single { it.pack.toString() == request.key.params["pack"] }
         val best = requireNotNull(option.best)
         return page(request, listOf(
-            best, quote("Corallo", best.pack, best.amountCents + 180, 300),
-            quote("Laguna", best.pack, best.amountCents + 650, 200)
+            best.demoDays(280, 180, 180, 240, null, 130, 130, 80, 110, 0),
+            quote("Corallo", best.pack, best.amountCents + 180, 300).demoDays(0, 0, 0),
+            quote("Laguna", best.pack, best.amountCents + 650, 200).demoDays(0)
         ))
+    }
+
+    private fun StoreOffer.demoDays(vararg offsets: Int?): StoreOffer {
+        val lastDay = Instant.parse(observedAt).atOffset(ZoneOffset.UTC).toLocalDate()
+        return copy(historyData = buildJsonArray {
+            offsets.forEachIndexed { index, offset ->
+                if (offset != null) add(buildJsonObject {
+                    put("date", lastDay.minusDays((offsets.lastIndex - index).toLong()).toString())
+                    put("amount_cents", amountCents + offset)
+                })
+            }
+        })
     }
 
     private fun <T> page(request: StoreRequest<StorePage<T>>, rows: List<T>): StoreResult<StorePage<T>> {

@@ -148,7 +148,8 @@ internal fun CompareSheet(
     busy: Boolean,
     dismiss: () -> Unit,
     sellerUrl: (StoreOffer) -> String?,
-    sellerOpened: (StoreOffer) -> Unit
+    sellerOpened: (StoreOffer) -> Unit,
+    favoriteAction: @Composable () -> Unit
 ) {
     val sheet = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -165,6 +166,7 @@ internal fun CompareSheet(
                         Text(selection.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                         Caption(formatLabel(selection.format))
                     }
+                    favoriteAction()
                     IconButton(onClick = dismiss) {
                         Icon(painterResource(R.drawable.ic_indaco_close), stringResource(R.string.sheet_close))
                     }
@@ -178,6 +180,7 @@ internal fun CompareSheet(
                     items(offers) { offer ->
                         HorizontalDivider()
                         Seller(offer, sellerUrl, sellerOpened)
+                        OfferHistory(offer)
                     }
                 }
             }
@@ -218,7 +221,7 @@ private fun Seller(offer: StoreOffer, sellerUrl: (StoreOffer) -> String?, seller
 }
 
 @Composable
-private fun formatLabel(format: StoreFormat) = stringResource(
+internal fun formatLabel(format: StoreFormat) = stringResource(
     R.string.shop_format,
     pluralStringResource(R.plurals.shop_boxes, format.boxes, format.boxes),
     pluralStringResource(R.plurals.shop_lenses, format.pack, format.pack)
@@ -237,7 +240,7 @@ private fun observed(offer: StoreOffer): String {
 }
 
 @Composable
-private fun price(cents: Long) = currency(BigDecimal.valueOf(cents, 2), 2)
+internal fun price(cents: Long) = currency(BigDecimal.valueOf(cents, 2), 2)
 
 @Composable
 private fun currency(value: BigDecimal, scale: Int): String {

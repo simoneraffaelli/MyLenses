@@ -1,6 +1,6 @@
 # Negozio Android · client del pilota
 
-Le versioni 109 e 110 sono riservate ai test interni. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
+Le versioni 109 e 110 sono riservate ai test interni. La 110 è già stata distribuita. Le modifiche successive su develop richiedono un nuovo codice e il relativo marcatore del pilota prima di una nuova distribuzione interna. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
 
 | Variante | Dati e accesso |
 | --- | --- |
@@ -51,16 +51,24 @@ if (result is StoreResult.Loaded) {
 
 ## Autenticazione e verifica
 
-Il solo client Retrofit del Negozio invia `X-Firebase-AppCheck` all'origine HTTPS fissa `api.mylenses.app`, senza redirect, log HTTP o Bearer. App Check viene inizializzato alla prima lettura senza rinnovo in background. Dopo un 401 viene chiesto all'SDK un solo rinnovo forzato. Se il canale è indisponibile, il resto dell'app resta indipendente.
+Per le letture il client Retrofit del Negozio invia `X-Firebase-AppCheck` all'origine HTTPS fissa `api.mylenses.app`, senza redirect, log HTTP o Bearer. App Check viene inizializzato alla prima lettura senza rinnovo in background. Dopo un 401 viene chiesto all'SDK un solo rinnovo forzato. Se il canale è indisponibile, il resto dell'app resta indipendente.
 
 La variante release usa Play Integrity. Solo debug include il provider debug. Non autorizzare il client debug sul server di produzione. Non inserire segreti di debug nei sorgenti, nei log condivisi o nelle Actions.
 
 Eseguire `./gradlew :app:testDebugUnitTest` per il repository e `./gradlew :app:connectedDebugAndroidTest` su emulatore per il client HTTP. Il campione `app/src/test/resources/store/mobile.json` proviene dalle sei risposte offline di `backend.store.endpoint` sul catalogo sintetico dei test del backend. Il test di Retrofit intercetta le richieste prima della rete.
 
+## Novità del pilota dopo la build 110
+
+- I [clic aggregati](store-clicks.md) richiedono adesione esplicita. Il conteggio usa un POST separato con App Check, senza ripetere l’invio in caso di errore. I Preferiti sono una vista del Catalogo e non hanno un codice di provenienza separato.
+- Nel confronto, **Storico prezzi** espande il grafico di un venditore senza aprirne il sito. Il prezzo riguarda la quantità confrontata, senza spedizione. L’API fornisce al massimo un prezzo per giorno UTC negli ultimi 30 giorni. Le frecce permettono di consultare i singoli valori. I giorni senza rilevazione interrompono la linea. Una sola rilevazione è indicata come tale. Se la serie manca o è malformata, la scheda del venditore rimane utilizzabile.
+- [Preferiti e scorte](store-preferiti.md) rimangono sul dispositivo. Il promemoria è facoltativo e usa il totale delle lenti solo su richiesta.
+
+Per il collaudo con la demo aprire **Aria Daily**, controllare il grafico con un intervallo mancante, il prezzo costante e la singola rilevazione. Salvare la confezione da 30 e verificare che la confezione da 90 rimanga distinta. Collegare un formato e provare il promemoria con 3 e poi con 2 lenti. Rimuovere il preferito e controllare che il promemoria scompaia.
+
 ## Prova con Google Play
 
-1. Verificare che il codice 110 sia libero e che `GET /v1/content/curiosities` restituisca il pacchetto con ETag. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con codice 110.
-2. Aggiornare dal canale interno sopra la 109 senza cancellare i dati. Al primo avvio offline controllare lenti, scorte, promemoria e curiosità. Riconnettersi e verificare la sincronizzazione della Home, indipendente dal Negozio.
+1. Verificare che il nuovo codice sia libero e abbia il marcatore del pilota e che `GET /v1/content/curiosities` restituisca il pacchetto con ETag. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con quel codice.
+2. Aggiornare dal canale interno sopra la 110 senza cancellare i dati. Al primo avvio offline controllare lenti, scorte, promemoria e curiosità. Riconnettersi e verificare la sincronizzazione della Home, indipendente dal Negozio.
 3. Con Play Integrity e canale Android abilitato, scegliere **Consegna in Italia**. Cercare una marca in Offerte, passare a Catalogo e controllare che il filtro resti attivo. Aprire il confronto e seguire una freccia verso il sito del venditore. Tornare all’app e verificare prezzi e quantità dopo l’aggiornamento. Non copiare token nei log.
 4. In un ambiente di prova con accesso Android sospeso, controllare che un aggiornamento rimuova i prezzi e i collegamenti e che le curiosità restino disponibili.
 

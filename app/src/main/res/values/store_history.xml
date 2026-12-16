@@ -1,0 +1,15 @@
+<resources>
+    <string name="shop_history">Price history</string>
+    <string name="shop_history_show">Show price history for %1$s</string>
+    <string name="shop_history_hide">Hide price history for %1$s</string>
+    <string name="shop_history_product">Product price before shipping</string>
+    <plurals name="shop_history_days">
+        <item quantity="one">Only one observation in the past 30 days (UTC)</item>
+        <item quantity="other">%1$d days observed in the past 30 days (UTC)</item>
+    </plurals>
+    <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_previous">Previous observation</string>
+    <string name="shop_history_next">Next observation</string>
+    <string name="shop_history_flat">All observed prices were the same.</string>
+    <string name="shop_history_range">Low %1$s · High %2$s</string>
+</resources>
