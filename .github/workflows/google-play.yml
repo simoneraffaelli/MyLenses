@@ -1,11 +1,11 @@
 name: Google Play
-run-name: "${{ inputs.operation }} · versionCode ${{ inputs.version_code }}"
+run-name: "${{ inputs.operation }} · ${{ github.ref_name }} · versionCode ${{ inputs.version_code }}"
 
 on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Google Play action
+        description: Publish Internal from develop, production operations from main
         type: choice
         required: true
         options:
@@ -28,8 +28,25 @@ env:
   VERSION_CODE: ${{ inputs.version_code }}
 
 jobs:
+  target:
+    name: Verify release branch before accessing credentials
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the operation and branch
+        env:
+          OPERATION: ${{ inputs.operation }}
+        run: bash scripts/play/check-target.sh
+      - name: Check the release notes and version
+        if: inputs.operation == 'Publish Internal'
+        run: python3 -I scripts/play/release.py check "$VERSION_CODE"
+
   build:
-    if: github.repository_id == '442262866' && github.ref == 'refs/heads/main' && inputs.operation == 'Publish Internal'
+    needs: target
+    if: github.repository_id == '442262866' && github.ref == 'refs/heads/develop' && inputs.operation == 'Publish Internal'
     runs-on: ubuntu-latest
     environment: play-build
     timeout-minutes: 30
@@ -39,7 +56,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 -I scripts/play/release.py check "$VERSION_CODE"
       - uses: ./.github/actions/setup-android
       - name: Build once and defer the Crashlytics upload
         env:
@@ -62,11 +78,13 @@ jobs:
           compression-level: 0
 
   release:
-    needs: build
+    needs: [target, build]
     if: >-
-      !cancelled() && github.repository_id == '442262866' && github.ref == 'refs/heads/main' &&
-      ((inputs.operation == 'Publish Internal' && needs.build.result == 'success') ||
-       ((inputs.operation == 'Promote to Production' || inputs.operation == 'Complete Rollout') &&
+      !cancelled() && github.repository_id == '442262866' && needs.target.result == 'success' &&
+      ((github.ref == 'refs/heads/develop' && inputs.operation == 'Publish Internal' &&
+        needs.build.result == 'success') ||
+       (github.ref == 'refs/heads/main' &&
+        (inputs.operation == 'Promote to Production' || inputs.operation == 'Complete Rollout') &&
         needs.build.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -122,7 +140,7 @@ jobs:
 
   mapping:
     needs: [build, release]
-    if: inputs.operation == 'Publish Internal' && needs.release.result == 'success'
+    if: github.ref == 'refs/heads/develop' && inputs.operation == 'Publish Internal' && needs.release.result == 'success'
     runs-on: ubuntu-latest
     environment: play-build
     timeout-minutes: 15
