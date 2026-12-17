@@ -137,14 +137,11 @@
     <string name="shop_open_seller">Productpagina bij %1$s openen</string>
     <string name="shop_link_error">Kan de website van de verkoper niet openen.</string>
     <string name="shop_refresh">Prijzen vernieuwen</string>
-    <string name="shop_deals">Deals</string>
     <string name="shop_catalog">Catalogus</string>
     <string name="shop_search">Merk of model</string>
     <string name="shop_clear">Zoekopdracht wissen</string>
     <string name="shop_loading">Prijzen controleren…</string>
-    <string name="shop_no_deals">Er zijn nu geen deals. Je kunt modellen vergelijken in de catalogus.</string>
     <string name="shop_no_matches">Niets gevonden in de geladen resultaten.</string>
-    <string name="shop_more">Meer resultaten tonen</string>
     <string name="shop_compare">Prijzen vergelijken</string>
     <string name="shop_format">%1$s van %2$s</string>
     <string name="shop_unknown">Totaalprijs onbekend</string>
@@ -175,10 +172,6 @@
         <item quantity="one">%1$d lens</item>
         <item quantity="other">%1$d lenzen</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s goedkoper · %2$d verkoper</item>
-        <item quantity="other">%1$s goedkoper dan de op één na laagste prijs · %2$d verkopers</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Probeer het over %1$d seconde opnieuw.</item>
         <item quantity="other">Probeer het over %1$d seconden opnieuw.</item>
@@ -193,7 +186,6 @@
     <string name="favorite_failed">Kan de favorieten op dit apparaat niet laden.</string>
     <string name="favorite_empty">Tik bij de prijsvergelijking op het hartje om precies die verpakking op dit apparaat op te slaan.</string>
     <string name="favorite_unavailable">Voor deze verpakking is nu geen vergelijking beschikbaar.</string>
-    <string name="favorite_more">Laad meer resultaten om deze verpakking te zoeken.</string>
     <plurals name="favorite_low">
         <item quantity="one">Lage voorraad · nog %1$d lens</item>
         <item quantity="other">Lage voorraad · nog %1$d lenzen</item>

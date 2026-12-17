@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -38,7 +37,7 @@ class ShopAccessTest {
     @Test
     fun remoteSwitchClosesAnOpenComparisonAndReopensWithoutStaleOffers() {
         val access = MutableStateFlow(false)
-        val model = ShopViewModel(AppShopSource, SavedStateHandle())
+        val model = ShopViewModel(AppShopSource)
         compose.setContent {
             IndacoScreen { ShopDestination(access) { model } }
         }
@@ -60,14 +59,14 @@ class ShopAccessTest {
     }
 
     @Test
-    fun pauseReplacesComparisonAndRetryReopensDeals() {
+    fun pauseReplacesComparisonAndRetryReopensCatalog() {
         val source = object : ShopSource by AppShopSource {
             var paused = false
             override suspend fun markets(): StoreResult<StoreMarkets> = if (paused) {
                 StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
             } else AppShopSource.markets()
         }
-        val model = ShopViewModel(source, SavedStateHandle())
+        val model = ShopViewModel(source)
         val app = MyLensesApp.instance
         compose.setContent { IndacoScreen { ShopRoute(model) } }
         compose.onNodeWithText("Aria Daily").performScrollTo().performClick()

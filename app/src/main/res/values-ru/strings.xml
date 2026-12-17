@@ -140,14 +140,11 @@
     <string name="shop_open_seller">Открыть страницу товара на сайте %1$s</string>
     <string name="shop_link_error">Не удалось открыть сайт продавца.</string>
     <string name="shop_refresh">Обновить цены</string>
-    <string name="shop_deals">Выгодно</string>
     <string name="shop_catalog">Каталог</string>
     <string name="shop_search">Бренд или модель</string>
     <string name="shop_clear">Очистить поиск</string>
     <string name="shop_loading">Проверяем цены…</string>
-    <string name="shop_no_deals">Сейчас нет выгодных предложений. Сравните модели в каталоге.</string>
     <string name="shop_no_matches">Среди загруженных результатов совпадений нет.</string>
-    <string name="shop_more">Показать ещё</string>
     <string name="shop_compare">Сравнить цены</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Итоговая сумма неизвестна</string>
@@ -182,12 +179,6 @@
         <item quantity="many">%1$d линз</item>
         <item quantity="other">%1$d линзы</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">На %1$s дешевле следующего предложения · %2$d продавец</item>
-        <item quantity="few">На %1$s дешевле следующего предложения · %2$d продавца</item>
-        <item quantity="many">На %1$s дешевле следующего предложения · %2$d продавцов</item>
-        <item quantity="other">На %1$s дешевле следующего предложения · %2$d продавца</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Повторите попытку через %1$d секунду.</item>
         <item quantity="few">Повторите попытку через %1$d секунды.</item>
@@ -203,7 +194,6 @@
     <string name="favorite_failed">Не удалось загрузить избранное с этого устройства.</string>
     <string name="favorite_empty">Нажмите на сердечко при сравнении цен, чтобы сохранить именно эту упаковку на устройстве.</string>
     <string name="favorite_unavailable">Сравнение цен на эту упаковку сейчас недоступно.</string>
-    <string name="favorite_more">Загрузите больше результатов, чтобы найти эту упаковку.</string>
     <plurals name="favorite_low">
         <item quantity="one">В запасе осталась %1$d линза</item>
         <item quantity="few">В запасе осталось %1$d линзы</item>

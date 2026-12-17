@@ -6,14 +6,11 @@
     <string name="shop_open_seller">Open product page on %1$s</string>
     <string name="shop_link_error">Could not open the seller’s website.</string>
     <string name="shop_refresh">Refresh prices</string>
-    <string name="shop_deals">Deals</string>
     <string name="shop_catalog">Catalog</string>
     <string name="shop_search">Brand or model</string>
     <string name="shop_clear">Clear search</string>
     <string name="shop_loading">Checking prices…</string>
-    <string name="shop_no_deals">No deals right now. Compare models in the catalog.</string>
     <string name="shop_no_matches">No matches in the loaded results.</string>
-    <string name="shop_more">Show more results</string>
     <string name="shop_compare">Compare prices</string>
     <string name="shop_format">%1$s of %2$s</string>
     <string name="shop_unknown">Total unavailable</string>
@@ -43,10 +40,6 @@
     <plurals name="shop_lenses">
         <item quantity="one">%1$d lens</item>
         <item quantity="other">%1$d lenses</item>
-    </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s less · %2$d seller</item>
-        <item quantity="other">%1$s below the next price across %2$d sellers</item>
     </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Wait %1$d second before trying again.</item>

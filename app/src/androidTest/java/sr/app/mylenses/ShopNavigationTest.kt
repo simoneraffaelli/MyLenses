@@ -56,7 +56,7 @@ class ShopNavigationTest {
             for (label in listOf(stats, shop, stats)) {
                 val tab = compose.onNodeWithContentDescription(label)
                 tab.performClick()
-                checkTabWithoutHeader(label)
+                if (label == shop) checkShop() else checkTabWithoutHeader(label)
                 tab.assertIsSelected().performClick()
                 compose.onNodeWithContentDescription(app.getString(R.string.editor_add)).performClick()
                 val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
@@ -100,7 +100,7 @@ class ShopNavigationTest {
     }
 
     @Test
-    fun dealSearchFollowsTheUserAcrossTabsAndClears() {
+    fun catalogSearchSurvivesVisitingFavoritesAndClears() {
         assumeTrue(BuildConfig.DEBUG)
         val app = MyLensesApp.instance
         ActivityScenario.launch(MainActivity::class.java).use {
@@ -113,6 +113,7 @@ class ShopNavigationTest {
             search.performImeAction()
             compose.onNodeWithText("Vela Toric").assertExists()
             compose.onNodeWithText("Aria Daily").assertDoesNotExist()
+            compose.onNodeWithText(app.getString(R.string.favorite_tab)).performClick()
             compose.onNodeWithText(app.getString(R.string.shop_catalog)).performClick()
             compose.onNodeWithText("Vela Toric").assertExists()
             compose.onNodeWithText("Aria Daily").assertDoesNotExist()
@@ -129,8 +130,7 @@ class ShopNavigationTest {
             compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
             checkShop()
             compose.onNodeWithText("Aria Daily").assertIsDisplayed().performClick()
-            val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
-            close.assertIsDisplayed()
+            compose.onNodeWithContentDescription(app.getString(R.string.reminder_back)).assertIsDisplayed()
             compose.onNodeWithText("Corallo").performScrollTo().assertIsDisplayed().assertHasNoClickAction()
             pressBack()
             compose.waitUntil(10_000) {
@@ -146,6 +146,48 @@ class ShopNavigationTest {
         }
     }
 
+    @Test
+    fun shopDisclosureCanBeReadFromBothTabsAndClosedWithoutChangingThem() {
+        val app = MyLensesApp.instance
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithContentDescription(app.getString(R.string.nav_shop)).performClick()
+            for (id in listOf(R.string.shop_catalog, R.string.favorite_tab)) {
+                val tab = compose.onNodeWithText(app.getString(id))
+                tab.performClick()
+                compose.onNodeWithContentDescription(app.getString(R.string.catalog_info_open)).performClick()
+                compose.onNodeWithText(app.getString(R.string.catalog_disclosure)).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(app.getString(R.string.catalog_verify)).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(app.getString(R.string.catalog_ok)).performScrollTo().performClick()
+                tab.assertIsSelected()
+            }
+        }
+    }
+
+    @Test
+    fun combinedTypeFiltersAndSpecificPackComparison() {
+        val app = MyLensesApp.instance
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithContentDescription(app.getString(R.string.nav_shop)).performClick()
+            compose.onNodeWithContentDescription(app.getString(R.string.catalog_filters)).performClick()
+            for (id in listOf(R.string.catalog_toric, R.string.catalog_multifocal)) {
+                compose.onNodeWithText(app.getString(id)).performScrollTo().performClick()
+            }
+            compose.onNodeWithText(app.getString(R.string.catalog_apply, 1)).performScrollTo().performClick()
+            compose.onNodeWithText("Luce Toric Multifocal").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(app.getString(R.string.catalog_reset)).performScrollTo().performClick()
+            compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
+            val ninety = app.resources.getQuantityString(R.plurals.shop_lenses, 90, 90)
+            compose.onNodeWithText(ninety).performScrollTo().performClick()
+            compose.onNodeWithText(app.getString(R.string.catalog_formats)).performScrollTo().performClick()
+            val row = app.getString(
+                R.string.shop_format, app.resources.getQuantityString(R.plurals.shop_boxes, 2, 2),
+                app.resources.getQuantityString(R.plurals.shop_lenses, 30, 30)
+            )
+            compose.onNodeWithText(row).performScrollTo().performClick()
+            compose.onNodeWithText(row, substring = true).performScrollTo().assertIsDisplayed()
+        }
+    }
+
     private fun ActivityScenario<MainActivity>.checkBackExits() {
         pressBackUnconditionally()
         // Android can either finish the root activity or move the task to the background.
@@ -154,9 +196,10 @@ class ShopNavigationTest {
 
     private fun checkShop() {
         val app = MyLensesApp.instance
-        checkTabWithoutHeader(app.getString(R.string.nav_shop))
-        compose.onNodeWithText(app.getString(R.string.shop_italy)).assertIsDisplayed().assertHasNoClickAction()
-        compose.onNodeWithText(app.getString(R.string.shop_deals)).assertIsSelected()
+        compose.onNodeWithContentDescription(app.getString(R.string.nav_shop)).assertIsSelected()
+        compose.onNodeWithText(app.getString(R.string.nav_shop)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.catalog_market)).assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithText(app.getString(R.string.shop_catalog)).assertIsSelected()
         compose.onNodeWithText(app.getString(R.string.shop_demo)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.shop_click_choice)).assertDoesNotExist()
         compose.onNodeWithText(app.getString(R.string.shop_coming_soon)).assertDoesNotExist()

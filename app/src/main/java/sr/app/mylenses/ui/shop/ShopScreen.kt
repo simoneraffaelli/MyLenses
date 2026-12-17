@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,11 +31,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
 import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.comingsoon.ShopScreen
@@ -79,27 +83,22 @@ internal fun ShopRoute(model: ShopViewModel) {
     var query by remember { mutableStateOf("") }
     val favorites = favoriteControls()
     var savedOnly by rememberSaveable { mutableStateOf(false) }
-    key(state.tab, savedOnly) {
+    var filters by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(CatalogSelection()) }
+    var group by remember { mutableStateOf<FilterGroup?>(null) }
+    var info by rememberSaveable { mutableStateOf(false) }
+    var savingId by remember { mutableStateOf<String?>(null) }
+    val products = state.products
+    val current = remember(filters, products) { filters.restrictTo(products) }
+    val groups = remember(products, current, query) {
+        filterProducts(products, query).filter(current::matches).groupBy { it.brand }
+    }
+    key(savedOnly) {
         LazyColumn(
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item { ShopHeader(state, model::refresh) }
-            item {
-                ShopTabs(state.tab, savedOnly) { tab, favoritesTab ->
-                    savedOnly = favoritesTab
-                    model.select(tab)
-                }
-            }
-            if (!savedOnly && favorites.data?.lowStock(favorites.stocks) != null) {
-                item {
-                    LowStockCard(favorites) {
-                        query = ""
-                        savedOnly = true
-                        model.select(ShopTab.CATALOG)
-                    }
-                }
-            }
+            item { ShopHeader(state, model::refresh) { info = true } }
+            item { ShopTabs(savedOnly, favorites.data?.lowStock(favorites.stocks) != null) { savedOnly = it } }
             if (state.context == null) {
                 item {
                     if (state.failure == null && state.status == null) ShopLoading()
@@ -107,94 +106,132 @@ internal fun ShopRoute(model: ShopViewModel) {
                 }
                 if (!savedOnly) return@LazyColumn
             }
-            item { ShopSearch(query) { query = it.take(80) } }
             if (savedOnly) {
-                favoriteItems(favorites, state, query, model::compare)
-                if (state.context == null) return@LazyColumn
-            } else if (state.tab == ShopTab.CATALOG) {
-                val matching = filterProducts(state.products, query)
-                if (matching.isEmpty()) item { NoMatches() }
-                items(matching) { ProductCard(it, model::compare) }
+                item { SheetHeading(stringResource(R.string.home_your_lenses)) }
+                favoriteItems(favorites, state, "", model::compare)
             } else {
-                val matching = filterDeals(state.deals, query)
-                when {
-                    state.deals.isEmpty() -> item {
-                        IndacoPanel {
-                            Text(stringResource(R.string.shop_no_deals), Modifier.padding(20.dp))
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ShopSearch(query, Modifier.weight(1f)) { query = it.take(80) }
+                            IconButton(
+                                onClick = { group = FilterGroup.ALL },
+                                modifier = Modifier.size(48.dp)
+                                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                            ) {
+                                Icon(painterResource(R.drawable.ic_indaco_tune), stringResource(R.string.catalog_filters),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
                         }
+                        QuickFilters(current, open = { group = it }, reset = { filters = CatalogSelection() })
                     }
-                    matching.isEmpty() -> item { NoMatches() }
                 }
-                items(matching) { DealCard(it, model::compare) }
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.busy && state.comparison == null) ShopLoading()
-                    else if (state.moreDeals != null || state.moreProducts != null) {
-                        Button(onClick = model::more, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.shop_more))
+                if (groups.isEmpty()) item { NoMatches() }
+                for ((brand, models) in groups) {
+                    item {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(brand, Modifier.weight(1f).semantics { heading() },
+                                style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Caption(models.size.toString())
                         }
                     }
-                    Text(
-                        stringResource(if (BuildConfig.DEBUG) R.string.shop_demo_info else R.string.shop_estimate),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    items(models, key = { it.id }) { product ->
+                        ProductCard(
+                            product, current.drops, favorites,
+                            onSave = { savingId = product.id }, compare = model::compare
+                        )
+                    }
+                }
+            }
+            if (state.context != null) item {
+                Caption(stringResource(if (BuildConfig.DEBUG) R.string.shop_demo_info else R.string.shop_estimate))
+            }
+        }
+    }
+    if (info) ShopInformation { info = false }
+    if (state.context != null) {
+        group?.let {
+            FilterSheet(it, current, products, query, apply = { next -> filters = next; group = null }) { group = null }
+        }
+        products.find { it.id == savingId }?.let {
+            FavoriteFormatSheet(it, favorites) { savingId = null }
+        }
+    }
+    state.comparison?.let { selection ->
+        products.find { it.id == selection.id }?.let { product ->
+            ProductDetail(product, selection, state, savedOnly, model, favorites)
+        }
+    }
+}
+
+private val SelectionSaver = Saver<CatalogSelection, String>(
+    save = { Json.encodeToString(it) },
+    restore = { Json.decodeFromString<CatalogSelection>(it) }
+)
+
+@Composable
+private fun ShopHeader(state: ShopState, refresh: () -> Unit, showInfo: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.nav_shop),
+                    Modifier.weight(1f, fill = false).semantics { heading() },
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.headlineLarge,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 32.sp)
+                )
+                IconButton(onClick = showInfo) {
+                    Icon(
+                        painterResource(R.drawable.ic_indaco_info), stringResource(R.string.catalog_info_open),
+                        Modifier.size(22.dp), tint = colors.primary
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_indaco_location), stringResource(R.string.shop_italy),
+                    Modifier.size(17.dp), tint = colors.primary)
+                Text(
+                    stringResource(R.string.catalog_market), Modifier.padding(start = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                    maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp)
+                )
+            }
+            if (state.context != null) {
+                IconButton(
+                    onClick = refresh, enabled = !state.busy,
+                    modifier = Modifier.padding(start = 6.dp).size(48.dp).background(colors.surfaceContainer, CircleShape)
+                ) {
+                    Icon(painterResource(R.drawable.ic_indaco_refresh), stringResource(R.string.shop_refresh),
+                        tint = colors.onSurface)
+                }
+            }
         }
-    }
-    state.comparison?.let {
-        CompareSheet(it, state.offers, state.busy, model::dismiss, model::sellerUrl, model::sellerOpened) {
-            FavoriteAction(it, state, favorites)
-        }
+        if (BuildConfig.DEBUG) Caption(stringResource(R.string.shop_demo))
     }
 }
 
 @Composable
-private fun ShopHeader(state: ShopState, refresh: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(painterResource(R.drawable.ic_indaco_location), null, Modifier.size(24.dp), tint = colors.primary)
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.shop_italy),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.onSurface
-            )
-            if (BuildConfig.DEBUG) {
-                Text(stringResource(R.string.shop_demo), style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant)
-            }
-        }
-        if (state.context != null) {
-            IconButton(
-                onClick = refresh,
-                enabled = !state.busy,
-                modifier = Modifier.size(48.dp).background(colors.primaryContainer, CircleShape)
-            ) {
-                Icon(painterResource(R.drawable.ic_indaco_refresh), stringResource(R.string.shop_refresh),
-                    tint = colors.onPrimaryContainer)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShopSearch(query: String, onChange: (String) -> Unit) {
+private fun ShopSearch(query: String, modifier: Modifier, onChange: (String) -> Unit) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
         value = query,
         onValueChange = onChange,
-        label = { Text(stringResource(R.string.shop_search)) },
+        placeholder = { Text(stringResource(R.string.shop_search)) },
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedBorderColor = Color.Transparent
+        ),
         singleLine = true,
         shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         leadingIcon = {
@@ -217,26 +254,36 @@ private fun NoMatches() {
 }
 
 @Composable
-private fun ShopTabs(active: ShopTab, savedOnly: Boolean, onSelect: (ShopTab, Boolean) -> Unit) {
+private fun ShopTabs(savedOnly: Boolean, low: Boolean, onSelect: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surfaceContainer, shape = CircleShape) {
         Row(Modifier.fillMaxWidth().selectableGroup().padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (label in listOf(R.string.shop_deals, R.string.shop_catalog, R.string.favorite_tab)) {
-                val tab = if (label == R.string.shop_deals) ShopTab.DEALS else ShopTab.CATALOG
+            for (label in listOf(R.string.shop_catalog, R.string.favorite_tab)) {
                 val favoritesTab = label == R.string.favorite_tab
-                val selected = active == tab && favoritesTab == savedOnly
-                Text(
-                    stringResource(label),
-                    modifier = Modifier.weight(1f).clip(CircleShape)
+                val selected = favoritesTab == savedOnly
+                val tint = if (selected) colors.onPrimary else colors.onSurface
+                Row(
+                    Modifier.weight(1f).clip(CircleShape)
                         .background(if (selected) colors.primary else colors.surfaceContainer)
-                        .selectable(selected, role = Role.Tab) { onSelect(tab, favoritesTab) }
-                        .padding(vertical = 14.dp, horizontal = 4.dp),
-                    color = if (selected) colors.onPrimary else colors.onSurface,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 15.sp),
-                    maxLines = 2
-                )
+                        .selectable(selected, role = Role.Tab) { onSelect(favoritesTab) }
+                        .heightIn(min = 46.dp).padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (favoritesTab) {
+                        Icon(
+                            painterResource(if (low) R.drawable.ic_indaco_stock else R.drawable.ic_indaco_save),
+                            if (low) stringResource(R.string.favorite_show) else null,
+                            Modifier.size(18.dp), tint = tint
+                        )
+                    }
+                    Text(
+                        stringResource(label), modifier = Modifier.weight(1f, fill = false),
+                        color = tint, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 15.sp),
+                        maxLines = 2
+                    )
+                }
             }
         }
     }

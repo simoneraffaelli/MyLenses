@@ -17,7 +17,7 @@ import sr.app.mylenses.utils.data.repository.RepositoryManager
 internal val screenViewModels = viewModelFactory {
     initializer { HomeViewModel(RepositoryManager.lensesRepository) }
     initializer { ChartsViewModel(RepositoryManager.lensesRepository) }
-    initializer { ShopViewModel(AppShopSource, createSavedStateHandle()) }
+    initializer { ShopViewModel(AppShopSource) }
     initializer { StocksViewModel(RepositoryManager.lensesRepository, createSavedStateHandle()) }
     initializer {
         val reminders = RepositoryManager.reminders

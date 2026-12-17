@@ -8,7 +8,6 @@
     <string name="favorite_failed">Could not read favorites on this device.</string>
     <string name="favorite_empty">Tap the heart in a price comparison to save that exact pack on this device.</string>
     <string name="favorite_unavailable">No current comparison for this pack.</string>
-    <string name="favorite_more">Load more results to look for this pack.</string>
     <plurals name="favorite_low">
         <item quantity="one">Low stock · %1$d lens left</item>
         <item quantity="other">Low stock · %1$d lenses left</item>

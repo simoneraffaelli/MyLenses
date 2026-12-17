@@ -128,14 +128,11 @@
     <string name="shop_open_seller">Ouvrir la fiche produit sur %1$s</string>
     <string name="shop_link_error">Impossible d’ouvrir le site du vendeur.</string>
     <string name="shop_refresh">Actualiser les prix</string>
-    <string name="shop_deals">Offres</string>
     <string name="shop_catalog">Catalogue</string>
     <string name="shop_search">Marque ou modèle</string>
     <string name="shop_clear">Effacer la recherche</string>
     <string name="shop_loading">Vérification des prix…</string>
-    <string name="shop_no_deals">Aucune offre pour le moment. Comparez les modèles dans le catalogue.</string>
     <string name="shop_no_matches">Aucune correspondance parmi les résultats chargés.</string>
-    <string name="shop_more">Afficher plus de résultats</string>
     <string name="shop_compare">Comparer les prix</string>
     <string name="shop_format">%1$s de %2$s</string>
     <string name="shop_unknown">Total à vérifier</string>
@@ -168,11 +165,6 @@
         <item quantity="many">%1$d lentilles</item>
         <item quantity="other">%1$d lentilles</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s de moins · %2$d vendeur</item>
-        <item quantity="many">%1$s de moins que le deuxième meilleur prix · %2$d vendeurs</item>
-        <item quantity="other">%1$s de moins que le deuxième meilleur prix · %2$d vendeurs</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Patientez %1$d seconde avant de réessayer.</item>
         <item quantity="many">Patientez %1$d secondes avant de réessayer.</item>
@@ -187,7 +179,6 @@
     <string name="favorite_failed">Impossible de lire les favoris sur cet appareil.</string>
     <string name="favorite_empty">Dans le comparatif, touchez le cœur pour enregistrer cette boîte sur cet appareil.</string>
     <string name="favorite_unavailable">Aucun comparatif disponible pour cette boîte.</string>
-    <string name="favorite_more">Chargez plus de résultats pour chercher cette boîte.</string>
     <plurals name="favorite_low">
         <item quantity="one">Stock faible · %1$d lentille restante</item>
         <item quantity="many">Stock faible · %1$d lentilles restantes</item>

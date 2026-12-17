@@ -138,14 +138,11 @@
     <string name="shop_open_seller">Otwórz stronę produktu w sklepie %1$s</string>
     <string name="shop_link_error">Nie udało się otworzyć strony sprzedawcy.</string>
     <string name="shop_refresh">Odśwież ceny</string>
-    <string name="shop_deals">Okazje</string>
     <string name="shop_catalog">Katalog</string>
     <string name="shop_search">Marka lub model</string>
     <string name="shop_clear">Wyczyść wyszukiwanie</string>
     <string name="shop_loading">Sprawdzanie cen…</string>
-    <string name="shop_no_deals">Na razie nie ma okazji. Porównaj modele w katalogu.</string>
     <string name="shop_no_matches">Brak pasujących pozycji we wczytanych wynikach.</string>
-    <string name="shop_more">Pokaż więcej wyników</string>
     <string name="shop_compare">Porównaj ceny</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Łączna cena nieznana</string>
@@ -180,12 +177,6 @@
         <item quantity="many">%1$d soczewek</item>
         <item quantity="other">%1$d soczewki</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">O %1$s taniej · %2$d sprzedawca</item>
-        <item quantity="few">O %1$s taniej niż w kolejnej ofercie · %2$d sprzedawców</item>
-        <item quantity="many">O %1$s taniej niż w kolejnej ofercie · %2$d sprzedawców</item>
-        <item quantity="other">O %1$s taniej niż w kolejnej ofercie · %2$d sprzedawcy</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Spróbuj ponownie za %1$d sekundę.</item>
         <item quantity="few">Spróbuj ponownie za %1$d sekundy.</item>
@@ -201,7 +192,6 @@
     <string name="favorite_failed">Nie udało się wczytać ulubionych z tego urządzenia.</string>
     <string name="favorite_empty">Dotknij serca w porównaniu cen, aby zapisać wybrane opakowanie na tym urządzeniu.</string>
     <string name="favorite_unavailable">Porównanie cen tego opakowania jest teraz niedostępne.</string>
-    <string name="favorite_more">Wczytaj więcej wyników, aby znaleźć to opakowanie.</string>
     <plurals name="favorite_low">
         <item quantity="one">Kończy się zapas · została %1$d soczewka</item>
         <item quantity="few">Kończy się zapas · zostały %1$d soczewki</item>

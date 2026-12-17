@@ -42,7 +42,8 @@ class DeviceLanguageTest {
                     assertFalse(tag, r.getQuantityString(id, count, count).contains('%'))
                 }
                 assertTrue(r.getQuantityString(R.plurals.editor_duration, count, "A", count).contains("A"))
-                assertTrue(r.getQuantityString(R.plurals.shop_gap, count, "€", count).contains("€"))
+                assertFalse(r.getString(R.string.catalog_apply, count).contains('%'))
+                assertTrue(r.getString(R.string.catalog_usual, "€").contains("€"))
             }
         }
         assertEquals("Settings", device("ja-JP").getString(R.string.settings_title))
