@@ -36,12 +36,36 @@ class ShopAccessTest {
     val compose = createComposeRule(ComposeUiTestConfig())
 
     @Test
+    fun remoteSwitchClosesAnOpenComparisonAndReopensWithoutStaleOffers() {
+        val access = MutableStateFlow(false)
+        val model = ShopViewModel(AppShopSource, SavedStateHandle())
+        compose.setContent {
+            IndacoScreen { ShopDestination(access) { model } }
+        }
+        val comingSoon = compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_coming_soon))
+        comingSoon.assertIsDisplayed()
+        compose.onNodeWithText("Aria Daily").assertDoesNotExist()
+        compose.runOnIdle { access.value = true }
+        compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
+        compose.onNodeWithText("Iris").assertExists()
+        compose.runOnIdle { access.value = false }
+        comingSoon.assertIsDisplayed()
+        compose.onNodeWithText("Iris").assertDoesNotExist()
+        compose.runOnIdle {
+            check(model.uiState.value.context == null)
+            access.value = true
+        }
+        compose.onNodeWithText("Aria Daily").assertExists()
+        compose.onNodeWithText("Iris").assertDoesNotExist()
+    }
+
+    @Test
     fun pauseReplacesComparisonAndRetryReopensDeals() {
-        val source = object : ShopSource by PilotSource {
+        val source = object : ShopSource by AppShopSource {
             var paused = false
             override suspend fun markets(): StoreResult<StoreMarkets> = if (paused) {
                 StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
-            } else PilotSource.markets()
+            } else AppShopSource.markets()
         }
         val model = ShopViewModel(source, SavedStateHandle())
         val app = MyLensesApp.instance

@@ -16,7 +16,7 @@ import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import java.io.File
 
-internal object PilotSource : ShopSource {
+internal object AppShopSource : ShopSource {
     override val mode = "live"
     override val enabled get() = MyLensesApp.instance.storeAccess.enabled.value
     override val clicks by lazy {

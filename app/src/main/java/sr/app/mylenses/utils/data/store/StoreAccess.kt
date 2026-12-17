@@ -29,11 +29,13 @@ internal class RemoteStoreAccess(
     override val enabled = state.asStateFlow()
     private val lock = Mutex()
     private var listening = false
+    private var generation = 0L
 
     override fun refresh() = update(fetch = true)
 
     private fun update(fetch: Boolean) {
         scope.launch {
+            val requested = ++generation
             // Foreground fetches and real-time notifications share a single activation order.
             lock.withLock {
                 if (!listening) {
@@ -44,13 +46,15 @@ internal class RemoteStoreAccess(
                         // A missing real-time connection must not prevent the regular fetch.
                     }
                 }
-                state.value = try {
+                val allowed = try {
                     withTimeoutOrNull(10_000) { config.activate(fetch) } == true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     false
                 }
+                // Never briefly open the catalog with a superseded positive result.
+                if (!allowed || requested == generation) state.value = allowed
             }
         }
     }

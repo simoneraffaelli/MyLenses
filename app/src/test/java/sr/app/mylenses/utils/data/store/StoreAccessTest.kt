@@ -2,6 +2,8 @@ package sr.app.mylenses.utils.data.store
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -83,6 +85,10 @@ class StoreAccessTest {
     @Test
     fun newerDisabledNotificationWinsWhenFetchingOverlapsAnUpdate() = runTest {
         val gate = RemoteStoreAccess(backgroundScope, config)
+        val observed = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            gate.enabled.collect { observed += it }
+        }
         val pending = CompletableDeferred<Boolean>()
         config.result = { pending.await() }
         gate.refresh()
@@ -92,6 +98,6 @@ class StoreAccessTest {
         pending.complete(true)
         runCurrent()
         assertEquals(listOf(true, false), config.calls)
-        assertFalse(gate.enabled.value)
+        assertEquals(listOf(false), observed)
     }
 }

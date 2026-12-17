@@ -48,12 +48,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.comingsoon.ShopScreen
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.store.MarketStatus
 import sr.app.mylenses.utils.data.store.StoreError
+
+@Composable
+internal fun ShopDestination(access: StateFlow<Boolean>, model: @Composable () -> ShopViewModel) {
+    val enabled by access.collectAsStateWithLifecycle()
+    // Keep creation lazy. Removing ShopRoute disposes its lifecycle effect and cancels all reads.
+    if (enabled) ShopRoute(model()) else ShopScreen(message = stringResource(R.string.shop_coming_soon))
+}
 
 @Composable
 internal fun ShopRoute(model: ShopViewModel) {

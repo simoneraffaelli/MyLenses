@@ -9,7 +9,7 @@ import sr.app.mylenses.ui.charts.ChartsViewModel
 import sr.app.mylenses.ui.home.HomeViewModel
 import sr.app.mylenses.ui.navigation.Route
 import sr.app.mylenses.ui.settings.SettingsViewModel
-import sr.app.mylenses.ui.shop.PilotSource
+import sr.app.mylenses.ui.shop.AppShopSource
 import sr.app.mylenses.ui.shop.ShopViewModel
 import sr.app.mylenses.ui.stocks.StocksViewModel
 import sr.app.mylenses.utils.data.repository.RepositoryManager
@@ -17,7 +17,7 @@ import sr.app.mylenses.utils.data.repository.RepositoryManager
 internal val screenViewModels = viewModelFactory {
     initializer { HomeViewModel(RepositoryManager.lensesRepository) }
     initializer { ChartsViewModel(RepositoryManager.lensesRepository) }
-    initializer { ShopViewModel(PilotSource, createSavedStateHandle()) }
+    initializer { ShopViewModel(AppShopSource, createSavedStateHandle()) }
     initializer { StocksViewModel(RepositoryManager.lensesRepository, createSavedStateHandle()) }
     initializer {
         val reminders = RepositoryManager.reminders
