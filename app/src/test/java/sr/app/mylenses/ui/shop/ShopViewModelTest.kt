@@ -1,6 +1,5 @@
 package sr.app.mylenses.ui.shop
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -16,8 +15,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,7 +33,6 @@ import sr.app.mylenses.utils.data.store.FakeClickPreferences
 import sr.app.mylenses.utils.data.store.MarketStatus
 import sr.app.mylenses.utils.data.store.StoreClicks
 import sr.app.mylenses.utils.data.store.StoreTokenSource
-import sr.app.mylenses.utils.data.store.StoreDeal
 import sr.app.mylenses.utils.data.store.StoreDecoder
 import sr.app.mylenses.utils.data.store.StoreError
 import sr.app.mylenses.utils.data.store.StoreFormat
@@ -51,14 +51,14 @@ import java.time.ZoneOffset
 class ShopViewModelTest {
     private val now = Instant.parse("2026-12-16T13:59:58Z")
     private val source = Catalog()
-    private val saved = SavedStateHandle()
     private val dispatcher = StandardTestDispatcher()
     private var offsetMillis = 0L
-    private val model = ShopViewModel(source, saved, Clock.fixed(now, ZoneOffset.UTC)) {
+    private val model = ShopViewModel(source, Clock.fixed(now, ZoneOffset.UTC)) {
         dispatcher.scheduler.currentTime + offsetMillis
     }
     private val state get() = model.uiState.value
     private val selection = Comparison("alcon-dailies-total-1", "Dailies Total 1", StoreFormat(30, 1))
+    private val large = selection.copy(format = StoreFormat(90, 1))
 
     @Before
     fun setup() {
@@ -99,28 +99,14 @@ class ShopViewModelTest {
         assertEquals(2, source.calls.size)
         model.start()
         runCurrent()
-        assertEquals(1, state.deals.size)
+        assertEquals(1, state.products.size)
         model.stop()
-        assertTrue(state.deals.isEmpty())
-    }
-
-    @Test
-    fun dealsMatchAllWordsInBrandAndModelLocally() = runShopTest {
-        model.start()
-        runCurrent()
-        val deals = state.deals
-        assertEquals(selection.id, filterDeals(deals, "   total  ALCON ").single().productId)
-        assertEquals(deals, filterDeals(deals, "  "))
-        assertTrue(filterDeals(deals, "Alcon toric").isEmpty())
-        assertEquals(listOf("markets", "deals"), source.calls)
-        assertTrue(saved.keys().isEmpty())
+        assertTrue(state.products.isEmpty())
     }
 
     @Test
     fun onlyAValidatedProductPageForTheSelectedShopCanOpen() = runShopTest {
         model.start()
-        runCurrent()
-        model.select(ShopTab.CATALOG)
         runCurrent()
         model.compare(selection)
         runCurrent()
@@ -142,7 +128,7 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun onlySuccessfulLiveHandoffsCountOnceAndRememberTheOriginatingTab() = runShopTest {
+    fun onlySuccessfulLiveHandoffsCountAsCatalogClicks() = runShopTest {
         val seen = mutableListOf<Pair<String, ClickSource>>()
         val clicks = StoreClicks(
             FakeClickPreferences(), StoreTokenSource { "test" },
@@ -166,8 +152,6 @@ class ShopViewModelTest {
         runCurrent()
         assertEquals(listOf(offer.shopId to ClickSource.CATALOG), seen)
         model.dismiss()
-        model.select(ShopTab.DEALS)
-        runCurrent()
         model.compare(selection)
         runCurrent()
         model.sellerOpened(offer.copy(url = "https://www.adrialenti.it/different-lenti"))
@@ -175,14 +159,12 @@ class ShopViewModelTest {
         assertEquals(1, seen.size)
         model.sellerOpened(offer)
         runCurrent()
-        assertEquals(listOf(offer.shopId to ClickSource.CATALOG, offer.shopId to ClickSource.DEALS), seen)
+        assertEquals(listOf(offer.shopId to ClickSource.CATALOG, offer.shopId to ClickSource.CATALOG), seen)
     }
 
     private fun TestScope.visitSeller(): StoreOffer {
         source.enableLive()
         model.start()
-        runCurrent()
-        model.select(ShopTab.CATALOG)
         runCurrent()
         model.compare(selection)
         runCurrent()
@@ -234,13 +216,11 @@ class ShopViewModelTest {
     fun catalogTextNeverLeavesMemoryAndOffersPinPackBoxesAndRevision() = runShopTest {
         model.start()
         runCurrent()
-        model.select(ShopTab.CATALOG)
-        runCurrent()
         val matches = filterProducts(state.products, "  TOTAL   alcon  ")
         assertEquals(selection.id, matches.single().id)
         assertTrue(filterProducts(state.products, "unknown").isEmpty())
-        assertEquals(listOf("markets", "deals", "markets", "products"), source.calls)
-        assertEquals(setOf("catalog"), saved.keys())
+        assertEquals(listOf("markets", "products"), source.calls)
+        assertEquals(state.products, filterProducts(state.products, "  "))
         val revision = state.context!!.revision
         model.compare(selection)
         runCurrent()
@@ -256,8 +236,6 @@ class ShopViewModelTest {
     @Test
     fun expiryDropsComparisonAndPreviousPricesBeforeRevalidation() = runShopTest {
         model.start()
-        runCurrent()
-        model.select(ShopTab.CATALOG)
         runCurrent()
         model.compare(selection)
         runCurrent()
@@ -284,57 +262,20 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun changingTabCancelsOldRequestAndRejectsLatePrices() = runShopTest {
-        source.block = CompletableDeferred()
-        model.start()
-        runCurrent()
-        assertTrue(state.busy)
-        model.select(ShopTab.CATALOG)
-        runCurrent()
-        source.block!!.complete(Unit)
-        runCurrent()
-        assertTrue(state.deals.isEmpty())
-        assertEquals(1, state.products.size)
-        model.stop()
-        assertTrue(state.products.isEmpty())
-    }
-
-    @Test
-    fun revisionChangeReplacesRowsInsteadOfAppendingOrMixingSellers() = runShopTest {
-        model.start()
-        runCurrent()
-        assertEquals(1, state.deals.size)
-        source.restarted = true
-        model.more()
-        runCurrent()
-        assertEquals(1, state.deals.size)
-        assertEquals(2, source.calls.count { it == "deals" })
-        model.select(ShopTab.CATALOG)
-        runCurrent()
-        model.compare(selection)
-        runCurrent()
-        assertNull(state.comparison)
-        assertTrue(state.offers.isEmpty())
-        assertEquals(2, source.calls.count { it == "products" })
-    }
-
-    @Test
     fun liveSourceRejectsAnOfflinePayload() = runShopTest {
         source.mode = "live"
         model.start()
         runCurrent()
         assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
-        assertTrue(state.deals.isEmpty())
+        assertTrue(state.products.isEmpty())
     }
 
     @Test
-    fun restoredCatalogIgnoresTheOldCountryPromptAndDemoDoesNotPoll() = runShopTest {
-        val old = SavedStateHandle(mapOf("italy" to false, "catalog" to true))
-        val restored = ShopViewModel(source, old, Clock.fixed(now.minusSeconds(600), ZoneOffset.UTC))
+    fun demoStartsOnCatalogAndDoesNotPoll() = runShopTest {
+        val restored = ShopViewModel(source, Clock.fixed(now.minusSeconds(600), ZoneOffset.UTC))
         try {
             restored.start()
             advanceTimeBy(120_000)
-            assertEquals(ShopTab.CATALOG, restored.uiState.value.tab)
             assertEquals(1, restored.uiState.value.products.size)
             assertEquals(listOf("markets", "products"), source.calls)
         } finally {
@@ -358,11 +299,11 @@ class ShopViewModelTest {
             model.refresh()
             runCurrent()
             assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
-            assertTrue(state.deals.isEmpty())
+            assertTrue(state.products.isEmpty())
             source.pagePublication = live
             model.refresh()
             runCurrent()
-            assertEquals(1, state.deals.size)
+            assertEquals(1, state.products.size)
             source.pagePublication = !live
             model.compare(selection)
             runCurrent()
@@ -383,7 +324,7 @@ class ShopViewModelTest {
         val offer = state.offers.first()
         advanceTimeBy(55_000)
         runCurrent()
-        assertEquals(listOf("markets", "deals", "offers", "markets", "markets"), source.calls)
+        assertEquals(listOf("markets", "products", "offers", "markets", "markets"), source.calls)
         assertFalse(state.busy)
         assertEquals(selection, state.comparison)
         assertEquals(offer.url, model.sellerUrl(offer))
@@ -392,7 +333,7 @@ class ShopViewModelTest {
         advanceTimeBy(50_000)
         runCurrent()
         assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
-        assertTrue(state.deals.isEmpty())
+        assertTrue(state.products.isEmpty())
         assertNull(state.context)
     }
 
@@ -412,7 +353,7 @@ class ShopViewModelTest {
         assertNull(state.context)
         model.refresh()
         runCurrent()
-        assertEquals(listOf("markets", "deals", "offers"), source.calls)
+        assertEquals(listOf("markets", "products", "offers"), source.calls)
     }
 
     @Test
@@ -437,16 +378,16 @@ class ShopViewModelTest {
         assertEquals(StoreError.ANDROID_UNAVAILABLE, state.failure?.reason)
         assertNull(state.comparison)
         assertNull(state.context)
-        assertTrue(state.deals.isEmpty() && state.offers.isEmpty())
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
         assertNull(model.sellerUrl(offer))
         model.sellerOpened(offer)
         source.failure = null
         advanceTimeBy(120_000)
         assertTrue(seen.isEmpty())
-        assertEquals(listOf("markets", "deals", "offers", "markets"), source.calls)
+        assertEquals(listOf("markets", "products", "offers", "markets"), source.calls)
         model.refresh()
         runCurrent()
-        assertEquals(1, state.deals.size)
+        assertEquals(1, state.products.size)
         assertNull(state.comparison)
     }
 
@@ -467,7 +408,7 @@ class ShopViewModelTest {
         assertEquals(StoreError.NETWORK, state.failure?.reason)
         assertNull(state.comparison)
         assertNull(state.context)
-        assertTrue(state.offers.isEmpty() && state.deals.isEmpty())
+        assertTrue(state.offers.isEmpty() && state.products.isEmpty())
         pending.complete(Unit)
         runCurrent()
         assertNull(state.context)
@@ -488,38 +429,38 @@ class ShopViewModelTest {
         runCurrent()
         assertEquals(StoreError.NETWORK, state.failure?.reason)
         assertNull(state.context)
-        assertTrue(state.deals.isEmpty())
+        assertTrue(state.products.isEmpty())
     }
 
     @Test
-    fun failedCheckCancelsAnInFlightPageEvenIfItsResultArrivesAfterRetry() = runShopTest {
+    fun failedCheckCancelsAnInFlightComparisonEvenIfItsResultArrivesAfterRetry() = runShopTest {
         source.enableLive()
         model.start()
         runCurrent()
         val pending = CompletableDeferred<Unit>()
-        source.block = pending
-        model.more()
+        source.offerBlock = pending
+        model.compare(selection)
         runCurrent()
         assertTrue(state.busy)
         source.status = MarketStatus.DISABLED
         advanceTimeBy(50_000)
         runCurrent()
         assertEquals(MarketStatus.DISABLED, state.status)
-        assertTrue(state.deals.isEmpty())
+        assertTrue(state.products.isEmpty())
         source.status = MarketStatus.READY
-        model.select(ShopTab.CATALOG)
+        model.refresh()
         runCurrent()
         pending.complete(Unit)
         runCurrent()
-        assertTrue(state.deals.isEmpty())
+        assertTrue(state.offers.isEmpty())
+        assertNull(state.comparison)
         assertEquals(1, state.products.size)
     }
 
     @Test
-    fun stoppingDuringRenewalPreventsLateWorkAndRestartsFromTheSelectedTab() = runShopTest {
+    fun stoppingDuringRenewalPreventsLateWorkAndRestartsFromTheCatalog() = runShopTest {
         source.enableLive()
         model.start()
-        model.select(ShopTab.CATALOG)
         runCurrent()
         val pending = CompletableDeferred<Unit>()
         source.marketBlock = pending
@@ -535,6 +476,158 @@ class ShopViewModelTest {
         runCurrent()
         assertEquals(1, state.products.size)
         assertEquals(listOf("markets", "products"), source.calls.takeLast(2))
+    }
+
+    @Test
+    fun allPagesAreLoadedAtomicallyAndLastPageFavoritesCanReopenAfterTheBrowser() = runShopTest {
+        source.enableLive()
+        val pending = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            val offset = request.key.params["offset"]?.toInt() ?: 0
+            if (offset == 200) pending.await()
+            source.page(offset, total = 201)
+        }
+        model.start()
+        runCurrent()
+        assertTrue(state.busy)
+        assertTrue(state.products.isEmpty())
+        assertNull(state.context)
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(201, state.products.size)
+        assertEquals(listOf(null, "100", "200"), source.productRequests.map { it["offset"] })
+        assertTrue(source.productRequests.drop(1).all { it["revision"] == state.context?.revision })
+        assertTrue(source.productRequests.all { "q" !in it && "brand" !in it && "pack" !in it })
+        assertEquals(selection.id, filterProducts(state.products, "IDRA total alcon").single().id)
+        val saved = FavoriteFormat(selection.id, selection.name, "Alcon", large.format)
+        model.compare(requireNotNull(saved.resolve(state.products)))
+        runCurrent()
+        assertEquals(90, state.offers.single().pack)
+        model.sellerOpened(state.offers.single())
+        model.stop()
+        model.start()
+        runCurrent()
+        assertEquals(large, state.comparison)
+        assertEquals("90", source.params["pack"])
+        assertEquals(6, source.productRequests.size)
+    }
+
+    @Test
+    fun oneCatalogRestartDiscardsOldPagesAndFurtherRestartsStopTheRead() = runShopTest {
+        source.loadProducts = {
+            when (source.productRequests.size) {
+                1 -> source.page(0)
+                2 -> source.page(0, revision = "b".repeat(64), restarted = true)
+                else -> source.page(100, revision = "b".repeat(64))
+            }
+        }
+        model.start()
+        runCurrent()
+        assertEquals(101, state.products.size)
+        assertEquals("b-0", state.products.first().id)
+        assertEquals("b".repeat(64), state.context?.revision)
+        assertEquals(3, source.productRequests.size)
+        source.productRequests.clear()
+        source.loadProducts = { source.page(0, restarted = source.productRequests.size > 1) }
+        model.refresh()
+        runCurrent()
+        assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
+        assertTrue(state.products.isEmpty())
+        assertEquals(3, source.productRequests.size)
+    }
+
+    @Test
+    fun invalidContinuationsTotalsAndRevisionsNeverExposeAPartialCatalog() = runShopTest {
+        model.start()
+        runCurrent()
+        for (invalid in listOf(
+            source.page(0),
+            source.page(100, total = 102),
+            source.page(100, revision = "b".repeat(64)),
+            StoreResult.Failure(StoreError.NETWORK)
+        )) {
+            source.productRequests.clear()
+            source.loadProducts = { if (source.productRequests.size == 1) source.page(0) else invalid }
+            model.refresh()
+            runCurrent()
+            assertTrue(state.products.isEmpty())
+            assertNull(state.context)
+            assertTrue(state.failure != null)
+            assertEquals(2, source.productRequests.size)
+        }
+    }
+
+    @Test
+    fun formatSwitchClearsLinksImmediatelyAndRejectsLateOrUnlistedOffers() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.compare(selection.copy(id = "missing"))
+        model.compare(selection.copy(format = StoreFormat(30, 2)))
+        assertNull(state.comparison)
+        model.compare(selection)
+        runCurrent()
+        val first = state.offers.first()
+        assertEquals(first.url, model.sellerUrl(first))
+        val pending = CompletableDeferred<Unit>()
+        source.offerBlock = pending
+        model.compare(large)
+        assertTrue(state.offers.isEmpty())
+        assertNull(model.sellerUrl(first))
+        assertEquals(large, state.comparison)
+        runCurrent()
+        assertEquals("90", source.params["pack"])
+        source.offerBlock = null
+        model.compare(selection)
+        runCurrent()
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(selection, state.comparison)
+        assertTrue(state.offers.all { it.pack == 30 })
+        assertEquals(first.url, model.sellerUrl(first))
+        assertEquals(3, source.calls.count { it == "offers" })
+        model.compare(large.copy(name = "Old name"))
+        runCurrent()
+        assertEquals(large, state.comparison)
+        assertEquals(90, state.offers.single().pack)
+        assertNull(model.sellerUrl(first))
+    }
+
+    @Test
+    fun revisionChangeInDetailReloadsCatalogWithoutMixingOffers() = runShopTest {
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        source.offerRestart = true
+        model.compare(large)
+        runCurrent()
+        assertNull(state.comparison)
+        assertTrue(state.offers.isEmpty())
+        assertEquals(1, state.products.size)
+        assertEquals(2, source.calls.count { it == "products" })
+    }
+
+    @Test
+    fun laterPagesAndFormatChangesNeverExtendTheFirstPriceDeadline() = runShopTest {
+        source.enableLive()
+        source.loadProducts = { request ->
+            val offset = request.key.params["offset"]?.toInt() ?: 0
+            source.page(offset, expiry = if (offset == 0) 5 else 60)
+        }
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        model.compare(large)
+        runCurrent()
+        assertEquals(now.plusSeconds(5), state.context?.expiresAt)
+        source.failure = StoreResult.Failure(StoreError.NETWORK)
+        advanceTimeBy(5000)
+        runCurrent()
+        assertNull(state.context)
+        assertNull(state.comparison)
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
     }
 
     private inner class Catalog : ShopSource {
@@ -554,13 +647,37 @@ class ShopViewModelTest {
         var status = MarketStatus.READY
         var failure: StoreResult.Failure? = null
         var params = emptyMap<String, String>()
-        var block: CompletableDeferred<Unit>? = null
+        var offerBlock: CompletableDeferred<Unit>? = null
+        var offerRestart = false
+        var loadProducts: (suspend (StoreRequest<StorePage<StoreProduct>>) -> StoreResult<StorePage<StoreProduct>>)? = null
+        val productRequests = mutableListOf<Map<String, String>>()
         var marketBlock: CompletableDeferred<Unit>? = null
-        var restarted = false
 
         fun enableLive() {
             mode = "live"
             livePayload = true
+        }
+
+        fun page(
+            offset: Int,
+            total: Int = 101,
+            revision: String = "a".repeat(64),
+            restarted: Boolean = false,
+            expiry: Long = 600
+        ): StoreResult.Loaded<StorePage<StoreProduct>> {
+            val request = StoreRequest.products("IT", limit = 100)
+            val base = decode("products", request) as StoreResult.Loaded<StorePage<StoreProduct>>
+            val product = base.data.items.single()
+            val rows = (offset until minOf(offset + 100, total)).map { index ->
+                if (index == total - 1) product.copy(line = "Idra")
+                else product.copy(id = "${revision.first()}-$index")
+            }
+            val next = (offset + rows.size).takeIf { it < total }
+            return StoreResult.Loaded(
+                StorePage(rows, rows.size, total, 100, offset, next),
+                requireNotNull(base.context).copy(revision = revision, validUntil = now.plusSeconds(expiry).toString()),
+                next?.let { request.next(it, revision) }, restarted, revalidated = false
+            )
         }
 
         override suspend fun markets(): StoreResult<StoreMarkets> {
@@ -572,15 +689,11 @@ class ShopViewModelTest {
             )
         }
 
-        override suspend fun deals(request: StoreRequest<StorePage<StoreDeal>>): StoreResult<StorePage<StoreDeal>> {
-            calls += "deals"
-            block?.let { withContext(NonCancellable) { it.await() } }
-            return decode("deals", StoreRequest.deals("IT", limit = 1))
-        }
-
         override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>> {
             calls += "products"
-            val result = decode("products", StoreRequest.products("IT"))
+            productRequests += request.key.params
+            loadProducts?.let { return it(request) }
+            val result = decode("products", request)
             if (!removeSmallPack || result !is StoreResult.Loaded) return result
             val rows = result.data.items.map { model -> model.copy(options = model.options.filter { it.pack != 30 }) }
             return StoreResult.Loaded(result.data.copy(items = rows), result.context, result.next,
@@ -590,7 +703,8 @@ class ShopViewModelTest {
         override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>): StoreResult<StorePage<StoreOffer>> {
             calls += "offers"
             params = request.key.params
-            return decode("offers", StoreRequest.offers("IT", selection.id, selection.format))
+            offerBlock?.let { withContext(NonCancellable) { it.await() } }
+            return decode("offers", request)
         }
 
         private fun <T> decode(name: String, request: StoreRequest<T>): StoreResult<T> {
@@ -598,13 +712,28 @@ class ShopViewModelTest {
             val published = pagePublication ?: live
             val body = JsonObject(original.toMutableMap().apply {
                 put("publishable", JsonPrimitive(published))
+                put("limit", JsonPrimitive(request.key.params.getValue("limit").toInt()))
+                request.key.params["revision"]?.let { put("revision", JsonPrimitive(it)) }
+                if (name == "offers") {
+                    put("product_id", JsonPrimitive(request.key.productId))
+                    val pack = request.key.params.getValue("pack").toInt()
+                    if (pack != 30) {
+                        val product = data.getValue("products").jsonObject.getValue("items").jsonArray.single().jsonObject
+                        val option = product.getValue("options").jsonArray.single {
+                            it.jsonObject["pack"] == JsonPrimitive(pack)
+                        }
+                        put("items", JsonArray(listOf(option.jsonObject.getValue("best"))))
+                        put("total", JsonPrimitive(1))
+                        put("count", JsonPrimitive(1))
+                    }
+                }
                 if (livePayload) {
                     put("mode", JsonPrimitive("live"))
                     put("valid_until", JsonPrimitive(now.plusSeconds(600).toString()))
                 }
             })
             // Let malformed test sources reach the view model independently of the real decoder's guard.
-            return StoreDecoder.decode(request, body.toString(), now, restarted, revalidated = false,
+            return StoreDecoder.decode(request, body.toString(), now, name == "offers" && offerRestart, revalidated = false,
                 expectPublished = published)
         }
     }

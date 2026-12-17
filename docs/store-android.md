@@ -4,7 +4,7 @@
 
 La scheda pubblica parte da **Prossimamente**. Il parametro booleano `store_enabled` di [Firebase Remote Config](https://console.firebase.google.com/project/my-lenses-b70bc/config/env/firebase) è inizialmente `false` sia per la condizione **Italia** (Paese/regione = Italia) sia come valore predefinito. Il Paese è stimato da Firebase tramite IP o Analytics. Viaggi, VPN e cache possono influire. La lingua del telefono non determina il mercato. Non sono richiesti GPS o una scelta manuale.
 
-L’app verifica il parametro all’avvio e al ritorno in primo piano con un intervallo minimo di fetch di 15 minuti. Ascolta anche [gli aggiornamenti in tempo reale](https://firebase.google.com/docs/remote-config/android/get-started) in primo piano. Un errore di fetch, un timeout o un valore assente chiudono il Negozio. Con il flag spento il client non richiede il catalogo. Con il flag attivo apre direttamente Offerte, con consegna IT e valuta EUR. I clic sono [facoltativi](store-clicks.md) e revocabili dalle Impostazioni anche a Negozio chiuso. Il debug mostra esempi offline e non usa Remote Config, App Check o venditori reali per il Negozio.
+L’app verifica il parametro all’avvio e al ritorno in primo piano con un intervallo minimo di fetch di 15 minuti. Ascolta anche [gli aggiornamenti in tempo reale](https://firebase.google.com/docs/remote-config/android/get-started) in primo piano. Un errore di fetch, un timeout o un valore assente chiudono il Negozio. Con il flag spento il client non richiede il catalogo. Con il flag attivo apre il Catalogo, con consegna IT e valuta EUR. I clic sono [facoltativi](store-clicks.md) e revocabili dalle Impostazioni anche a Negozio chiuso. Il debug mostra esempi offline e non usa Remote Config, App Check o venditori reali per il Negozio.
 
 L’API pubblica Android usa `/v2/store/` e accetta solo dati live con `publishable=true`. La distribuzione con Firebase controlla la visibilità. Il server limita le fonti pubblicabili e verifica App Check indipendentemente dal flag geografico.
 
@@ -14,15 +14,17 @@ Per un’emergenza usare **Attività → Accesso Android → Sospendi accesso**.
 
 Se si vuole ripristinare **Prossimamente**, pubblicare `false` per Italia anche su Firebase. L’aggiornamento dei dispositivi dipende dalla connessione.
 
-Offerte, Catalogo e Preferiti condividono la ricerca per marca e modello. Il testo resta in memoria, filtra soltanto i risultati caricati e non viene inviato ai server. Il Negozio legge il totale delle scorte solo se si attiva il promemoria su un preferito.
+In **Catalogo** ogni modello compare una sola volta nella propria marca. Cerca una marca, una linea o un modello, oppure combina i filtri di marca, durata e tipo. Più marche o durate ampliano la ricerca. Se scegli sia toriche sia multifocali compaiono solo le lenti con entrambe le caratteristiche. Il testo resta in memoria e non viene inviato ai server. I modelli senza classificazione sono comunque presenti nel catalogo generale.
 
-Offerte e Catalogo caricano fino a 100 risultati per pagina, senza chiamate per ogni riga. La scheda di confronto mostra al massimo 100 prezzi dello stesso modello, formato e numero di scatole. Una revisione cambiata durante il confronto chiude la scheda e ricarica la lista. Un mercato inattivo o un errore rimuove i prezzi precedenti.
+La ⓘ in Catalogo e Preferiti apre **Link e prezzi**. Il dettaglio confronta lo stesso formato e numero di confezioni tra venditori. **Confronta formati** ordina le combinazioni effettivamente osservate per costo a lente con spedizione, lasciando in fondo quelle con totale sconosciuto. **Solo ribassi** porta direttamente a una combinazione in calo. Il prezzo abituale riguarda il prodotto senza spedizione presso lo stesso negozio. Il server lo invia solo quando lo storico conferma il ribasso.
+
+Il client scarica le pagine da 100 elementi della stessa revisione prima di mostrare i risultati, senza richieste per ogni riga. Una revisione cambiata durante il confronto chiude la scheda e ricarica la lista. Un mercato inattivo o un errore rimuove i prezzi precedenti. Il client può leggere anche cataloghi precedenti privi dei campi di classificazione e di prezzo abituale.
 
 ## Siti dei venditori
 
 Nella release le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
 
-Quando si aggiunge un venditore al backend, verificare il dominio anche in `SellerLink.kt`. Le righe di venditori sconosciuti restano consultabili senza collegamento. Al ritorno dal sito si aggiornano i dati e si riapre il confronto se la prima pagina contiene ancora il modello e la stessa quantità.
+Quando si aggiunge un venditore al backend, verificare il dominio anche in `SellerLink.kt`. Le righe di venditori sconosciuti restano consultabili senza collegamento. Al ritorno dal sito si aggiornano i dati e si riapre il confronto se il catalogo aggiornato contiene ancora il modello e la stessa quantità.
 
 ## Lettura
 

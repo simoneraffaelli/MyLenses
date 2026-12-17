@@ -138,14 +138,11 @@
     <string name="shop_open_seller">Otevřít stránku produktu v obchodě %1$s</string>
     <string name="shop_link_error">Web prodejce se nepodařilo otevřít.</string>
     <string name="shop_refresh">Aktualizovat ceny</string>
-    <string name="shop_deals">Nabídky</string>
     <string name="shop_catalog">Katalog</string>
     <string name="shop_search">Značka nebo model</string>
     <string name="shop_clear">Vymazat hledání</string>
     <string name="shop_loading">Ověřování cen…</string>
-    <string name="shop_no_deals">Teď tu nejsou žádné nabídky. Porovnejte modely v katalogu.</string>
     <string name="shop_no_matches">V načtených výsledcích se nic nenašlo.</string>
-    <string name="shop_more">Zobrazit další výsledky</string>
     <string name="shop_compare">Porovnat ceny</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Celková cena není k dispozici</string>
@@ -180,12 +177,6 @@
         <item quantity="many">%1$d čočky</item>
         <item quantity="other">%1$d čoček</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">O %1$s méně · %2$d prodejce</item>
-        <item quantity="few">O %1$s méně než u další nabídky · %2$d prodejci</item>
-        <item quantity="many">O %1$s méně než u další nabídky · %2$d prodejce</item>
-        <item quantity="other">O %1$s méně než u další nabídky · %2$d prodejců</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Zkuste to znovu za %1$d sekundu.</item>
         <item quantity="few">Zkuste to znovu za %1$d sekundy.</item>
@@ -201,7 +192,6 @@
     <string name="favorite_failed">Oblíbené položky se z tohoto zařízení nepodařilo načíst.</string>
     <string name="favorite_empty">Klepnutím na srdíčko v porovnání cen uložíte vybrané balení do tohoto zařízení.</string>
     <string name="favorite_unavailable">Ceny tohoto balení teď nelze porovnat.</string>
-    <string name="favorite_more">Načtěte další výsledky a vyhledejte v nich toto balení.</string>
     <plurals name="favorite_low">
         <item quantity="one">Docházejí zásoby · zbývá %1$d čočka</item>
         <item quantity="few">Docházejí zásoby · zbývají %1$d čočky</item>

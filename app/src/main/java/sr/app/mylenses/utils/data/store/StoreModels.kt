@@ -84,7 +84,10 @@ internal data class StoreProduct(
     val id: String,
     val name: String,
     val brand: String,
-    val options: List<StoreOption>
+    val options: List<StoreOption>,
+    val line: String? = null,
+    val replacement: String? = null,
+    @SerialName("lens_types") val lensTypes: List<String> = emptyList()
 ) {
     init {
         require(id.matches(PRODUCT_ID) && options.isNotEmpty())
@@ -97,7 +100,9 @@ internal data class StoreOption(
     val boxes: Int,
     val sellers: Int,
     @SerialName("delivered_sellers") val deliveredSellers: Int,
-    val best: StoreOffer? = null
+    val best: StoreOffer? = null,
+    // Historical price of this seller's exact format, excluding delivery.
+    @SerialName("usual_cents") val usualCents: Long? = null
 ) {
     init {
         require(pack in 1..9999 && boxes in 1..9999 && sellers > 0 && deliveredSellers in 0..sellers)

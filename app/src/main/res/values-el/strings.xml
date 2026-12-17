@@ -122,14 +122,11 @@
     <string name="shop_open_seller">Άνοιγμα σελίδας προϊόντος στο %1$s</string>
     <string name="shop_link_error">Ο ιστότοπος του πωλητή δεν άνοιξε.</string>
     <string name="shop_refresh">Ανανέωση τιμών</string>
-    <string name="shop_deals">Προσφορές</string>
     <string name="shop_catalog">Κατάλογος</string>
     <string name="shop_search">Μάρκα ή μοντέλο</string>
     <string name="shop_clear">Εκκαθάριση αναζήτησης</string>
     <string name="shop_loading">Έλεγχος τιμών…</string>
-    <string name="shop_no_deals">Δεν υπάρχουν προσφορές προς το παρόν. Συγκρίνετε μοντέλα στον κατάλογο.</string>
     <string name="shop_no_matches">Δεν βρέθηκε αντιστοιχία στα αποτελέσματα που φορτώθηκαν.</string>
-    <string name="shop_more">Περισσότερα αποτελέσματα</string>
     <string name="shop_compare">Σύγκριση τιμών</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Σύνολο προς επιβεβαίωση</string>
@@ -160,10 +157,6 @@
         <item quantity="one">%1$d φακός</item>
         <item quantity="other">%1$d φακοί</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s λιγότερα · %2$d πωλητής</item>
-        <item quantity="other">%1$s κάτω από τη δεύτερη καλύτερη τιμή · %2$d πωλητές</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Περιμένετε %1$d δευτερόλεπτο πριν δοκιμάσετε ξανά.</item>
         <item quantity="other">Περιμένετε %1$d δευτερόλεπτα πριν δοκιμάσετε ξανά.</item>
@@ -177,7 +170,6 @@
     <string name="favorite_failed">Δεν ήταν δυνατή η ανάγνωση των αγαπημένων στη συσκευή.</string>
     <string name="favorite_empty">Πατήστε την καρδιά στη σύγκριση τιμών για να αποθηκεύσετε τη συγκεκριμένη συσκευασία σε αυτή τη συσκευή.</string>
     <string name="favorite_unavailable">Η σύγκριση δεν είναι διαθέσιμη για αυτή τη συσκευασία.</string>
-    <string name="favorite_more">Φορτώστε περισσότερα αποτελέσματα για να βρείτε αυτή τη συσκευασία.</string>
     <plurals name="favorite_low">
         <item quantity="one">Χαμηλό απόθεμα · Απομένει %1$d φακός</item>
         <item quantity="other">Χαμηλό απόθεμα · Απομένουν %1$d φακοί</item>

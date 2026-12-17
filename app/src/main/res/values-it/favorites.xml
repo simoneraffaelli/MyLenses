@@ -8,7 +8,6 @@
     <string name="favorite_failed">Impossibile leggere i preferiti sul dispositivo.</string>
     <string name="favorite_empty">Tocca il cuore nel confronto prezzi per salvare la confezione su questo dispositivo.</string>
     <string name="favorite_unavailable">Il confronto per questa confezione non è disponibile al momento.</string>
-    <string name="favorite_more">Carica altri risultati per cercare questa confezione.</string>
     <plurals name="favorite_low">
         <item quantity="one">Scorte basse · %1$d lente rimasta</item>
         <item quantity="many">Scorte basse · %1$d lenti rimaste</item>

@@ -137,14 +137,11 @@
     <string name="shop_open_seller">Produktseite bei %1$s öffnen</string>
     <string name="shop_link_error">Die Website des Anbieters konnte nicht geöffnet werden.</string>
     <string name="shop_refresh">Preise aktualisieren</string>
-    <string name="shop_deals">Angebote</string>
     <string name="shop_catalog">Katalog</string>
     <string name="shop_search">Marke oder Modell</string>
     <string name="shop_clear">Suche löschen</string>
     <string name="shop_loading">Preise werden geprüft…</string>
-    <string name="shop_no_deals">Derzeit gibt es keine Angebote. Du kannst im Katalog Modelle vergleichen.</string>
     <string name="shop_no_matches">Keine Treffer in den geladenen Ergebnissen.</string>
-    <string name="shop_more">Weitere Ergebnisse anzeigen</string>
     <string name="shop_compare">Preise vergleichen</string>
     <string name="shop_format">%1$s mit je %2$s</string>
     <string name="shop_unknown">Gesamtpreis unbekannt</string>
@@ -175,10 +172,6 @@
         <item quantity="one">%1$d Linse</item>
         <item quantity="other">%1$d Linsen</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s günstiger · %2$d Anbieter</item>
-        <item quantity="other">%1$s unter dem zweitbesten Preis · %2$d Anbieter</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Versuche es in %1$d Sekunde erneut.</item>
         <item quantity="other">Versuche es in %1$d Sekunden erneut.</item>
@@ -193,7 +186,6 @@
     <string name="favorite_failed">Die Favoriten konnten auf diesem Gerät nicht geladen werden.</string>
     <string name="favorite_empty">Tippe im Preisvergleich auf das Herz, um genau diese Packung auf deinem Gerät zu speichern.</string>
     <string name="favorite_unavailable">Für diese Packung ist derzeit kein Vergleich verfügbar.</string>
-    <string name="favorite_more">Lade weitere Ergebnisse, um nach dieser Packung zu suchen.</string>
     <plurals name="favorite_low">
         <item quantity="one">Geringer Vorrat · noch %1$d Linse</item>
         <item quantity="other">Geringer Vorrat · noch %1$d Linsen</item>

@@ -134,14 +134,11 @@
     <string name="shop_open_seller">Abrir la ficha del producto en %1$s</string>
     <string name="shop_link_error">No se ha podido abrir la web del vendedor.</string>
     <string name="shop_refresh">Actualizar precios</string>
-    <string name="shop_deals">Ofertas</string>
     <string name="shop_catalog">Catálogo</string>
     <string name="shop_search">Marca o modelo</string>
     <string name="shop_clear">Borrar búsqueda</string>
     <string name="shop_loading">Comprobando precios…</string>
-    <string name="shop_no_deals">Ahora no hay ofertas. Puedes comparar modelos en el catálogo.</string>
     <string name="shop_no_matches">No hay coincidencias entre los resultados cargados.</string>
-    <string name="shop_more">Mostrar más resultados</string>
     <string name="shop_compare">Comparar precios</string>
     <string name="shop_format">%1$s de %2$s</string>
     <string name="shop_unknown">Total sin confirmar</string>
@@ -174,11 +171,6 @@
         <item quantity="many">%1$d lentillas</item>
         <item quantity="other">%1$d lentillas</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s menos · %2$d vendedor</item>
-        <item quantity="many">%1$s menos que el segundo mejor precio entre %2$d vendedores</item>
-        <item quantity="other">%1$s menos que el segundo mejor precio entre %2$d vendedores</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Espera %1$d segundo antes de volver a intentarlo.</item>
         <item quantity="many">Espera %1$d segundos antes de volver a intentarlo.</item>
@@ -193,7 +185,6 @@
     <string name="favorite_failed">No se han podido leer los favoritos en este dispositivo.</string>
     <string name="favorite_empty">Toca el corazón al comparar precios para guardar esa caja en este dispositivo.</string>
     <string name="favorite_unavailable">Por ahora no hay comparación de precios para esta caja.</string>
-    <string name="favorite_more">Carga más resultados para buscar esta caja.</string>
     <plurals name="favorite_low">
         <item quantity="one">Reserva baja · Queda %1$d lentilla</item>
         <item quantity="many">Reserva baja · Quedan %1$d lentillas</item>

@@ -6,7 +6,6 @@ import kotlinx.serialization.json.put
 import sr.app.mylenses.utils.data.store.Availability
 import sr.app.mylenses.utils.data.store.MarketStatus
 import sr.app.mylenses.utils.data.store.StoreContext
-import sr.app.mylenses.utils.data.store.StoreDeal
 import sr.app.mylenses.utils.data.store.StoreMarket
 import sr.app.mylenses.utils.data.store.StoreMarkets
 import sr.app.mylenses.utils.data.store.StoreOffer
@@ -23,9 +22,25 @@ import java.time.ZoneOffset
 internal object AppShopSource : ShopSource {
     override val mode = "offline"
     private val catalog = listOf(
-        product("aria", "Aria Daily", "Luma", 30 to 1640L, 90 to 4290L),
-        product("onda", "Onda Monthly", "Aqua", 6 to 2340L),
-        product("vela", "Vela Toric", "Luma", 30 to 2690L)
+        StoreProduct("aria", "Aria Daily", "Luma",
+            listOf(option(30, 1640, 1940), option(30, 3090, boxes = 2), option(90, 4290, 4890)),
+            "Aria", "daily", listOf("spherical")),
+        StoreProduct("vela", "Vela Toric", "Luma", listOf(option(30, 2690), option(90, 6980)),
+            "Vela", "daily", listOf("toric")),
+        StoreProduct("onda", "Onda Monthly", "Aqua", listOf(option(3, 1450), option(6, 2340, 2790)),
+            "Onda", "monthly", listOf("spherical")),
+        StoreProduct("aria-multifocal", "Aria Multifocal", "Luma", listOf(option(30, 3180), option(90, 8350)),
+            "Aria", "daily", listOf("multifocal")),
+        StoreProduct("riva", "Riva Plus", "Nerea", listOf(option(6, 1890, 2190, delivery = 290)),
+            "Riva", "biweekly", listOf("spherical")),
+        StoreProduct("onda-toric", "Onda Toric", "Aqua", listOf(option(3, 1950), option(6, 3290)),
+            "Onda", "monthly", listOf("toric")),
+        StoreProduct("luce", "Luce Multifocal", "Nerea", listOf(option(3, 2490), option(6, 4190)),
+            "Luce", "monthly", listOf("multifocal")),
+        StoreProduct("luce-toric", "Luce Toric Multifocal", "Nerea", listOf(option(3, 3390), option(6, 5980)),
+            "Luce", "monthly", listOf("toric", "multifocal")),
+        StoreProduct("brezza", "Brezza", "Nerea", listOf(option(2, 1290, delivery = 190)),
+            null, "other", listOf("spherical"))
     )
 
     override suspend fun markets() = StoreResult.Loaded(
@@ -33,22 +48,18 @@ internal object AppShopSource : ShopSource {
         null, null, restarted = false, revalidated = false
     )
 
-    override suspend fun deals(request: StoreRequest<StorePage<StoreDeal>>) = page(request, catalog.map {
-        val best = requireNotNull(it.options.first().best)
-        val median = best.amountCents + 480
-        StoreDeal(it.id, it.name, it.brand, best, 3, 480, median, 48_000.0 / median, false, null)
-    })
-
     override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = page(request, catalog)
 
     override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>): StoreResult<StorePage<StoreOffer>> {
         val product = catalog.single { it.id == request.key.productId }
-        val option = product.options.single { it.pack.toString() == request.key.params["pack"] }
+        val option = product.options.single {
+            it.pack.toString() == request.key.params["pack"] && it.boxes.toString() == request.key.params["boxes"]
+        }
         val best = requireNotNull(option.best)
         return page(request, listOf(
-            best.demoDays(280, 180, 180, 240, null, 130, 130, 80, 110, 0),
-            quote("Corallo", best.pack, best.amountCents + 180, 300).demoDays(0, 0, 0),
-            quote("Laguna", best.pack, best.amountCents + 650, 200).demoDays(0)
+            best,
+            quote("Corallo", best.pack, best.boxes, best.amountCents + 180, 300).demoDays(0, 0, 0),
+            quote("Laguna", best.pack, best.boxes, best.amountCents + 650, 200).demoDays(0)
         ))
     }
 
@@ -68,20 +79,29 @@ internal object AppShopSource : ShopSource {
         val now = Instant.now()
         val context = StoreContext(SHOP_MARKET, "EUR", now.toString(), "a".repeat(64),
             now.plusSeconds(3600).toString(), "offline", false, MarketStatus.READY)
-        val page = StorePage(rows, rows.size, rows.size, request.key.params.getValue("limit").toInt(), 0, null)
-        return StoreResult.Loaded(page, context, null, restarted = false, revalidated = false)
+        val params = request.key.params
+        val limit = params.getValue("limit").toInt()
+        val offset = params["offset"]?.toInt() ?: 0
+        val items = rows.drop(offset).take(limit)
+        val next = (offset + items.size).takeIf { it < rows.size }
+        val page = StorePage(items, items.size, rows.size, limit, offset, next, request.key.productId, params["sort"])
+        return StoreResult.Loaded(page, context, next?.let { request.next(it, requireNotNull(context.revision)) },
+            restarted = false, revalidated = false)
     }
 
-    private fun product(id: String, name: String, brand: String, vararg formats: Pair<Int, Long>) =
-        StoreProduct(id, name, brand, formats.map { (pack, amount) ->
-            StoreOption(pack, 1, 3, 3, quote("Iris", pack, amount, 0))
-        })
+    private fun option(pack: Int, amount: Long, usual: Long? = null, delivery: Long = 0, boxes: Int = 1): StoreOption {
+        val delta = usual?.let { (it - amount).toInt() } ?: 0
+        val best = quote("Iris", pack, boxes, amount, delivery)
+            .demoDays(delta + 30, delta, delta, delta + 60, null, delta, delta, delta - 40, delta, 0)
+        return StoreOption(pack, boxes, 3, 3, best, usual)
+    }
 
-    private fun quote(shop: String, pack: Int, amount: Long, delivery: Long): StoreOffer {
+    private fun quote(shop: String, pack: Int, boxes: Int, amount: Long, delivery: Long): StoreOffer {
+        val lenses = pack * boxes
         fun perLens(value: Long) = value.toBigDecimal().movePointLeft(2)
-            .divide(pack.toBigDecimal(), 4, RoundingMode.HALF_UP).toPlainString()
+            .divide(lenses.toBigDecimal(), 4, RoundingMode.HALF_UP).toPlainString()
 
-        return StoreOffer(shop.lowercase(), shop, "https://example.invalid/", pack, 1, pack,
+        return StoreOffer(shop.lowercase(), shop, "https://example.invalid/", pack, boxes, lenses,
             amount, delivery, amount + delivery, perLens(amount), perLens(amount + delivery),
             Availability.IN_STOCK, Instant.now().minusSeconds(1200).toString(), null, null)
     }

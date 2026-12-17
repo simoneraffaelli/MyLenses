@@ -130,14 +130,11 @@
     <string name="shop_open_seller">Termékoldal megnyitása itt: %1$s</string>
     <string name="shop_link_error">Nem sikerült megnyitni az eladó weboldalát.</string>
     <string name="shop_refresh">Árak frissítése</string>
-    <string name="shop_deals">Ajánlatok</string>
     <string name="shop_catalog">Katalógus</string>
     <string name="shop_search">Márka vagy modell</string>
     <string name="shop_clear">Keresés törlése</string>
     <string name="shop_loading">Árak ellenőrzése…</string>
-    <string name="shop_no_deals">Jelenleg nincs ajánlat. A katalógusban összehasonlíthatod a modelleket.</string>
     <string name="shop_no_matches">A betöltött találatok között nincs egyezés.</string>
-    <string name="shop_more">További találatok</string>
     <string name="shop_compare">Árak összehasonlítása</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">A végösszeg nem ismert</string>
@@ -168,10 +165,6 @@
         <item quantity="one">%1$d lencse</item>
         <item quantity="other">%1$d lencse</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">Árelőny: %1$s · %2$d eladó</item>
-        <item quantity="other">Árelőny a másodikhoz képest: %1$s · %2$d eladó</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">Próbáld újra %1$d másodperc múlva.</item>
         <item quantity="other">Próbáld újra %1$d másodperc múlva.</item>
@@ -185,7 +178,6 @@
     <string name="favorite_failed">Nem sikerült betölteni a készüléken mentett kedvenceket.</string>
     <string name="favorite_empty">Az árak összehasonlításakor koppints a szívre, hogy az adott kiszerelést elmentsd erre a készülékre.</string>
     <string name="favorite_unavailable">Ennél a kiszerelésnél most nem lehet összehasonlítani az árakat.</string>
-    <string name="favorite_more">A kiszerelés kereséséhez tölts be további találatokat.</string>
     <plurals name="favorite_low">
         <item quantity="one">Fogy a készlet · %1$d lencse maradt</item>
         <item quantity="other">Fogy a készlet · %1$d lencse maradt</item>

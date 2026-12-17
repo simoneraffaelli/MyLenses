@@ -132,14 +132,11 @@
     <string name="shop_open_seller">%1$s पर प्रोडक्ट का पेज खोलें</string>
     <string name="shop_link_error">विक्रेता की वेबसाइट नहीं खुली।</string>
     <string name="shop_refresh">कीमतें अपडेट करें</string>
-    <string name="shop_deals">ऑफ़र</string>
     <string name="shop_catalog">कैटलॉग</string>
     <string name="shop_search">ब्रांड या मॉडल</string>
     <string name="shop_clear">खोज हटाएँ</string>
     <string name="shop_loading">कीमतें जाँची जा रही हैं…</string>
-    <string name="shop_no_deals">अभी कोई ऑफ़र नहीं है। कैटलॉग में मॉडल की तुलना करें।</string>
     <string name="shop_no_matches">लोड किए गए नतीजों में कोई मेल नहीं मिला।</string>
-    <string name="shop_more">और नतीजे दिखाएँ</string>
     <string name="shop_compare">कीमतों की तुलना करें</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">कुल कीमत उपलब्ध नहीं है</string>
@@ -170,10 +167,6 @@
         <item quantity="one">%1$d लेंस</item>
         <item quantity="other">%1$d लेंस</item>
     </plurals>
-    <plurals name="shop_gap">
-        <item quantity="one">%1$s कम · %2$d विक्रेता</item>
-        <item quantity="other">अगली सबसे कम कीमत से %1$s कम · %2$d विक्रेता</item>
-    </plurals>
     <plurals name="shop_wait">
         <item quantity="one">%1$d सेकंड बाद फिर कोशिश करें।</item>
         <item quantity="other">%1$d सेकंड बाद फिर कोशिश करें।</item>
@@ -187,7 +180,6 @@
     <string name="favorite_failed">इस डिवाइस पर पसंदीदा पैक लोड नहीं हो सके।</string>
     <string name="favorite_empty">कीमतों की तुलना करते समय दिल पर टैप करें। वही पैक इस डिवाइस पर सेव हो जाएगा।</string>
     <string name="favorite_unavailable">इस पैक की कीमतों की तुलना अभी उपलब्ध नहीं है।</string>
-    <string name="favorite_more">यह पैक खोजने के लिए और नतीजे लोड करें।</string>
     <plurals name="favorite_low">
         <item quantity="one">स्टॉक कम है · बचे हुए लेंस: %1$d</item>
         <item quantity="other">स्टॉक कम है · बचे हुए लेंस: %1$d</item>

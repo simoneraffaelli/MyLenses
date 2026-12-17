@@ -58,6 +58,7 @@ internal fun OfferHistory(offer: StoreOffer) {
         Icon(painterResource(R.drawable.ic_indaco_stats), null, Modifier.size(18.dp), tint = colors.primary)
         Text(stringResource(R.string.shop_history), Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge, color = colors.primary)
+        if (!expanded && points.size > 1) HistoryPlot(points, selected = null)
         Icon(painterResource(R.drawable.ic_indaco_next), null,
             Modifier.size(18.dp).rotate(if (expanded) -90f else 90f), tint = colors.primary)
     }
@@ -122,19 +123,26 @@ private fun HistoryPanel(points: List<StorePricePoint>) {
 }
 
 @Composable
-private fun HistoryPlot(points: List<StorePricePoint>, selected: Int) {
+private fun HistoryPlot(points: List<StorePricePoint>, selected: Int?) {
     val chart = remember(points) { plotDays(points) }
     val accent = MaterialTheme.colorScheme.primary
     val guideline = MaterialTheme.colorScheme.outlineVariant
-    Canvas(Modifier.fillMaxWidth().height(100.dp).padding(horizontal = 8.dp, vertical = 10.dp)) {
-        for (i in 0..2) {
+    val bounds = if (selected == null) Modifier.size(70.dp, 24.dp).padding(3.dp)
+        else Modifier.fillMaxWidth().height(100.dp).padding(horizontal = 8.dp, vertical = 10.dp)
+    Canvas(bounds) {
+        if (selected != null) for (i in 0..2) {
             val y = i * size.height / 2f
             drawLine(guideline, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
         }
         val coords = chart.map { Offset(it.x * size.width, it.y * size.height) }
         coords.forEachIndexed { index, point ->
-            if (chart[index].connected) drawLine(accent, coords[index - 1], point, 2.dp.toPx())
-            drawCircle(accent, 2.5.dp.toPx(), point)
+            if (chart[index].connected) drawLine(accent, coords[index - 1], point,
+                (if (selected == null) 1.5.dp else 2.dp).toPx())
+            drawCircle(accent, (if (selected == null) 1.dp else 2.5.dp).toPx(), point)
+        }
+        if (selected == null) {
+            drawCircle(accent, 2.5.dp.toPx(), coords.last())
+            return@Canvas
         }
         drawCircle(accent.copy(alpha = 0.2f), 8.dp.toPx(), coords[selected])
         drawCircle(accent, 4.dp.toPx(), coords[selected])

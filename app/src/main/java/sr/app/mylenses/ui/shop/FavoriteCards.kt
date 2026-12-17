@@ -2,22 +2,22 @@ package sr.app.mylenses.ui.shop
 
 import android.database.sqlite.SQLiteException
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,13 +32,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.IOException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.repository.RepositoryManager
-import java.io.IOException
+import sr.app.mylenses.utils.data.store.StoreProduct
 
 private val preferences by lazy {
     FavoritePreferences(PreferenceDataStoreFactory.create {
@@ -88,7 +89,7 @@ internal fun FavoriteAction(selection: Comparison, state: ShopState, controls: F
     val data = controls.data ?: return
     if (data.failed || selection.name.isBlank()) return
     val brand = state.products.firstOrNull { it.id == selection.id }?.brand
-        ?: state.deals.firstOrNull { it.productId == selection.id }?.brand ?: return
+        ?: return
     val item = FavoriteFormat(selection.id, selection.name, brand, selection.format)
     val saved = data.entries.any { it.key == item.key }
     IconButton(onClick = { controls.save(item, !saved) }) {
@@ -101,26 +102,30 @@ internal fun FavoriteAction(selection: Comparison, state: ShopState, controls: F
 }
 
 @Composable
-internal fun LowStockCard(controls: FavoriteControls, showSaved: () -> Unit) {
-    val count = controls.stocks ?: return
-    val linked = controls.data?.lowStock(count) ?: return
-    IndacoPanel {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button,
-                onClickLabel = stringResource(R.string.favorite_show), onClick = showSaved).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            val color = MaterialTheme.colorScheme.primary
-            Icon(painterResource(R.drawable.ic_indaco_stock), null, tint = color)
-            Column(Modifier.weight(1f)) {
-                Text(pluralStringResource(R.plurals.favorite_low, count, count),
-                    style = MaterialTheme.typography.titleMedium)
-                Text(linked.name + " · " + formatLabel(linked.format),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun FavoriteFormatSheet(product: StoreProduct, controls: FavoriteControls, close: () -> Unit) {
+    val data = controls.data ?: return
+    ShopSheet(stringResource(R.string.catalog_save), close) {
+        SheetHeading(product.name)
+        for (option in product.options) {
+            val item = FavoriteFormat(product.id, product.name, product.brand, option.format)
+            val saved = data.entries.any { it.key == item.key }
+            Row(
+                Modifier.fillMaxWidth().toggleable(saved, role = Role.Checkbox) { controls.save(item, it) }
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(formatLabel(option.format), style = MaterialTheme.typography.titleMedium)
+                    option.best?.let { Caption(price(requireNotNull(it.totalCents)) + " · " + unitLabel(it)) }
+                }
+                Icon(
+                    painterResource(if (saved) R.drawable.ic_indaco_saved else R.drawable.ic_indaco_save),
+                    null, tint = MaterialTheme.colorScheme.primary
+                )
             }
-            Icon(painterResource(R.drawable.ic_indaco_next), null, tint = color)
         }
+        Button(onClick = close, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.catalog_done)) }
     }
 }
 
@@ -142,18 +147,20 @@ internal fun LazyListScope.favoriteItems(
         entries.isEmpty() -> R.string.shop_no_matches
         else -> R.string.favorite_about
     }
-    item {
-        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    if (entries.isEmpty()) item { Caption(stringResource(label)) }
     items(entries, key = { it.key }) { item ->
         val selection = item.resolve(state.products)
         val linked = item == data.linked
+        val product = state.products.find { it.id == item.id }
+        val option = product?.options?.find { it.format == item.format }
         IndacoPanel {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (product != null) {
+                        PackIllustration(product, item.format.pack, Modifier.weight(.42f).padding(end = 10.dp))
+                    }
                     Column(Modifier.weight(1f)) {
-                        Text(item.brand, style = MaterialTheme.typography.bodyMedium)
+                        Text(product?.brand ?: item.brand, style = MaterialTheme.typography.bodyMedium)
                         Text(selection?.name ?: item.name, style = MaterialTheme.typography.titleLarge)
                         Text(formatLabel(item.format), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -162,14 +169,29 @@ internal fun LazyListScope.favoriteItems(
                             tint = MaterialTheme.colorScheme.primary)
                     }
                 }
+                if (linked && data.lowStock(controls.stocks) != null) {
+                    val count = requireNotNull(controls.stocks)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(painterResource(R.drawable.ic_indaco_stock), null, tint = MaterialTheme.colorScheme.primary)
+                        Text(pluralStringResource(R.plurals.favorite_low, count, count))
+                    }
+                }
                 if (selection != null) {
-                    TextButton(onClick = { compare(selection) }, enabled = !state.busy) {
+                    option?.best?.let { best ->
+                        HorizontalDivider()
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(price(requireNotNull(best.totalCents)), style = MaterialTheme.typography.titleLarge)
+                            if (option.discounted) DropBadge()
+                        }
+                        Caption(stringResource(R.string.shop_delivered) + " · " + unitLabel(best))
+                        if (option.discounted) option.usualCents?.let { Caption(stringResource(R.string.catalog_usual, price(it))) }
+                    }
+                    Button(onClick = { compare(selection) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.shop_compare))
                         Icon(painterResource(R.drawable.ic_indaco_next), null)
                     }
                 } else if (!state.busy) {
-                    Text(stringResource(if (state.moreProducts == null) R.string.favorite_unavailable
-                        else R.string.favorite_more), style = MaterialTheme.typography.bodyMedium)
+                    Caption(stringResource(R.string.favorite_unavailable))
                 }
                 HorizontalDivider()
                 Row(
@@ -180,7 +202,7 @@ internal fun LazyListScope.favoriteItems(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.favorite_link), style = MaterialTheme.typography.bodyLarge)
-                        if (linked) controls.stocks?.let { count ->
+                        if (linked && data.lowStock(controls.stocks) == null) controls.stocks?.let { count ->
                             Text(pluralStringResource(R.plurals.favorite_count, count, count),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                         }
@@ -190,4 +212,5 @@ internal fun LazyListScope.favoriteItems(
             }
         }
     }
+    if (entries.isNotEmpty()) item { Caption(stringResource(label)) }
 }
