@@ -134,13 +134,9 @@
     <string name="curiosity_8">Существуют специальные линзы для постоянного ношения, которые устанавливают внутрь глаза хирургическим путём. Их называют интраокулярными линзами.</string>
     <string name="curiosity_9">Сейчас есть и недорогие контактные линзы. Пара однодневных линз может стоить всего 1 € в день.</string>
     <string name="shop_demo">Демо без интернета</string>
-    <string name="shop_preview">Внутренний тест</string>
-    <string name="shop_headline">Сравните цены на контактные линзы</string>
-    <string name="shop_intro">Сравните цены на одинаковые упаковки в разных магазинах. Куда доставить линзы?</string>
     <string name="shop_italy">Доставка в Италию</string>
     <string name="shop_demo_info">Товары и цены приведены для примера. Покупки недоступны.</string>
     <string name="shop_info">Из списка цен можно перейти на сайт продавца. Рецепт и данные о запасе линз остаются на устройстве.</string>
-    <string name="shop_delivery_settings">Проверить страну доставки</string>
     <string name="shop_open_seller">Открыть страницу товара на сайте %1$s</string>
     <string name="shop_link_error">Не удалось открыть сайт продавца.</string>
     <string name="shop_refresh">Обновить цены</string>
@@ -168,8 +164,8 @@
     <string name="shop_disabled">Сравнение цен в Италии приостановлено.</string>
     <string name="shop_unsupported">Сервис пока недоступен в Италии.</string>
     <string name="shop_try">Повторить</string>
-    <string name="shop_paused">Доступ к тестовой версии приостановлен.</string>
-    <string name="shop_auth">Не удалось проверить приложение. Используйте тестовую версию, установленную из Google Play.</string>
+    <string name="shop_paused">Магазин временно недоступен.</string>
+    <string name="shop_auth">Не удалось проверить приложение. Используйте приложение, установленное из Google Play.</string>
     <string name="shop_network">Нет подключения к интернету. Повторите попытку, когда появится связь.</string>
     <string name="shop_busy">Сервис временно занят.</string>
     <string name="shop_changed">Каталог изменился. Обновите цены.</string>
@@ -220,8 +216,8 @@
         <item quantity="many">Всего %1$d линз</item>
         <item quantity="other">Всего %1$d линзы</item>
     </plurals>
-    <string name="shop_click_choice">Делиться статистикой переходов</string>
-    <string name="shop_click_explanation">По желанию. Когда вы открываете сайт продавца, MyLenses получает страну доставки, код магазина и вкладку, с которой вы перешли. Товары и рецепты в статистику не входят. Изменить выбор можно в разделе «Доставка в Италию».</string>
+    <string name="shop_click_choice">Делиться данными о переходах на сайты продавцов</string>
+    <string name="shop_click_explanation">По желанию. Когда вы открываете сайт продавца, MyLenses получает страну доставки, код магазина и вкладку, с которой вы перешли. Товары и рецепты в статистику не входят.</string>
     <string name="shop_click_error">Подсчёт переходов приостановлен. Не удалось подтвердить ваш выбор на устройстве.</string>
     <string name="shop_click_disable">Попробовать отключить снова</string>
     <string name="shop_history">История цен</string>

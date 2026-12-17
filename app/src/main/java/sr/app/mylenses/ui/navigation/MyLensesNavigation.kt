@@ -33,7 +33,6 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
 import org.joda.time.LocalDate
-import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.calendarDays
@@ -120,10 +119,13 @@ private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
                     durationName = { durations[it.ordinal] }
                 )
             }
-            Route.Shop -> if (BuildConfig.STORE_PILOT) {
-                ShopRoute(viewModel(factory = screenViewModels))
-            } else {
-                ShopScreen(message = stringResource(R.string.shop_coming_soon))
+            Route.Shop -> {
+                val enabled by MyLensesApp.instance.storeAccess.enabled.collectAsStateWithLifecycle()
+                if (enabled) {
+                    ShopRoute(viewModel(factory = screenViewModels))
+                } else {
+                    ShopScreen(message = stringResource(R.string.shop_coming_soon))
+                }
             }
             Route.Settings -> SettingsRoute(back)
             is Route.Stocks -> StocksRoute(back)

@@ -58,7 +58,8 @@ internal object StoreDecoder {
         body: String,
         now: Instant,
         restarted: Boolean,
-        revalidated: Boolean
+        revalidated: Boolean,
+        expectPublished: Boolean = false
     ): StoreResult<T> {
         try {
             val root = json.parseToJsonElement(body)
@@ -67,9 +68,10 @@ internal object StoreDecoder {
                 json.decodeFromJsonElement<StoreContext>(root)
             }
             if (context != null) {
-                require(context.market == key.params["market"] && !context.publishable)
+                require(context.market == key.params["market"] && context.publishable == expectPublished)
                 // A suspended market wins over any earlier page, even if it no longer has a revision.
                 if (context.status != MarketStatus.READY) return StoreResult.Inactive(context)
+                if (expectPublished) require(context.mode == "live" && context.market == "IT" && context.currency == "EUR")
                 requireNotNull(context.revision).also { require(it.matches(StoreRequest.REVISION)) }
                 key.params["revision"]?.let { require(it == context.revision) }
                 require(!context.currency.isNullOrBlank())
@@ -79,7 +81,7 @@ internal object StoreDecoder {
             }
             val data = json.decodeFromJsonElement(request.serializer, root)
             when (data) {
-                is StoreMarkets -> require(!data.publishable)
+                is StoreMarkets -> require(data.publishable == expectPublished)
                 is StoreDetail -> require(data.product.id == key.productId)
                 is StorePage<*> -> validatePage(data, key)
             }

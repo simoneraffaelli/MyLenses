@@ -23,7 +23,7 @@ class StoreClientTest {
             val request = chain.request()
             attempts++
             assertEquals("POST", request.method)
-            assertEquals("https://api.mylenses.app/v1/store/clicks", request.url.toString())
+            assertEquals("https://api.mylenses.app/v2/store/clicks", request.url.toString())
             assertEquals(setOf("X-Firebase-AppCheck"), request.headers.names())
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
             val body = checkNotNull(request.body)
@@ -75,7 +75,7 @@ class StoreClientTest {
             assertEquals("attestation_unavailable", StoreDecoder.errorCode(reply))
         }
         val paths = listOf("markets", "filters", "products", "deals", "products/id-1", "products/id-1/offers")
-        assertEquals(paths.map { "/v1/store/$it" }, seen.map { it.url.encodedPath })
+        assertEquals(paths.map { "/v2/store/$it" }, seen.map { it.url.encodedPath })
         seen.forEachIndexed { index, request ->
             assertEquals("GET", request.method)
             assertEquals("https", request.url.scheme)

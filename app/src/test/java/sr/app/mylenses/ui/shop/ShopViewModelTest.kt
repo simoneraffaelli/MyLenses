@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -50,13 +52,17 @@ class ShopViewModelTest {
     private val now = Instant.parse("2026-12-16T13:59:58Z")
     private val source = Catalog()
     private val saved = SavedStateHandle()
-    private val model = ShopViewModel(source, saved, Clock.fixed(now, ZoneOffset.UTC))
+    private val dispatcher = StandardTestDispatcher()
+    private var offsetMillis = 0L
+    private val model = ShopViewModel(source, saved, Clock.fixed(now, ZoneOffset.UTC)) {
+        dispatcher.scheduler.currentTime + offsetMillis
+    }
     private val state get() = model.uiState.value
     private val selection = Comparison("alcon-dailies-total-1", "Dailies Total 1", StoreFormat(30, 1))
 
     @Before
     fun setup() {
-        Dispatchers.setMain(StandardTestDispatcher())
+        Dispatchers.setMain(dispatcher)
     }
 
     @After
@@ -75,12 +81,9 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun explicitDeliveryChoiceThenNoFallbackAndNoReadsWhileStopped() = runShopTest {
-        model.start()
-        runCurrent()
-        assertTrue(source.calls.isEmpty())
+    fun immediateItalyOnlyAccessWithNoFallbackAndNoReadsWhileStopped() = runShopTest {
         source.country = "DE"
-        model.enter()
+        model.start()
         runCurrent()
         assertEquals(MarketStatus.UNSUPPORTED, state.status)
         assertEquals(listOf("markets"), source.calls)
@@ -97,28 +100,25 @@ class ShopViewModelTest {
         model.start()
         runCurrent()
         assertEquals(1, state.deals.size)
-        model.leave()
-        assertFalse(state.entered)
+        model.stop()
         assertTrue(state.deals.isEmpty())
     }
 
     @Test
     fun dealsMatchAllWordsInBrandAndModelLocally() = runShopTest {
         model.start()
-        model.enter()
         runCurrent()
         val deals = state.deals
         assertEquals(selection.id, filterDeals(deals, "   total  ALCON ").single().productId)
         assertEquals(deals, filterDeals(deals, "  "))
         assertTrue(filterDeals(deals, "Alcon toric").isEmpty())
         assertEquals(listOf("markets", "deals"), source.calls)
-        assertEquals(setOf("italy"), saved.keys())
+        assertTrue(saved.keys().isEmpty())
     }
 
     @Test
     fun onlyAValidatedProductPageForTheSelectedShopCanOpen() = runShopTest {
         model.start()
-        model.enter()
         runCurrent()
         model.select(ShopTab.CATALOG)
         runCurrent()
@@ -152,9 +152,7 @@ class ShopViewModelTest {
         runCurrent()
         clicks.setEnabled(true)
         runCurrent()
-        assertNull(model.clicks)
         model.start()
-        model.enter()
         runCurrent()
         model.compare(selection)
         runCurrent()
@@ -181,10 +179,8 @@ class ShopViewModelTest {
     }
 
     private fun TestScope.visitSeller(): StoreOffer {
-        source.mode = "live"
-        source.livePayload = true
+        source.enableLive()
         model.start()
-        model.enter()
         runCurrent()
         model.select(ShopTab.CATALOG)
         runCurrent()
@@ -237,7 +233,6 @@ class ShopViewModelTest {
     @Test
     fun catalogTextNeverLeavesMemoryAndOffersPinPackBoxesAndRevision() = runShopTest {
         model.start()
-        model.enter()
         runCurrent()
         model.select(ShopTab.CATALOG)
         runCurrent()
@@ -245,7 +240,7 @@ class ShopViewModelTest {
         assertEquals(selection.id, matches.single().id)
         assertTrue(filterProducts(state.products, "unknown").isEmpty())
         assertEquals(listOf("markets", "deals", "markets", "products"), source.calls)
-        assertEquals(setOf("italy", "catalog"), saved.keys())
+        assertEquals(setOf("catalog"), saved.keys())
         val revision = state.context!!.revision
         model.compare(selection)
         runCurrent()
@@ -261,7 +256,6 @@ class ShopViewModelTest {
     @Test
     fun expiryDropsComparisonAndPreviousPricesBeforeRevalidation() = runShopTest {
         model.start()
-        model.enter()
         runCurrent()
         model.select(ShopTab.CATALOG)
         runCurrent()
@@ -281,7 +275,6 @@ class ShopViewModelTest {
     fun retryAfterDoesNotCauseAutomaticTraffic() = runShopTest {
         source.failure = StoreResult.Failure(StoreError.RATE_LIMITED, 10)
         model.start()
-        model.enter()
         runCurrent()
         assertEquals(10L, state.failure?.retryAfterSeconds)
         advanceTimeBy(10_000)
@@ -294,7 +287,6 @@ class ShopViewModelTest {
     fun changingTabCancelsOldRequestAndRejectsLatePrices() = runShopTest {
         source.block = CompletableDeferred()
         model.start()
-        model.enter()
         runCurrent()
         assertTrue(state.busy)
         model.select(ShopTab.CATALOG)
@@ -310,7 +302,6 @@ class ShopViewModelTest {
     @Test
     fun revisionChangeReplacesRowsInsteadOfAppendingOrMixingSellers() = runShopTest {
         model.start()
-        model.enter()
         runCurrent()
         assertEquals(1, state.deals.size)
         source.restarted = true
@@ -331,10 +322,219 @@ class ShopViewModelTest {
     fun liveSourceRejectsAnOfflinePayload() = runShopTest {
         source.mode = "live"
         model.start()
-        model.enter()
         runCurrent()
         assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
         assertTrue(state.deals.isEmpty())
+    }
+
+    @Test
+    fun restoredCatalogIgnoresTheOldCountryPromptAndDemoDoesNotPoll() = runShopTest {
+        val old = SavedStateHandle(mapOf("italy" to false, "catalog" to true))
+        val restored = ShopViewModel(source, old, Clock.fixed(now.minusSeconds(600), ZoneOffset.UTC))
+        try {
+            restored.start()
+            advanceTimeBy(120_000)
+            assertEquals(ShopTab.CATALOG, restored.uiState.value.tab)
+            assertEquals(1, restored.uiState.value.products.size)
+            assertEquals(listOf("markets", "products"), source.calls)
+        } finally {
+            restored.viewModelScope.cancel()
+        }
+    }
+
+    @Test
+    fun initialMarketAndPagesMustMatchThePublicationPolicy() = runShopTest {
+        for (live in listOf(false, true)) {
+            source.mode = if (live) "live" else "offline"
+            source.livePayload = live
+            source.marketPublication = !live
+            source.calls.clear()
+            model.start()
+            runCurrent()
+            assertEquals(listOf("markets"), source.calls)
+            assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
+            source.marketPublication = live
+            source.pagePublication = !live
+            model.refresh()
+            runCurrent()
+            assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
+            assertTrue(state.deals.isEmpty())
+            source.pagePublication = live
+            model.refresh()
+            runCurrent()
+            assertEquals(1, state.deals.size)
+            source.pagePublication = !live
+            model.compare(selection)
+            runCurrent()
+            assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
+            assertNull(state.comparison)
+            assertTrue(state.offers.isEmpty())
+            model.stop()
+        }
+    }
+
+    @Test
+    fun successfulChecksKeepTheComparisonAndDoNotReloadPages() = runShopTest {
+        source.enableLive()
+        model.start()
+        advanceTimeBy(45_000)
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.first()
+        advanceTimeBy(55_000)
+        runCurrent()
+        assertEquals(listOf("markets", "deals", "offers", "markets", "markets"), source.calls)
+        assertFalse(state.busy)
+        assertEquals(selection, state.comparison)
+        assertEquals(offer.url, model.sellerUrl(offer))
+        model.dismiss()
+        source.marketPublication = false
+        advanceTimeBy(50_000)
+        runCurrent()
+        assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
+        assertTrue(state.deals.isEmpty())
+        assertNull(state.context)
+    }
+
+    @Test
+    fun remoteOffBlocksLinksBeforeUiDisposalAndPreventsFurtherReads() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.first()
+        assertEquals(offer.url, model.sellerUrl(offer))
+        source.enabled = false
+        assertNull(model.sellerUrl(offer))
+        model.sellerOpened(offer)
+        advanceTimeBy(60_000)
+        assertNull(state.context)
+        model.refresh()
+        runCurrent()
+        assertEquals(listOf("markets", "deals", "offers"), source.calls)
+    }
+
+    @Test
+    fun globalPauseClearsPricesLinksAndClicksUntilManualRetry() = runShopTest {
+        val seen = mutableListOf<String>()
+        val clicks = StoreClicks(
+            FakeClickPreferences(), StoreTokenSource { "test" },
+            ClickTransport { shop, _, _ -> seen.add(shop) }, backgroundScope
+        )
+        source.clicks = clicks
+        source.enableLive()
+        runCurrent()
+        clicks.setEnabled(true)
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.first()
+        source.failure = StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
+        advanceTimeBy(50_000)
+        runCurrent()
+        assertEquals(StoreError.ANDROID_UNAVAILABLE, state.failure?.reason)
+        assertNull(state.comparison)
+        assertNull(state.context)
+        assertTrue(state.deals.isEmpty() && state.offers.isEmpty())
+        assertNull(model.sellerUrl(offer))
+        model.sellerOpened(offer)
+        source.failure = null
+        advanceTimeBy(120_000)
+        assertTrue(seen.isEmpty())
+        assertEquals(listOf("markets", "deals", "offers", "markets"), source.calls)
+        model.refresh()
+        runCurrent()
+        assertEquals(1, state.deals.size)
+        assertNull(state.comparison)
+    }
+
+    @Test
+    fun blockedRenewalCannotExtendValidityEvenBeforeTheDeadlineCallbackRuns() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.first()
+        val pending = CompletableDeferred<Unit>()
+        source.marketBlock = pending
+        advanceTimeBy(60_000)
+        assertEquals(selection, state.comparison)
+        assertNull(model.sellerUrl(offer))
+        runCurrent()
+        assertEquals(StoreError.NETWORK, state.failure?.reason)
+        assertNull(state.comparison)
+        assertNull(state.context)
+        assertTrue(state.offers.isEmpty() && state.deals.isEmpty())
+        pending.complete(Unit)
+        runCurrent()
+        assertNull(state.context)
+        assertNull(model.sellerUrl(offer))
+    }
+
+    @Test
+    fun lateSuccessCannotRenewExpiredAccessWhenTheMainThreadWasDelayed() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val pending = CompletableDeferred<Unit>()
+        source.marketBlock = pending
+        advanceTimeBy(50_000)
+        runCurrent()
+        offsetMillis = 11_000L
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(StoreError.NETWORK, state.failure?.reason)
+        assertNull(state.context)
+        assertTrue(state.deals.isEmpty())
+    }
+
+    @Test
+    fun failedCheckCancelsAnInFlightPageEvenIfItsResultArrivesAfterRetry() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val pending = CompletableDeferred<Unit>()
+        source.block = pending
+        model.more()
+        runCurrent()
+        assertTrue(state.busy)
+        source.status = MarketStatus.DISABLED
+        advanceTimeBy(50_000)
+        runCurrent()
+        assertEquals(MarketStatus.DISABLED, state.status)
+        assertTrue(state.deals.isEmpty())
+        source.status = MarketStatus.READY
+        model.select(ShopTab.CATALOG)
+        runCurrent()
+        pending.complete(Unit)
+        runCurrent()
+        assertTrue(state.deals.isEmpty())
+        assertEquals(1, state.products.size)
+    }
+
+    @Test
+    fun stoppingDuringRenewalPreventsLateWorkAndRestartsFromTheSelectedTab() = runShopTest {
+        source.enableLive()
+        model.start()
+        model.select(ShopTab.CATALOG)
+        runCurrent()
+        val pending = CompletableDeferred<Unit>()
+        source.marketBlock = pending
+        advanceTimeBy(50_000)
+        runCurrent()
+        model.stop()
+        pending.complete(Unit)
+        advanceTimeBy(120_000)
+        assertTrue(state.products.isEmpty())
+        assertNull(state.failure)
+        assertEquals(listOf("markets", "products", "markets"), source.calls)
+        model.start()
+        runCurrent()
+        assertEquals(1, state.products.size)
+        assertEquals(listOf("markets", "products"), source.calls.takeLast(2))
     }
 
     private inner class Catalog : ShopSource {
@@ -343,8 +543,11 @@ class ShopViewModelTest {
         ).jsonObject
 
         override var mode = "offline"
+        override var enabled = true
         override var clicks: StoreClicks? = null
         var livePayload = false
+        var marketPublication: Boolean? = null
+        var pagePublication: Boolean? = null
         var removeSmallPack = false
         val calls = mutableListOf<String>()
         var country = "IT"
@@ -352,19 +555,26 @@ class ShopViewModelTest {
         var failure: StoreResult.Failure? = null
         var params = emptyMap<String, String>()
         var block: CompletableDeferred<Unit>? = null
+        var marketBlock: CompletableDeferred<Unit>? = null
         var restarted = false
+
+        fun enableLive() {
+            mode = "live"
+            livePayload = true
+        }
 
         override suspend fun markets(): StoreResult<StoreMarkets> {
             calls += "markets"
+            marketBlock?.let { withContext(NonCancellable) { it.await() } }
             return failure ?: StoreResult.Loaded(
-                StoreMarkets(listOf(StoreMarket(country, "EUR", status)), false),
+                StoreMarkets(listOf(StoreMarket(country, "EUR", status)), marketPublication ?: live),
                 null, null, restarted = false, revalidated = false
             )
         }
 
         override suspend fun deals(request: StoreRequest<StorePage<StoreDeal>>): StoreResult<StorePage<StoreDeal>> {
             calls += "deals"
-            block?.await()
+            block?.let { withContext(NonCancellable) { it.await() } }
             return decode("deals", StoreRequest.deals("IT", limit = 1))
         }
 
@@ -385,8 +595,17 @@ class ShopViewModelTest {
 
         private fun <T> decode(name: String, request: StoreRequest<T>): StoreResult<T> {
             val original = data.getValue(name).jsonObject
-            val body = if (livePayload) JsonObject(original + ("mode" to JsonPrimitive("live"))) else original
-            return StoreDecoder.decode(request, body.toString(), now, restarted, revalidated = false)
+            val published = pagePublication ?: live
+            val body = JsonObject(original.toMutableMap().apply {
+                put("publishable", JsonPrimitive(published))
+                if (livePayload) {
+                    put("mode", JsonPrimitive("live"))
+                    put("valid_until", JsonPrimitive(now.plusSeconds(600).toString()))
+                }
+            })
+            // Let malformed test sources reach the view model independently of the real decoder's guard.
+            return StoreDecoder.decode(request, body.toString(), now, restarted, revalidated = false,
+                expectPublished = published)
         }
     }
 }

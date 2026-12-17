@@ -131,13 +131,9 @@
     <string name="curiosity_9">Ein Paar Tageslinsen gibt es schon ab 1 € pro Tag.</string>
 
     <string name="shop_demo">Offline-Demo</string>
-    <string name="shop_preview">Interne Vorschau</string>
-    <string name="shop_headline">Preise für Kontaktlinsen vergleichen</string>
-    <string name="shop_intro">Vergleiche dieselbe Packung bei mehreren Anbietern. Wohin sollen deine Linsen geliefert werden?</string>
     <string name="shop_italy">Lieferung nach Italien</string>
     <string name="shop_demo_info">Beispielprodukte und Preise. Kein Kauf möglich.</string>
     <string name="shop_info">Im Vergleich kannst du die Website des Anbieters öffnen. Deine Sehstärken und dein Vorrat bleiben auf diesem Gerät.</string>
-    <string name="shop_delivery_settings">Lieferziel prüfen</string>
     <string name="shop_open_seller">Produktseite bei %1$s öffnen</string>
     <string name="shop_link_error">Die Website des Anbieters konnte nicht geöffnet werden.</string>
     <string name="shop_refresh">Preise aktualisieren</string>
@@ -165,8 +161,8 @@
     <string name="shop_disabled">Der Preisvergleich für Italien ist pausiert.</string>
     <string name="shop_unsupported">Dieser Dienst ist in Italien noch nicht verfügbar.</string>
     <string name="shop_try">Erneut versuchen</string>
-    <string name="shop_paused">Der Zugang zur Vorschau ist pausiert.</string>
-    <string name="shop_auth">Die App konnte nicht überprüft werden. Verwende die über Google Play installierte Testversion.</string>
+    <string name="shop_paused">Der Shop ist vorübergehend nicht verfügbar.</string>
+    <string name="shop_auth">Die App konnte nicht überprüft werden. Verwende die über Google Play installierte App.</string>
     <string name="shop_network">Keine Verbindung. Versuche es erneut, sobald du online bist.</string>
     <string name="shop_busy">Der Dienst ist vorübergehend ausgelastet.</string>
     <string name="shop_changed">Der Katalog hat sich geändert. Aktualisiere die Preise.</string>
@@ -207,8 +203,8 @@
         <item quantity="other">Insgesamt %1$d Linsen</item>
     </plurals>
 
-    <string name="shop_click_choice">Klickstatistiken teilen</string>
-    <string name="shop_click_explanation">Freiwillig. Wenn du die Website eines Anbieters öffnest, erfasst MyLenses für die Klickstatistik den Markt, den Anbieter und den Tab, von dem aus du geklickt hast. Produkte und Sehstärken werden nicht erfasst. Unter „Lieferung nach Italien“ kannst du deine Wahl ändern.</string>
+    <string name="shop_click_choice">Klicks auf Händlerlinks teilen</string>
+    <string name="shop_click_explanation">Freiwillig. Wenn du die Website eines Anbieters öffnest, erfasst MyLenses für die Klickstatistik den Markt, den Anbieter und den Tab, von dem aus du geklickt hast. Produkte und Sehstärken werden nicht erfasst.</string>
     <string name="shop_click_error">Zählung pausiert. Deine Auswahl konnte auf diesem Gerät nicht bestätigt werden.</string>
     <string name="shop_click_disable">Ausschalten erneut versuchen</string>
 

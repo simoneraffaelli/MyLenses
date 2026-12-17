@@ -1,12 +1,8 @@
 <resources>
     <string name="shop_demo">Demo offline</string>
-    <string name="shop_preview">Anteprima interna</string>
-    <string name="shop_headline">Le tue lenti, a confronto</string>
-    <string name="shop_intro">Confronta la stessa confezione tra più negozi. Dove vuoi ricevere le lenti?</string>
     <string name="shop_italy">Consegna in Italia</string>
     <string name="shop_demo_info">Prodotti e prezzi di esempio. Nessun acquisto.</string>
     <string name="shop_info">Puoi aprire il sito del venditore dal confronto. Le tue gradazioni e scorte restano sul dispositivo.</string>
-    <string name="shop_delivery_settings">Rivedi la destinazione di consegna</string>
     <string name="shop_open_seller">Apri la scheda prodotto su %1$s</string>
     <string name="shop_link_error">Impossibile aprire il sito del venditore.</string>
     <string name="shop_refresh">Aggiorna prezzi</string>
@@ -34,8 +30,8 @@
     <string name="shop_disabled">Confronto prezzi sospeso in Italia.</string>
     <string name="shop_unsupported">Il servizio non è ancora disponibile in Italia.</string>
     <string name="shop_try">Riprova</string>
-    <string name="shop_paused">L’accesso all’anteprima è sospeso.</string>
-    <string name="shop_auth">Verifica dell’app non riuscita. Usa la versione di test installata da Google Play.</string>
+    <string name="shop_paused">Il negozio è temporaneamente non disponibile.</string>
+    <string name="shop_auth">Verifica dell’app non riuscita. Usa l’app installata da Google Play.</string>
     <string name="shop_network">Connessione non disponibile. Riprova quando sei online.</string>
     <string name="shop_busy">Il servizio è temporaneamente occupato.</string>
     <string name="shop_changed">Il catalogo è cambiato. Aggiorna i prezzi.</string>

@@ -24,12 +24,11 @@ class ShopHistoryTest {
 
     @Test
     fun offlineHistoryIsSeparateFromTheSellerLinkAndSupportsDailyNavigation() {
-        assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
+        assumeTrue(BuildConfig.DEBUG)
         grantNotificationPermission()
         val app = MyLensesApp.instance
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithContentDescription(app.getString(R.string.nav_shop)).performClick()
-            compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
             compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
             compose.onNodeWithText("Iris").assertHasNoClickAction()
             val disclosures = compose.onAllNodes(hasText(app.getString(R.string.shop_history)))

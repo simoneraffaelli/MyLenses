@@ -131,13 +131,9 @@
     <string name="curiosity_9">Een paar daglenzen is er al vanaf € 1 per dag.</string>
 
     <string name="shop_demo">Offline demo</string>
-    <string name="shop_preview">Interne preview</string>
-    <string name="shop_headline">Prijzen van contactlenzen vergelijken</string>
-    <string name="shop_intro">Vergelijk dezelfde verpakking bij verschillende winkels. Waar wil je je lenzen laten bezorgen?</string>
     <string name="shop_italy">Bezorging in Italië</string>
     <string name="shop_demo_info">Voorbeeldproducten en prijzen. Je kunt niets kopen.</string>
     <string name="shop_info">Vanuit de vergelijking kun je de website van de verkoper openen. Je lenssterktes en voorraad blijven op dit apparaat.</string>
-    <string name="shop_delivery_settings">Bezorgland bekijken</string>
     <string name="shop_open_seller">Productpagina bij %1$s openen</string>
     <string name="shop_link_error">Kan de website van de verkoper niet openen.</string>
     <string name="shop_refresh">Prijzen vernieuwen</string>
@@ -165,8 +161,8 @@
     <string name="shop_disabled">De prijsvergelijking voor Italië is gepauzeerd.</string>
     <string name="shop_unsupported">Deze dienst is nog niet beschikbaar in Italië.</string>
     <string name="shop_try">Opnieuw proberen</string>
-    <string name="shop_paused">De toegang tot de preview is gepauzeerd.</string>
-    <string name="shop_auth">Kan de app niet verifiëren. Gebruik de testversie die je via Google Play hebt geïnstalleerd.</string>
+    <string name="shop_paused">De winkel is tijdelijk niet beschikbaar.</string>
+    <string name="shop_auth">Kan de app niet verifiëren. Gebruik de app die je via Google Play hebt geïnstalleerd.</string>
     <string name="shop_network">Geen verbinding. Probeer het opnieuw zodra je online bent.</string>
     <string name="shop_busy">De dienst is tijdelijk bezet.</string>
     <string name="shop_changed">De catalogus is gewijzigd. Vernieuw de prijzen.</string>
@@ -207,8 +203,8 @@
         <item quantity="other">%1$d lenzen in totaal</item>
     </plurals>
 
-    <string name="shop_click_choice">Klikstatistieken delen</string>
-    <string name="shop_click_explanation">Optioneel. Als je de website van een verkoper opent, ontvangt MyLenses voor de klikstatistieken de markt, de verkoper en het tabblad waarop je hebt getikt. Producten en lenssterktes worden niet vastgelegd. Je kunt je keuze wijzigen onder ‘Bezorging in Italië’.</string>
+    <string name="shop_click_choice">Klikken op links van verkopers delen</string>
+    <string name="shop_click_explanation">Optioneel. Als je de website van een verkoper opent, ontvangt MyLenses voor de klikstatistieken de markt, de verkoper en het tabblad waarop je hebt getikt. Producten en lenssterktes worden niet vastgelegd.</string>
     <string name="shop_click_error">Telling gepauzeerd. Kan je keuze op dit apparaat niet bevestigen.</string>
     <string name="shop_click_disable">Opnieuw proberen uit te zetten</string>
 

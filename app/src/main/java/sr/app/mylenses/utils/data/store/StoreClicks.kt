@@ -20,12 +20,13 @@ internal data class ClickChoice(
     val failed: Boolean = false
 )
 
-// Lives in the release pilot for the process lifetime. No event queue or retries.
+// Lives in the release for the process lifetime. No event queue or retries.
 internal class StoreClicks(
     private val preferences: DataStore<Preferences>,
     private val tokens: StoreTokenSource,
     private val transport: ClickTransport,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val storeEnabled: () -> Boolean = { true }
 ) {
     private val key = booleanPreferencesKey("aggregateSellerClicks")
     private val state = MutableStateFlow(ClickChoice())
@@ -57,12 +58,12 @@ internal class StoreClicks(
 
     fun opened(shopId: String, source: ClickSource) {
         val consent = state.value
-        if (!consent.enabled) return
+        if (!consent.enabled || !storeEnabled()) return
         scope.launch {
             try {
                 if (state.value !== consent) return@launch
                 val token = tokens.token(false)?.takeIf { it.isNotBlank() } ?: return@launch
-                if (state.value === consent) transport.send(shopId, source, token)
+                if (state.value === consent && storeEnabled()) transport.send(shopId, source, token)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

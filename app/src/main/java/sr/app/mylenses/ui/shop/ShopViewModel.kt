@@ -1,5 +1,6 @@
 package sr.app.mylenses.ui.shop
 
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import sr.app.mylenses.utils.data.store.ClickSource
 import sr.app.mylenses.utils.data.store.MarketStatus
@@ -45,7 +47,6 @@ private inline fun <T> List<T>.matching(query: String, label: (T) -> String): Li
 internal data class Comparison(val id: String, val name: String, val format: StoreFormat)
 
 internal data class ShopState(
-    val entered: Boolean = false,
     val tab: ShopTab = ShopTab.DEALS,
     val busy: Boolean = false,
     val status: MarketStatus? = null,
@@ -62,69 +63,51 @@ internal data class ShopState(
 internal class ShopViewModel(
     private val source: ShopSource,
     private val saved: SavedStateHandle,
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime
 ) : ViewModel() {
     private val state = MutableStateFlow(ShopState(
-        entered = saved.get<Boolean>("italy") == true,
         tab = if (saved.get<Boolean>("catalog") == true) ShopTab.CATALOG else ShopTab.DEALS
     ))
     val uiState = state.asStateFlow()
-    val clicks get() = if (source.mode == "live") source.clicks else null
+    private val clicks get() = if (source.live) source.clicks else null
     private var active = false
     private var reading: Job? = null
     private var expiry: Job? = null
+    private var marketCheck: Job? = null
+    private var marketDeadline = 0L
     private var returnToSeller: Comparison? = null
 
     fun start() {
+        if (active) return
         active = true
-        val resume = returnToSeller
-        returnToSeller = null
-        if (state.value.entered) loadList(resume)
+        loadList(returnToSeller)
     }
 
     fun stop() {
         active = false
         cancel()
-        state.value = ShopState(entered = state.value.entered, tab = state.value.tab)
-    }
-
-    fun enter() {
-        saved["italy"] = true
-        state.value = ShopState(entered = true)
-        refresh()
-    }
-
-    fun leave() {
-        cancel()
-        returnToSeller = null
-        saved["italy"] = false
-        saved["catalog"] = false
-        state.value = ShopState()
+        state.value = ShopState(tab = state.value.tab)
     }
 
     fun select(tab: ShopTab) {
-        if (tab == state.value.tab || !state.value.entered) return
+        if (!active || tab == state.value.tab) return
         saved["catalog"] = tab == ShopTab.CATALOG
-        state.value = ShopState(entered = true, tab = tab)
+        state.value = ShopState(tab = tab)
         refresh()
     }
 
     fun refresh() = loadList(null)
 
     private fun loadList(resume: Comparison?) {
-        if (!active || !state.value.entered) return
+        if (!active) return
         returnToSeller = null
         cancel()
         val tab = state.value.tab
-        state.value = ShopState(entered = true, tab = tab, busy = true)
+        state.value = ShopState(tab = tab, busy = true)
         reading = viewModelScope.launch {
-            val markets = accept(source.markets())?.data ?: return@launch
-            val market = markets.items.singleOrNull { it.market == SHOP_MARKET }
-            if (market?.status != MarketStatus.READY) {
-                unavailable(market?.status ?: MarketStatus.UNSUPPORTED)
-            } else if (market.currency != "EUR") {
-                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-            } else if (tab == ShopTab.DEALS) {
+            if (!checkMarket()) return@launch
+            if (tab == ShopTab.DEALS) {
                 deals(StoreRequest.deals(SHOP_MARKET, limit = 100))
             } else {
                 products(StoreRequest.products(SHOP_MARKET, limit = 100))
@@ -134,9 +117,49 @@ internal class ShopViewModel(
         }
     }
 
+    private suspend fun checkMarket(): Boolean {
+        if (!source.enabled) {
+            fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+            return false
+        }
+        val markets = accept(source.markets())?.data ?: return false
+        val market = markets.items.singleOrNull { it.market == SHOP_MARKET }
+        when {
+            markets.publishable != source.live -> fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
+            market?.status != MarketStatus.READY -> unavailable(market?.status ?: MarketStatus.UNSUPPORTED)
+            market.currency != "EUR" -> fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
+            state.value.context != null && !accessCurrent() -> fail(StoreResult.Failure(StoreError.NETWORK))
+            else -> {
+                if (source.live) marketDeadline = elapsedMillis() + 60_000L
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun accessCurrent() = source.enabled && (!source.live || elapsedMillis() < marketDeadline)
+
+    // Keep an independent deadline even if App Check or a serialized catalog read stalls.
+    // Pagination, seller comparisons and dismissals must never extend the market validity.
+    private fun watchMarket() {
+        if (!source.live || marketCheck != null) return
+        marketCheck = viewModelScope.launch {
+            while (isActive) {
+                val remaining = marketDeadline - elapsedMillis()
+                val deadline = launch {
+                    delay(remaining)
+                    fail(StoreResult.Failure(StoreError.NETWORK))
+                }
+                delay(remaining - 10_000L)
+                if (!checkMarket()) break
+                deadline.cancel()
+            }
+        }
+    }
+
     fun more() {
         val current = state.value
-        if (!active || current.busy || current.comparison != null) return
+        if (!active || current.busy || current.comparison != null || !accessCurrent()) return
         if (current.moreProducts == null && current.moreDeals == null) return
         state.value = current.copy(busy = true)
         reading = viewModelScope.launch {
@@ -162,7 +185,7 @@ internal class ShopViewModel(
     fun compare(selection: Comparison) {
         val current = state.value
         val revision = current.context?.revision ?: return
-        if (!active || current.busy || current.comparison != null) return
+        if (!active || current.busy || current.comparison != null || !accessCurrent()) return
         val request = StoreRequest.offers(SHOP_MARKET, selection.id, selection.format, limit = 100, revision = revision)
         state.value = current.copy(busy = true, comparison = selection)
         reading = viewModelScope.launch {
@@ -187,7 +210,9 @@ internal class ShopViewModel(
 
     fun sellerUrl(offer: StoreOffer): String? {
         val current = state.value
-        if (!active || current.busy || current.comparison == null || offer !in current.offers) return null
+        if (!active || !accessCurrent() || current.busy || current.comparison == null || offer !in current.offers) {
+            return null
+        }
         val context = current.context ?: return null
         if (context.mode != "live" || context.expiresAt?.isAfter(clock.instant()) != true) return null
         return offer.productUrl()
@@ -209,6 +234,10 @@ internal class ShopViewModel(
 
     private suspend fun <T> accept(result: StoreResult<T>): StoreResult.Loaded<T>? {
         currentCoroutineContext().ensureActive()
+        if (!source.enabled) {
+            fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+            return null
+        }
         when (result) {
             is StoreResult.Loaded -> return result
             is StoreResult.Inactive -> unavailable(result.context.status)
@@ -221,9 +250,13 @@ internal class ShopViewModel(
         val context = value.context
         val deadline = context?.expiresAt
         if (deadline == null || context.market != SHOP_MARKET || context.currency != "EUR" ||
-            context.mode != source.mode || context.publishable
+            context.mode != source.mode || context.publishable != source.live || context.status != MarketStatus.READY
         ) {
             fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
+            return
+        }
+        if (!accessCurrent()) {
+            fail(StoreResult.Failure(StoreError.NETWORK))
             return
         }
         val remaining = Duration.between(clock.instant(), deadline)
@@ -232,6 +265,7 @@ internal class ShopViewModel(
             return
         }
         state.value = value
+        watchMarket()
         expiry?.cancel()
         expiry = viewModelScope.launch {
             delay(remaining.coerceAtMost(Duration.ofDays(1)).toMillis().coerceAtLeast(1))
@@ -240,13 +274,15 @@ internal class ShopViewModel(
     }
 
     private fun unavailable(status: MarketStatus) {
-        expiry?.cancel()
-        state.value = ShopState(entered = true, tab = state.value.tab, status = status)
+        cancel()
+        returnToSeller = null
+        state.value = ShopState(tab = state.value.tab, status = status)
     }
 
     private fun fail(failure: StoreResult.Failure) {
-        expiry?.cancel()
-        state.value = ShopState(entered = true, tab = state.value.tab, failure = failure)
+        cancel()
+        returnToSeller = null
+        state.value = ShopState(tab = state.value.tab, failure = failure)
         val wait = failure.retryAfterSeconds ?: return
         expiry = viewModelScope.launch {
             delay(wait.coerceAtMost(Int.MAX_VALUE.toLong()) * 1000)
@@ -257,5 +293,8 @@ internal class ShopViewModel(
     private fun cancel() {
         reading?.cancel()
         expiry?.cancel()
+        marketCheck?.cancel()
+        marketCheck = null
+        marketDeadline = 0L
     }
 }

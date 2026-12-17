@@ -33,7 +33,7 @@ class FavoriteCardsTest {
         compose.setContent {
             IndacoScreen {
                 LazyColumn {
-                    favoriteItems(controls, ShopState(entered = true), "") { error("Unavailable") }
+                    favoriteItems(controls, ShopState(), "") { error("Unavailable") }
                 }
             }
         }

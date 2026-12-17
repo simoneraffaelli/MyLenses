@@ -132,13 +132,9 @@
     <string name="curiosity_8">Existují také nitrooční čočky, které se při operaci trvale implantují do oka.</string>
     <string name="curiosity_9">Pár jednodenních kontaktních čoček může stát už 1 € na den.</string>
     <string name="shop_demo">Ukázka offline</string>
-    <string name="shop_preview">Interní náhled</string>
-    <string name="shop_headline">Porovnejte ceny čoček</string>
-    <string name="shop_intro">Porovnejte ceny stejného balení v různých obchodech. Kam chcete čočky doručit?</string>
     <string name="shop_italy">Doručení do Itálie</string>
     <string name="shop_demo_info">Ukázkové produkty a ceny. Nákup není možný.</string>
     <string name="shop_info">Z porovnání cen můžete přejít na web prodejce. Údaje o dioptriích i zásobách zůstávají ve vašem zařízení.</string>
-    <string name="shop_delivery_settings">Zkontrolovat místo doručení</string>
     <string name="shop_open_seller">Otevřít stránku produktu v obchodě %1$s</string>
     <string name="shop_link_error">Web prodejce se nepodařilo otevřít.</string>
     <string name="shop_refresh">Aktualizovat ceny</string>
@@ -166,8 +162,8 @@
     <string name="shop_disabled">Porovnávání cen v Itálii je pozastaveno.</string>
     <string name="shop_unsupported">Tato služba zatím není v Itálii dostupná.</string>
     <string name="shop_try">Zkusit znovu</string>
-    <string name="shop_paused">Přístup k náhledu je pozastaven.</string>
-    <string name="shop_auth">Aplikaci se nepodařilo ověřit. Použijte testovací verzi nainstalovanou z Google Play.</string>
+    <string name="shop_paused">Obchod je dočasně nedostupný.</string>
+    <string name="shop_auth">Aplikaci se nepodařilo ověřit. Použijte aplikaci nainstalovanou z Google Play.</string>
     <string name="shop_network">Chybí připojení. Zkuste to znovu, až budete online.</string>
     <string name="shop_busy">Služba je dočasně vytížená.</string>
     <string name="shop_changed">Katalog se změnil. Aktualizujte ceny.</string>
@@ -218,8 +214,8 @@
         <item quantity="many">Celkem %1$d čočky</item>
         <item quantity="other">Celkem %1$d čoček</item>
     </plurals>
-    <string name="shop_click_choice">Sdílet statistiky kliknutí</string>
-    <string name="shop_click_explanation">Sdílení je dobrovolné. Při otevření webu prodejce dostane MyLenses pro počítání kliknutí údaje o trhu, prodejci a výchozí kartě. Údaje o produktech ani dioptriích se nesdílejí. Volbu změníte v části „Doručení do Itálie“.</string>
+    <string name="shop_click_choice">Sdílet kliknutí na odkazy prodejců</string>
+    <string name="shop_click_explanation">Sdílení je dobrovolné. Při otevření webu prodejce dostane MyLenses pro počítání kliknutí údaje o trhu, prodejci a výchozí kartě. Údaje o produktech ani dioptriích se nesdílejí.</string>
     <string name="shop_click_error">Počítání je pozastavené. Volbu se na tomto zařízení nepodařilo potvrdit.</string>
     <string name="shop_click_disable">Zkusit sdílení znovu vypnout</string>
     <string name="shop_history">Historie cen</string>

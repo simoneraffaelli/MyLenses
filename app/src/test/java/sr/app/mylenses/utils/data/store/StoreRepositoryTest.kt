@@ -41,7 +41,55 @@ class StoreRepositoryTest {
         clock = clock
     )
 
+    // Keep the original offline backend fixture as a negative control.
     private fun body(key: String) = fixture.getValue(key).toString()
+        .replace("\"publishable\":false", "\"publishable\":true")
+        .replace("\"mode\":\"offline\"", "\"mode\":\"live\"")
+
+    @Test
+    fun pilotOrOfflineDataCannotBePublishedOrRevalidated() = runTest {
+        replies += StoreReply(200, fixture.getValue("markets").toString())
+        val invalid = StoreResult.Failure(StoreError.INVALID_RESPONSE)
+        assertEquals(invalid, repository.load(StoreRequest.markets()))
+        val filters = StoreRequest.filters("IT")
+        for (invalidBody in listOf(
+            body("filters").replace("\"publishable\":true", "\"publishable\":false"),
+            body("filters").replace("\"live\"", "\"offline\""),
+            body("filters").replace("\"EUR\"", "\"USD\"")
+        )) {
+            replies += StoreReply(200, invalidBody, TAG)
+            assertEquals(invalid, repository.load(filters))
+        }
+        assertTrue(validators.all { it == null })
+    }
+
+    @Test
+    fun remoteRevocationStopsRequestsBeforeAndDuringAttestationAndRejectsLateReplies() = runTest {
+        var enabled = false
+        var attempts = 0
+        var revokeOnToken = true
+        val store = StoreRepository(
+            transport = { _, _, _ ->
+                attempts++
+                enabled = false
+                StoreReply(200, body("markets"))
+            },
+            tokens = {
+                if (revokeOnToken) enabled = false
+                "token"
+            },
+            enabled = { enabled }
+        )
+        val blocked = StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
+        assertEquals(blocked, store.load(StoreRequest.markets()))
+        enabled = true
+        assertEquals(blocked, store.load(StoreRequest.markets()))
+        assertEquals(0, attempts)
+        enabled = true
+        revokeOnToken = false
+        assertEquals(blocked, store.load(StoreRequest.markets()))
+        assertEquals(1, attempts)
+    }
 
     private suspend fun <T> read(request: StoreRequest<T>) =
         repository.load(request) as StoreResult.Loaded<T>
@@ -73,7 +121,7 @@ class StoreRepositoryTest {
             replies += StoreReply(200, body(name))
         }
         val markets = read(StoreRequest.markets()).data
-        assertFalse(markets.publishable)
+        assertTrue(markets.publishable)
         val market = markets.items.single().market
         val filters = read(StoreRequest.filters(market))
         val revision = filters.context!!.revision

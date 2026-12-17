@@ -101,11 +101,11 @@ class ShopNavigationTest {
 
     @Test
     fun dealSearchFollowsTheUserAcrossTabsAndClears() {
-        assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
+        assumeTrue(BuildConfig.DEBUG)
         val app = MyLensesApp.instance
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
-            compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
+            checkShop()
             val search = compose.onNode(hasSetTextAction())
             search.performTextReplacement("no match")
             compose.onNodeWithText(app.getString(R.string.shop_no_matches)).assertExists()
@@ -122,12 +122,12 @@ class ShopNavigationTest {
     }
 
     @Test
-    fun offlinePilotComparesOneFormatAndFiltersCatalogAfterRecreation() {
-        assumeTrue(BuildConfig.STORE_PILOT && BuildConfig.DEBUG)
+    fun offlineDemoComparesOneFormatAndFiltersCatalogAfterRecreation() {
+        assumeTrue(BuildConfig.DEBUG)
         val app = MyLensesApp.instance
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.onNodeWithContentDescription(MyLensesApp.instance.getString(R.string.nav_shop)).performClick()
-            compose.onNodeWithText(app.getString(R.string.shop_italy)).performScrollTo().performClick()
+            checkShop()
             compose.onNodeWithText("Aria Daily").assertIsDisplayed().performClick()
             val close = compose.onNodeWithContentDescription(app.getString(R.string.sheet_close))
             close.assertIsDisplayed()
@@ -153,13 +153,13 @@ class ShopNavigationTest {
     }
 
     private fun checkShop() {
-        checkTabWithoutHeader(MyLensesApp.instance.getString(R.string.nav_shop))
-        if (BuildConfig.STORE_PILOT) {
-            compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_headline)).assertIsDisplayed()
-            compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_coming_soon)).assertDoesNotExist()
-        } else {
-            compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_coming_soon)).assertIsDisplayed().assertHasNoClickAction()
-        }
+        val app = MyLensesApp.instance
+        checkTabWithoutHeader(app.getString(R.string.nav_shop))
+        compose.onNodeWithText(app.getString(R.string.shop_italy)).assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithText(app.getString(R.string.shop_deals)).assertIsSelected()
+        compose.onNodeWithText(app.getString(R.string.shop_demo)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.shop_click_choice)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.shop_coming_soon)).assertDoesNotExist()
     }
 
     private fun checkTabWithoutHeader(label: String) {

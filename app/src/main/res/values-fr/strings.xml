@@ -122,13 +122,9 @@
     <string name="curiosity_4">Au début des années 1960, deux chercheurs tchécoslovaques ont conçu les premières lentilles de contact souples en hydrogel.</string>
     <string name="curiosity_6">En 1508, dans le cadre de ses recherches sur la vision, Léonard de Vinci a dessiné un dispositif en verre rempli d’eau, précurseur des lentilles de contact.</string>
     <string name="shop_demo">Démo hors ligne</string>
-    <string name="shop_preview">Aperçu interne</string>
-    <string name="shop_headline">Comparez les prix des lentilles</string>
-    <string name="shop_intro">Comparez le prix d’une même boîte chez plusieurs vendeurs. Où souhaitez-vous recevoir vos lentilles ?</string>
     <string name="shop_italy">Livraison en Italie</string>
     <string name="shop_demo_info">Exemples de produits et de prix. Aucun achat possible.</string>
     <string name="shop_info">Le comparatif permet d’ouvrir le site du vendeur. Votre correction et votre stock restent sur cet appareil.</string>
-    <string name="shop_delivery_settings">Vérifier la destination de livraison</string>
     <string name="shop_open_seller">Ouvrir la fiche produit sur %1$s</string>
     <string name="shop_link_error">Impossible d’ouvrir le site du vendeur.</string>
     <string name="shop_refresh">Actualiser les prix</string>
@@ -156,8 +152,8 @@
     <string name="shop_disabled">Comparaison des prix suspendue en Italie.</string>
     <string name="shop_unsupported">Ce service n’est pas encore disponible en Italie.</string>
     <string name="shop_try">Réessayer</string>
-    <string name="shop_paused">Accès à l’aperçu suspendu.</string>
-    <string name="shop_auth">Échec de la vérification de l’appli. Utilisez la version de test installée depuis Google Play.</string>
+    <string name="shop_paused">La boutique est temporairement indisponible.</string>
+    <string name="shop_auth">Échec de la vérification de l’appli. Utilisez l’appli installée depuis Google Play.</string>
     <string name="shop_network">Pas de connexion. Réessayez une fois en ligne.</string>
     <string name="shop_busy">Le service est temporairement occupé.</string>
     <string name="shop_changed">Le catalogue a changé. Actualisez les prix.</string>
@@ -202,8 +198,8 @@
         <item quantity="many">%1$d lentilles au total</item>
         <item quantity="other">%1$d lentilles au total</item>
     </plurals>
-    <string name="shop_click_choice">Partager les statistiques de clics</string>
-    <string name="shop_click_explanation">Facultatif. Quand vous ouvrez le site d’un vendeur, MyLenses reçoit le marché, le vendeur et l’onglet de départ pour compter les clics. Le produit et votre correction sont exclus. Vous pouvez modifier ce choix dans « Livraison en Italie ».</string>
+    <string name="shop_click_choice">Partager les clics sur les liens des vendeurs</string>
+    <string name="shop_click_explanation">Facultatif. Quand vous ouvrez le site d’un vendeur, MyLenses reçoit le marché, le vendeur et l’onglet de départ pour compter les clics. Le produit et votre correction sont exclus.</string>
     <string name="shop_click_error">Comptage suspendu. Impossible de confirmer votre choix sur cet appareil.</string>
     <string name="shop_click_disable">Réessayer de désactiver</string>
     <string name="shop_history">Historique des prix</string>

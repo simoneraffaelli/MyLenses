@@ -32,7 +32,7 @@ class StoreClicksTest {
     private var attempts = 0
     private var token: suspend () -> String? = { "test-only" }
 
-    private fun TestScope.counter() = StoreClicks(
+    private fun TestScope.counter(storeEnabled: () -> Boolean = { true }) = StoreClicks(
         preferences,
         StoreTokenSource { refresh ->
             assertFalse(refresh)
@@ -44,8 +44,27 @@ class StoreClicksTest {
             // A failed post must never be retried.
             throw IOException()
         },
-        backgroundScope
+        backgroundScope, storeEnabled
     )
+
+    @Test
+    fun storeSwitchBlocksClicksWithoutChangingOptIn() = runTest {
+        var enabled = false
+        val clicks = counter { enabled }
+        runCurrent()
+        clicks.setEnabled(true)
+        runCurrent()
+        clicks.opened("mille", ClickSource.DEALS)
+        runCurrent()
+        assertEquals(0, tokens)
+        enabled = true
+        token = { enabled = false; "test-only" }
+        clicks.opened("mille", ClickSource.DEALS)
+        runCurrent()
+        assertEquals(1, tokens)
+        assertEquals(0, attempts)
+        assertTrue(clicks.choice.value.enabled)
+    }
 
     @Test
     fun onlyPersistedOptInAllowsCountingAndFailedPostsAreDiscarded() = runTest {

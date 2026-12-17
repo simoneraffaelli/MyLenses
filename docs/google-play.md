@@ -2,11 +2,11 @@
 
 The [Google Play workflow](../.github/workflows/google-play.yml) runs only on manual dispatch from `main` in `simoneraffaelli/MyLenses`. The app ID is `com.raffinato.contactlensreminder`. The workflow and the version bump must reach `main` before publishing a release.
 
-## Internal Store pilot
+## Public Store candidate
 
-The [Store pilot](store-android.md) reserves codes 109 through 112 for internal testing. Before uploading, confirm that 112 is unused across Play tracks. Run **Publish Internal** for 112 after the release PR reaches `main`.
+Code 113 (2.0.5) uses [Remote Config and Android API v2](store-android.md). Keep all historical `store-pilot.md` markers. The publishing script rejects production operations for those codes. Markers no longer control app navigation. Recheck all Play tracks before uploading 113.
 
-Each `release-notes/<versionCode>/store-pilot.md` enables the Store for that code and prevents both production operations in the publishing script. Keep all pilot markers in Git. Never promote a pilot bundle manually in Play Console. For a public build use a higher unmarked code and its own notes.
+Document the delayed price comparison launch, delivery to Italy and seller links in the listing. Explain the current “Coming soon” state, geographic rollout, and how to verify access in English under App access. Check [Play transparency](https://support.google.com/googleplay/android-developer/answer/17006354) and [access requirements](https://support.google.com/googleplay/android-developer/answer/15748846), privacy disclosures, optional aggregate clicks and Data safety. Do not promise current availability, target reviewers separately, or assume a previous beta approval covers this rollout. If review requires changes, resolve them before enabling the catalog.
 
 ## One-time setup
 

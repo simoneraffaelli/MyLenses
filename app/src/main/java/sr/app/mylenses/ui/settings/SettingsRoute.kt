@@ -27,6 +27,7 @@ import sr.app.mylenses.R
 import sr.app.mylenses.ui.motion.PhoneTilt
 import sr.app.mylenses.ui.motion.systemMotionScale
 import sr.app.mylenses.ui.screenViewModels
+import sr.app.mylenses.ui.shop.PilotSource
 import sr.app.mylenses.utils.notifications.local.NotificationsHelper
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -92,7 +93,8 @@ internal fun SettingsRoute(onBack: () -> Unit) {
                 putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             })
         },
-        onBack = onBack
+        onBack = onBack,
+        shopClicks = PilotSource.clicks
     )
 }
 

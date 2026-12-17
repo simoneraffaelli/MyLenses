@@ -12,7 +12,7 @@ internal fun interface ClickTransport {
     fun send(shopId: String, source: ClickSource, token: String): Boolean
 }
 
-// Called only on the release pilot's IO scope after the seller intent has succeeded.
+// Called only on the release IO scope after the seller intent has succeeded.
 internal class StoreClickClient(private val factory: Call.Factory = storeHttpClient()) : ClickTransport {
     override fun send(shopId: String, source: ClickSource, token: String): Boolean {
         val json = buildJsonObject {
@@ -28,7 +28,7 @@ internal class StoreClickClient(private val factory: Call.Factory = storeHttpCli
             }
         }
         val request = Request.Builder()
-            .url("https://api.mylenses.app/v1/store/clicks")
+            .url(STORE_BASE_URL + "clicks")
             .header("X-Firebase-AppCheck", token)
             .post(body)
             .build()

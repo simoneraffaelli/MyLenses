@@ -130,13 +130,9 @@
     <string name="curiosity_8">Há lentes permanentes que se implantam por cirurgia. Chamam-se lentes intraoculares.</string>
     <string name="curiosity_9">Um par de lentes de contacto diárias pode custar apenas 1 € por dia.</string>
     <string name="shop_demo">Demonstração offline</string>
-    <string name="shop_preview">Pré-visualização interna</string>
-    <string name="shop_headline">Compara preços de lentes de contacto</string>
-    <string name="shop_intro">Compara a mesma embalagem em várias lojas. Onde queres receber as lentes?</string>
     <string name="shop_italy">Entrega em Itália</string>
     <string name="shop_demo_info">Produtos e preços de exemplo. Não é possível fazer compras.</string>
     <string name="shop_info">Na comparação podes abrir o site do vendedor. A tua graduação e a reserva de lentes ficam no dispositivo.</string>
-    <string name="shop_delivery_settings">Rever o destino de entrega</string>
     <string name="shop_open_seller">Abrir a página do produto em %1$s</string>
     <string name="shop_link_error">Não foi possível abrir o site do vendedor.</string>
     <string name="shop_refresh">Atualizar preços</string>
@@ -164,8 +160,8 @@
     <string name="shop_disabled">A comparação de preços está suspensa em Itália.</string>
     <string name="shop_unsupported">O serviço ainda não está disponível em Itália.</string>
     <string name="shop_try">Tentar novamente</string>
-    <string name="shop_paused">O acesso à pré-visualização está suspenso.</string>
-    <string name="shop_auth">Não foi possível verificar a aplicação. Usa a versão de teste instalada através do Google Play.</string>
+    <string name="shop_paused">A loja está temporariamente indisponível.</string>
+    <string name="shop_auth">Não foi possível verificar a aplicação. Usa a aplicação instalada através do Google Play.</string>
     <string name="shop_network">Sem ligação. Tenta novamente quando tiveres acesso à Internet.</string>
     <string name="shop_busy">O serviço está temporariamente ocupado.</string>
     <string name="shop_changed">O catálogo mudou. Atualiza os preços.</string>
@@ -210,8 +206,8 @@
         <item quantity="many">%1$d lentes no total</item>
         <item quantity="other">%1$d lentes no total</item>
     </plurals>
-    <string name="shop_click_choice">Partilhar estatísticas de cliques</string>
-    <string name="shop_click_explanation">É opcional. Ao abrires o site de um vendedor, a MyLenses recebe o mercado, a loja e o separador de origem para contar os cliques. A contagem exclui produtos e graduações. Podes mudar a tua escolha em «Entrega em Itália».</string>
+    <string name="shop_click_choice">Partilhar cliques nas ligações dos vendedores</string>
+    <string name="shop_click_explanation">É opcional. Ao abrires o site de um vendedor, a MyLenses recebe o mercado, a loja e o separador de origem para contar os cliques. A contagem exclui produtos e graduações.</string>
     <string name="shop_click_error">Contagem suspensa. Não foi possível confirmar a tua escolha neste dispositivo.</string>
     <string name="shop_click_disable">Tentar desativar novamente</string>
     <string name="shop_history">Histórico de preços</string>

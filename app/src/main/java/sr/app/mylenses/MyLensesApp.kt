@@ -26,6 +26,7 @@ import sr.app.mylenses.utils.preferences.MotionPreferences
 import sr.app.mylenses.utils.preferences.UiPreferences
 import sr.app.mylenses.utils.preferences.UiSwitches
 import sr.app.mylenses.utils.preferences.uiDataStore
+import sr.app.mylenses.utils.data.store.createStoreAccess
 import timber.log.Timber
 import java.io.IOException
 
@@ -41,6 +42,7 @@ class MyLensesApp : Application() {
     }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val storeAccess by lazy { createStoreAccess(appScope) }
     private val preferences by lazy { UiPreferences(uiDataStore) }
     private val currentTheme = MutableStateFlow<AppTheme?>(null)
     internal val appTheme = currentTheme.asStateFlow()
