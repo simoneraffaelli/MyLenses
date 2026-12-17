@@ -132,13 +132,9 @@
     <string name="curiosity_8">Istnieją też soczewki wewnątrzgałkowe, które wszczepia się chirurgicznie na stałe.</string>
     <string name="curiosity_9">Para jednodniowych soczewek kontaktowych może kosztować już od 1 € dziennie.</string>
     <string name="shop_demo">Demo offline</string>
-    <string name="shop_preview">Podgląd wewnętrzny</string>
-    <string name="shop_headline">Porównaj ceny soczewek</string>
-    <string name="shop_intro">Porównaj ceny tego samego opakowania w różnych sklepach. Dokąd dostarczyć soczewki?</string>
     <string name="shop_italy">Dostawa do Włoch</string>
     <string name="shop_demo_info">Przykładowe produkty i ceny. Zakupy są niedostępne.</string>
     <string name="shop_info">Z porównania cen możesz przejść na stronę sprzedawcy. Informacje o mocy soczewek i zapasie pozostają na urządzeniu.</string>
-    <string name="shop_delivery_settings">Sprawdź miejsce dostawy</string>
     <string name="shop_open_seller">Otwórz stronę produktu w sklepie %1$s</string>
     <string name="shop_link_error">Nie udało się otworzyć strony sprzedawcy.</string>
     <string name="shop_refresh">Odśwież ceny</string>
@@ -166,8 +162,8 @@
     <string name="shop_disabled">Porównywanie cen we Włoszech jest wstrzymane.</string>
     <string name="shop_unsupported">Ta usługa nie jest jeszcze dostępna we Włoszech.</string>
     <string name="shop_try">Spróbuj ponownie</string>
-    <string name="shop_paused">Dostęp do podglądu jest wstrzymany.</string>
-    <string name="shop_auth">Nie udało się zweryfikować aplikacji. Użyj wersji testowej zainstalowanej z Google Play.</string>
+    <string name="shop_paused">Sklep jest tymczasowo niedostępny.</string>
+    <string name="shop_auth">Nie udało się zweryfikować aplikacji. Użyj aplikacji zainstalowanej z Google Play.</string>
     <string name="shop_network">Brak połączenia. Spróbuj ponownie po połączeniu z internetem.</string>
     <string name="shop_busy">Usługa jest chwilowo zajęta.</string>
     <string name="shop_changed">Katalog się zmienił. Odśwież ceny.</string>
@@ -218,8 +214,8 @@
         <item quantity="many">Łącznie %1$d soczewek</item>
         <item quantity="other">Łącznie %1$d soczewki</item>
     </plurals>
-    <string name="shop_click_choice">Udostępniaj statystyki kliknięć</string>
-    <string name="shop_click_explanation">To dobrowolne. Gdy otwierasz stronę sprzedawcy, MyLenses otrzymuje informacje o rynku, sklepie i karcie, z której przechodzisz, aby zliczać kliknięcia. Dane o produktach i mocy soczewek są pomijane. Wybór zmienisz w sekcji „Dostawa do Włoch”.</string>
+    <string name="shop_click_choice">Udostępniaj kliknięcia w linki sprzedawców</string>
+    <string name="shop_click_explanation">To dobrowolne. Gdy otwierasz stronę sprzedawcy, MyLenses otrzymuje informacje o rynku, sklepie i karcie, z której przechodzisz, aby zliczać kliknięcia. Dane o produktach i mocy soczewek są pomijane.</string>
     <string name="shop_click_error">Wstrzymano zliczanie. Nie udało się potwierdzić wyboru na tym urządzeniu.</string>
     <string name="shop_click_disable">Spróbuj ponownie wyłączyć udostępnianie</string>
     <string name="shop_history">Historia cen</string>

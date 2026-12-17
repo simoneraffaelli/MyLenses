@@ -20,7 +20,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 // Synthetic products and sellers only. No Firebase, network, real links or fallback in release.
-internal object PilotSource : ShopSource {
+internal object AppShopSource : ShopSource {
     override val mode = "offline"
     private val catalog = listOf(
         product("aria", "Aria Daily", "Luma", 30 to 1640L, 90 to 4290L),

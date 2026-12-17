@@ -33,13 +33,11 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
 import org.joda.time.LocalDate
-import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.charts.ChartsScreen
 import sr.app.mylenses.ui.charts.ChartsViewModel
-import sr.app.mylenses.ui.comingsoon.ShopScreen
 import sr.app.mylenses.ui.home.HomeLabels
 import sr.app.mylenses.ui.home.HomeScreen
 import sr.app.mylenses.ui.home.HomeViewModel
@@ -50,7 +48,7 @@ import sr.app.mylenses.ui.motion.motionPolicy
 import sr.app.mylenses.ui.motion.systemMotionScale
 import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.ui.settings.SettingsRoute
-import sr.app.mylenses.ui.shop.ShopRoute
+import sr.app.mylenses.ui.shop.ShopDestination
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 
 @Composable
@@ -120,10 +118,8 @@ private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
                     durationName = { durations[it.ordinal] }
                 )
             }
-            Route.Shop -> if (BuildConfig.STORE_PILOT) {
-                ShopRoute(viewModel(factory = screenViewModels))
-            } else {
-                ShopScreen(message = stringResource(R.string.shop_coming_soon))
+            Route.Shop -> ShopDestination(MyLensesApp.instance.storeAccess.enabled) {
+                viewModel(factory = screenViewModels)
             }
             Route.Settings -> SettingsRoute(back)
             is Route.Stocks -> StocksRoute(back)

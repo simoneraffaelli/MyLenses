@@ -1,7 +1,6 @@
 package sr.app.mylenses.ui.shop
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,13 +48,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.comingsoon.ShopScreen
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.store.MarketStatus
-import sr.app.mylenses.utils.data.store.StoreClicks
 import sr.app.mylenses.utils.data.store.StoreError
+
+@Composable
+internal fun ShopDestination(access: StateFlow<Boolean>, model: @Composable () -> ShopViewModel) {
+    val enabled by access.collectAsStateWithLifecycle()
+    // Keep creation lazy. Removing ShopRoute disposes its lifecycle effect and cancels all reads.
+    if (enabled) ShopRoute(model()) else ShopScreen(message = stringResource(R.string.shop_coming_soon))
+}
 
 @Composable
 internal fun ShopRoute(model: ShopViewModel) {
@@ -64,8 +71,8 @@ internal fun ShopRoute(model: ShopViewModel) {
         model.start()
         onStopOrDispose { model.stop() }
     }
-    if (!state.entered) {
-        ShopWelcome(model::enter, model.clicks)
+    if (state.failure?.reason == StoreError.ANDROID_UNAVAILABLE) {
+        IndacoPage { ShopNotice(state, model::refresh) }
         return
     }
 
@@ -77,7 +84,7 @@ internal fun ShopRoute(model: ShopViewModel) {
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item { ShopHeader(state, model::leave, model::refresh) }
+            item { ShopHeader(state, model::refresh) }
             item {
                 ShopTabs(state.tab, savedOnly) { tab, favoritesTab ->
                     savedOnly = favoritesTab
@@ -94,7 +101,10 @@ internal fun ShopRoute(model: ShopViewModel) {
                 }
             }
             if (state.context == null) {
-                item { if (state.busy) ShopLoading() else ShopNotice(state, model::refresh) }
+                item {
+                    if (state.failure == null && state.status == null) ShopLoading()
+                    else ShopNotice(state, model::refresh)
+                }
                 if (!savedOnly) return@LazyColumn
             }
             item { ShopSearch(query) { query = it.take(80) } }
@@ -142,28 +152,25 @@ internal fun ShopRoute(model: ShopViewModel) {
 }
 
 @Composable
-private fun ShopHeader(state: ShopState, changeMarket: () -> Unit, refresh: () -> Unit) {
+private fun ShopHeader(state: ShopState, refresh: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.shop_delivery_settings),
-                    onClick = changeMarket)
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(painterResource(R.drawable.ic_indaco_location), null, Modifier.size(24.dp), tint = colors.primary)
-            Column(Modifier.weight(1f, fill = false)) {
-                Text(stringResource(R.string.shop_italy), style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onSurface)
-                Text(previewLabel(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_indaco_location), null, Modifier.size(24.dp), tint = colors.primary)
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.shop_italy),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onSurface
+            )
+            if (BuildConfig.DEBUG) {
+                Text(stringResource(R.string.shop_demo), style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant)
             }
-            Icon(painterResource(R.drawable.ic_indaco_next), null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
         }
         if (state.context != null) {
             IconButton(
@@ -207,58 +214,6 @@ private fun ShopSearch(query: String, onChange: (String) -> Unit) {
 @Composable
 private fun NoMatches() {
     Text(stringResource(R.string.shop_no_matches), color = MaterialTheme.colorScheme.onSurface)
-}
-
-@Composable
-private fun ShopWelcome(onEnter: () -> Unit, clicks: StoreClicks?) {
-    IndacoPage {
-        IndacoPanel {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                PreviewBadge()
-                LensArtwork(Modifier.size(128.dp))
-                Text(
-                    stringResource(R.string.shop_headline),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineLarge,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    stringResource(R.string.shop_intro),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Button(onClick = onEnter, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.shop_italy), style = MaterialTheme.typography.labelLarge)
-                }
-                Text(
-                    stringResource(if (BuildConfig.DEBUG) R.string.shop_demo_info else R.string.shop_info),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        if (clicks != null) ShopClickSettings(clicks)
-    }
-}
-
-@Composable
-private fun previewLabel() = stringResource(if (BuildConfig.DEBUG) R.string.shop_demo else R.string.shop_preview)
-
-@Composable
-private fun PreviewBadge() {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        previewLabel(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.onPrimaryContainer,
-        modifier = Modifier.background(colors.primaryContainer, CircleShape).padding(horizontal = 14.dp, vertical = 7.dp)
-    )
 }
 
 @Composable

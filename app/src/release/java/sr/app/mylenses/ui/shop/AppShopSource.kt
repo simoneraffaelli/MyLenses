@@ -16,14 +16,15 @@ import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import java.io.File
 
-internal object PilotSource : ShopSource {
+internal object AppShopSource : ShopSource {
     override val mode = "live"
+    override val enabled get() = MyLensesApp.instance.storeAccess.enabled.value
     override val clicks by lazy {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val choice = PreferenceDataStoreFactory.create(scope = scope) {
             File(MyLensesApp.instance.noBackupFilesDir, "store_clicks.preferences_pb")
         }
-        StoreClicks(choice, StoreAppCheck, StoreClickClient(), scope)
+        StoreClicks(choice, StoreAppCheck, StoreClickClient(), scope) { enabled }
     }
     private val store get() = RepositoryManager.storeRepository
 

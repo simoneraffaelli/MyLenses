@@ -16,7 +16,8 @@ import java.time.Instant
 internal class StoreRepository(
     private val transport: StoreTransport,
     private val tokens: StoreTokenSource,
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    private val enabled: () -> Boolean = { true }
 ) {
     // A single private session. Serialize reads so a late 304 cannot undo a suspension or a 409.
     private val mutex = Mutex()
@@ -49,13 +50,16 @@ internal class StoreRepository(
         var unconditional = false
         while (true) {
             currentCoroutineContext().ensureActive()
+            if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             val key = request.key
             val token = tokens.token(forceRefresh)
                 ?: return fail(StoreResult.Failure(StoreError.ATTESTATION_FAILED))
+            if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             forceRefresh = false
             val saved = cache[key]?.takeIf { !unconditional && clock.instant().isBefore(it.expiresAt) }
             val reply = transport.get(key, token, saved?.etag)
             currentCoroutineContext().ensureActive()
+            if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             val now = clock.instant()
             when {
                 reply.code == 401 && !refreshed -> {
@@ -73,14 +77,16 @@ internal class StoreRepository(
                     if (saved != null && !reply.noStore && now.isBefore(saved.expiresAt) &&
                         (reply.etag == null || reply.etag == saved.etag)
                     ) {
-                        return StoreDecoder.decode(request, saved.body, now, restarted, revalidated = true)
+                        return StoreDecoder.decode(request, saved.body, now, restarted, revalidated = true,
+                            expectPublished = true)
                     }
                     cache.remove(key)
                     if (unconditional) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
                     unconditional = true
                 }
                 reply.code == 200 -> {
-                    val result = StoreDecoder.decode(request, reply.body, now, restarted, revalidated = false)
+                    val result = StoreDecoder.decode(request, reply.body, now, restarted, revalidated = false,
+                        expectPublished = true)
                     remember(key, result, reply)
                     return result
                 }

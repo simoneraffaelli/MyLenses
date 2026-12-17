@@ -24,7 +24,9 @@ object RepositoryManager {
         LensesRepository(db.lensesDao()) { reminders.refresh() }
     }
 
-    internal val storeRepository by lazy { StoreRepository(StoreClient(), StoreAppCheck) }
+    internal val storeRepository by lazy {
+        StoreRepository(StoreClient(), StoreAppCheck, enabled = { ctx.storeAccess.enabled.value })
+    }
 
     internal val curiosities by lazy { CuriositiesRepository(ctx.curiositiesStore) }
 }

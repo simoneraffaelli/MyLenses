@@ -102,6 +102,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        MyLensesApp.instance.storeAccess.refresh()
         appUpdateManager.registerListener(installStateUpdatedListener)
     }
 

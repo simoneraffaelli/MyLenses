@@ -1,6 +1,6 @@
 # Preferiti e scorte nel Negozio
 
-Nella versione con il pilota attivo, dopo aver scelto la consegna in Italia, apri un confronto e tocca il cuore accanto al formato. **Preferiti** mostra le confezioni salvate e permette di cercare per marca o modello. Tocca nuovamente il cuore per rimuovere il formato. Puoi farlo anche se il mercato o la scheda non sono disponibili.
+Quando il Negozio è disponibile, apri un confronto e tocca il cuore accanto al formato. **Preferiti** mostra le confezioni salvate e permette di cercare per marca o modello. Tocca nuovamente il cuore per rimuovere il formato. Puoi farlo anche se il prodotto non è più in catalogo.
 
 Il confronto è disponibile solo se il catalogo appena caricato contiene lo stesso prodotto, con identici numero di lenti per confezione e numero di confezioni. Se il formato non è nelle pagine caricate, usa **Mostra altri risultati**. Un formato diverso non viene mai sostituito automaticamente. Ogni confronto segue le verifiche di revisione e scadenza già presenti nel Negozio.
 

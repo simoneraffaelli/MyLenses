@@ -116,13 +116,9 @@
     <string name="curiosity_4">Στις αρχές της δεκαετίας του 1960, δύο ερευνητές από την Τσεχοσλοβακία σχεδίασαν τους πρώτους μαλακούς φακούς επαφής από υδρογέλη.</string>
     <string name="curiosity_6">Το 1508, μελετώντας την όραση, ο Λεονάρντο ντα Βίντσι σχεδίασε μια γυάλινη συσκευή με νερό που θεωρείται πρόδρομος των φακών επαφής.</string>
     <string name="shop_demo">Επίδειξη εκτός σύνδεσης</string>
-    <string name="shop_preview">Εσωτερική δοκιμή</string>
-    <string name="shop_headline">Σύγκριση τιμών φακών επαφής</string>
-    <string name="shop_intro">Συγκρίνετε την ίδια συσκευασία σε διαφορετικά καταστήματα. Πού θέλετε να παραλάβετε τους φακούς σας;</string>
     <string name="shop_italy">Παράδοση στην Ιταλία</string>
     <string name="shop_demo_info">Ενδεικτικά προϊόντα και τιμές. Δεν γίνονται αγορές.</string>
     <string name="shop_info">Από τη σύγκριση μπορείτε να ανοίξετε τον ιστότοπο του πωλητή. Οι βαθμοί των φακών και το απόθεμά σας παραμένουν στη συσκευή σας.</string>
-    <string name="shop_delivery_settings">Έλεγχος προορισμού παράδοσης</string>
     <string name="shop_open_seller">Άνοιγμα σελίδας προϊόντος στο %1$s</string>
     <string name="shop_link_error">Ο ιστότοπος του πωλητή δεν άνοιξε.</string>
     <string name="shop_refresh">Ανανέωση τιμών</string>
@@ -150,8 +146,8 @@
     <string name="shop_disabled">Η σύγκριση τιμών στην Ιταλία έχει ανασταλεί.</string>
     <string name="shop_unsupported">Η υπηρεσία δεν είναι ακόμη διαθέσιμη στην Ιταλία.</string>
     <string name="shop_try">Δοκιμάστε ξανά</string>
-    <string name="shop_paused">Η πρόσβαση στη δοκιμή έχει ανασταλεί.</string>
-    <string name="shop_auth">Η επαλήθευση της εφαρμογής απέτυχε. Χρησιμοποιήστε τη δοκιμαστική έκδοση που εγκαταστήσατε από το Google Play.</string>
+    <string name="shop_paused">Το κατάστημα δεν είναι προσωρινά διαθέσιμο.</string>
+    <string name="shop_auth">Η επαλήθευση της εφαρμογής απέτυχε. Χρησιμοποιήστε την εφαρμογή που εγκαταστήσατε από το Google Play.</string>
     <string name="shop_network">Δεν υπάρχει σύνδεση. Δοκιμάστε ξανά όταν συνδεθείτε.</string>
     <string name="shop_busy">Η υπηρεσία είναι προσωρινά απασχολημένη.</string>
     <string name="shop_changed">Ο κατάλογος άλλαξε. Ανανεώστε τις τιμές.</string>
@@ -190,8 +186,8 @@
         <item quantity="one">%1$d φακός συνολικά</item>
         <item quantity="other">%1$d φακοί συνολικά</item>
     </plurals>
-    <string name="shop_click_choice">Κοινοποίηση στατιστικών κλικ</string>
-    <string name="shop_click_explanation">Προαιρετικό. Όταν ανοίγετε τον ιστότοπο ενός πωλητή, το MyLenses λαμβάνει τον κωδικό της αγοράς, τον πωλητή και την καρτέλα προέλευσης για να μετρά τα κλικ. Δεν περιλαμβάνονται προϊόντα ή βαθμοί φακών. Μπορείτε να αλλάξετε την επιλογή σας στην «Παράδοση στην Ιταλία».</string>
+    <string name="shop_click_choice">Κοινοποίηση κλικ σε συνδέσμους πωλητών</string>
+    <string name="shop_click_explanation">Προαιρετικό. Όταν ανοίγετε τον ιστότοπο ενός πωλητή, το MyLenses λαμβάνει τον κωδικό της αγοράς, τον πωλητή και την καρτέλα προέλευσης για να μετρά τα κλικ. Δεν περιλαμβάνονται προϊόντα ή βαθμοί φακών.</string>
     <string name="shop_click_error">Η καταμέτρηση σταμάτησε. Δεν ήταν δυνατή η επιβεβαίωση της επιλογής σας στη συσκευή.</string>
     <string name="shop_click_disable">Νέα προσπάθεια απενεργοποίησης</string>
     <string name="shop_history">Ιστορικό τιμών</string>

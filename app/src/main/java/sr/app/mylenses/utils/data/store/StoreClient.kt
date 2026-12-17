@@ -23,10 +23,12 @@ internal class StoreReply(
     val retryAfter: Long? = null
 )
 
+internal const val STORE_BASE_URL = "https://api.mylenses.app/v2/store/"
+
 // No shared interceptors, disk cache, arbitrary URLs or redirects carrying the App Check header.
 internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTransport {
     private val api = Retrofit.Builder()
-        .baseUrl("https://api.mylenses.app/v1/store/")
+        .baseUrl(STORE_BASE_URL)
         .callFactory(factory)
         .build()
         .create(StoreApi::class.java)

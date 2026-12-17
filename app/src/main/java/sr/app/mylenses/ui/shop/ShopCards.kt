@@ -177,6 +177,9 @@ internal fun CompareSheet(
                 offers.isEmpty() -> item { Caption(stringResource(R.string.shop_empty_compare)) }
                 else -> {
                     item { Caption(stringResource(R.string.shop_estimate)) }
+                    if (offers.any { sellerUrl(it) != null }) {
+                        item { Caption(stringResource(R.string.shop_info)) }
+                    }
                     items(offers) { offer ->
                         HorizontalDivider()
                         Seller(offer, sellerUrl, sellerOpened)

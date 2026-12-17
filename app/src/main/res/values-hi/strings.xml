@@ -126,13 +126,9 @@
     <string name="curiosity_8">कुछ ख़ास लेंस ऑपरेशन से आँख के अंदर स्थायी रूप से लगाए जाते हैं। इन्हें इंट्राऑक्युलर लेंस कहते हैं।</string>
     <string name="curiosity_9">आजकल एक दिन के लिए इस्तेमाल होने वाले कॉन्टैक्ट लेंस की एक जोड़ी सिर्फ़ 1 यूरो में भी मिल सकती है।</string>
     <string name="shop_demo">ऑफ़लाइन डेमो</string>
-    <string name="shop_preview">आंतरिक प्रीव्यू</string>
-    <string name="shop_headline">कॉन्टैक्ट लेंस की कीमतों की तुलना करें</string>
-    <string name="shop_intro">अलग-अलग स्टोर में एक ही पैक की कीमतों की तुलना करें। आपको लेंस कहाँ मँगाने हैं?</string>
     <string name="shop_italy">इटली में डिलीवरी</string>
     <string name="shop_demo_info">ये प्रोडक्ट और कीमतें सिर्फ़ उदाहरण हैं। यहाँ खरीदारी नहीं की जा सकती।</string>
     <string name="shop_info">कीमतों की तुलना करते समय आप विक्रेता की वेबसाइट खोल सकते हैं। आपके लेंस का नंबर और स्टॉक की जानकारी आपके डिवाइस पर ही रहती है।</string>
-    <string name="shop_delivery_settings">डिलीवरी की जगह जाँचें</string>
     <string name="shop_open_seller">%1$s पर प्रोडक्ट का पेज खोलें</string>
     <string name="shop_link_error">विक्रेता की वेबसाइट नहीं खुली।</string>
     <string name="shop_refresh">कीमतें अपडेट करें</string>
@@ -160,8 +156,8 @@
     <string name="shop_disabled">इटली में कीमतों की तुलना फ़िलहाल बंद है।</string>
     <string name="shop_unsupported">यह सेवा अभी इटली में उपलब्ध नहीं है।</string>
     <string name="shop_try">फिर कोशिश करें</string>
-    <string name="shop_paused">प्रीव्यू का ऐक्सेस फ़िलहाल बंद है।</string>
-    <string name="shop_auth">ऐप की पुष्टि नहीं हो सकी। Google Play से इंस्टॉल किए गए टेस्ट वर्शन का इस्तेमाल करें।</string>
+    <string name="shop_paused">स्टोर फ़िलहाल उपलब्ध नहीं है।</string>
+    <string name="shop_auth">ऐप की पुष्टि नहीं हो सकी। Google Play से इंस्टॉल किए गए ऐप का इस्तेमाल करें।</string>
     <string name="shop_network">इंटरनेट कनेक्शन नहीं है। कनेक्ट होने पर फिर कोशिश करें।</string>
     <string name="shop_busy">सेवा अभी व्यस्त है।</string>
     <string name="shop_changed">कैटलॉग बदल गया है। कीमतें अपडेट करें।</string>
@@ -200,8 +196,8 @@
         <item quantity="one">कुल %1$d लेंस</item>
         <item quantity="other">कुल %1$d लेंस</item>
     </plurals>
-    <string name="shop_click_choice">क्लिक के आँकड़े शेयर करें</string>
-    <string name="shop_click_explanation">वैकल्पिक। विक्रेता की वेबसाइट खोलने पर क्लिक गिनने के लिए MyLenses को बाज़ार, स्टोर और उस टैब की जानकारी मिलती है जहाँ से आपने साइट खोली। इसमें प्रोडक्ट या लेंस का नंबर शामिल नहीं होता। आप “इटली में डिलीवरी” में अपनी पसंद बदल सकते हैं।</string>
+    <string name="shop_click_choice">विक्रेताओं के लिंक पर किए गए क्लिक शेयर करें</string>
+    <string name="shop_click_explanation">वैकल्पिक। विक्रेता की वेबसाइट खोलने पर क्लिक गिनने के लिए MyLenses को बाज़ार, स्टोर और उस टैब की जानकारी मिलती है जहाँ से आपने साइट खोली। इसमें प्रोडक्ट या लेंस का नंबर शामिल नहीं होता।</string>
     <string name="shop_click_error">गिनती रोक दी गई है। इस डिवाइस पर आपकी पसंद की पुष्टि नहीं हो सकी।</string>
     <string name="shop_click_disable">फिर से बंद करने की कोशिश करें</string>
     <string name="shop_history">कीमतों का इतिहास</string>

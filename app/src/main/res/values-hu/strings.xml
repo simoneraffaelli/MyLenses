@@ -124,13 +124,9 @@
     <string name="curiosity_8">Vannak olyan speciális lencsék, amelyeket műtéttel tartósan a szem belsejébe ültetnek. Ezek az úgynevezett intraokuláris lencsék.</string>
     <string name="curiosity_9">Ma már akár napi 1 euróért is kapható egy pár egynapos kontaktlencse.</string>
     <string name="shop_demo">Offline bemutató</string>
-    <string name="shop_preview">Belső előnézet</string>
-    <string name="shop_headline">Kontaktlencsék árainak összehasonlítása</string>
-    <string name="shop_intro">Hasonlítsd össze ugyanannak a kiszerelésnek az árát több boltban. Hová kéred a lencséket?</string>
     <string name="shop_italy">Szállítás Olaszországba</string>
     <string name="shop_demo_info">A termékek és árak csak példák. Vásárlásra nincs lehetőség.</string>
     <string name="shop_info">Az árak összehasonlításakor megnyithatod az eladó weboldalát. A dioptriád és a készleted adatai a készülékeden maradnak.</string>
-    <string name="shop_delivery_settings">Szállítási cél ellenőrzése</string>
     <string name="shop_open_seller">Termékoldal megnyitása itt: %1$s</string>
     <string name="shop_link_error">Nem sikerült megnyitni az eladó weboldalát.</string>
     <string name="shop_refresh">Árak frissítése</string>
@@ -158,8 +154,8 @@
     <string name="shop_disabled">Az árak összehasonlítása Olaszországban szünetel.</string>
     <string name="shop_unsupported">Ez a szolgáltatás még nem érhető el Olaszországban.</string>
     <string name="shop_try">Újra</string>
-    <string name="shop_paused">Az előnézet átmenetileg nem érhető el.</string>
-    <string name="shop_auth">Nem sikerült ellenőrizni az alkalmazást. Használd a Google Playről telepített tesztverziót.</string>
+    <string name="shop_paused">Az áruház átmenetileg nem érhető el.</string>
+    <string name="shop_auth">Nem sikerült ellenőrizni az alkalmazást. Használd a Google Playről telepített alkalmazást.</string>
     <string name="shop_network">Nincs internetkapcsolat. Próbáld újra, ha van kapcsolat.</string>
     <string name="shop_busy">A szolgáltatás átmenetileg foglalt.</string>
     <string name="shop_changed">A katalógus megváltozott. Frissítsd az árakat.</string>
@@ -198,8 +194,8 @@
         <item quantity="one">Összesen %1$d lencse</item>
         <item quantity="other">Összesen %1$d lencse</item>
     </plurals>
-    <string name="shop_click_choice">Kattintási statisztikák megosztása</string>
-    <string name="shop_click_explanation">A megosztás választható. Az eladó oldalának megnyitásakor a MyLenses a kattintások számlálásához megkapja a piac, a bolt és a kiinduló lap adatait. A terméket és a dioptriát nem küldjük el. A „Szállítás Olaszországba” résznél módosíthatod a döntésed.</string>
+    <string name="shop_click_choice">Az eladók linkjeire leadott kattintások megosztása</string>
+    <string name="shop_click_explanation">A megosztás választható. Az eladó oldalának megnyitásakor a MyLenses a kattintások számlálásához megkapja a piac, a bolt és a kiinduló lap adatait. A terméket és a dioptriát nem küldjük el.</string>
     <string name="shop_click_error">A számlálás szünetel. Nem sikerült megerősíteni a választásodat ezen a készüléken.</string>
     <string name="shop_click_disable">Próbáld újra kikapcsolni</string>
     <string name="shop_history">Árelőzmények</string>

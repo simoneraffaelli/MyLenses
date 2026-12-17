@@ -1,12 +1,8 @@
 <resources>
     <string name="shop_demo">Offline demo</string>
-    <string name="shop_preview">Internal preview</string>
-    <string name="shop_headline">Compare contact lens prices</string>
-    <string name="shop_intro">Compare the same pack across stores. Where should your lenses be delivered?</string>
     <string name="shop_italy">Delivery to Italy</string>
     <string name="shop_demo_info">Sample products and prices. No purchases.</string>
     <string name="shop_info">Open a seller’s website from the comparison. Your prescription and stock stay on your device.</string>
-    <string name="shop_delivery_settings">Review delivery destination</string>
     <string name="shop_open_seller">Open product page on %1$s</string>
     <string name="shop_link_error">Could not open the seller’s website.</string>
     <string name="shop_refresh">Refresh prices</string>
@@ -34,8 +30,8 @@
     <string name="shop_disabled">Price comparison is paused in Italy.</string>
     <string name="shop_unsupported">This service is not available in Italy yet.</string>
     <string name="shop_try">Try again</string>
-    <string name="shop_paused">Preview access is paused.</string>
-    <string name="shop_auth">App verification failed. Use the test version installed from Google Play.</string>
+    <string name="shop_paused">The shop is temporarily unavailable.</string>
+    <string name="shop_auth">App verification failed. Use the app installed from Google Play.</string>
     <string name="shop_network">No connection. Try again when online.</string>
     <string name="shop_busy">The service is temporarily busy.</string>
     <string name="shop_changed">The catalog has changed. Refresh prices.</string>

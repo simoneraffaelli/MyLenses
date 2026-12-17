@@ -27,12 +27,9 @@ android {
         applicationId = "com.raffinato.contactlensreminder"
         minSdk = 28
         targetSdk = 37
-        versionCode = 112
-        versionName = "2.0.4-pilot"
+        versionCode = 113
+        versionName = "2.0.5"
 
-        // A public build with a new, unmarked version code keeps Coming Soon.
-        val storePilot = rootProject.file("release-notes/${versionCode}/store-pilot.md").isFile
-        buildConfigField("boolean", "STORE_PILOT", storePilot.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -164,6 +161,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     debugImplementation(libs.firebase.appcheck.debug)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
+    releaseImplementation(libs.firebase.config)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.performance)

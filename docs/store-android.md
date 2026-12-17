@@ -1,26 +1,32 @@
-# Negozio Android · client del pilota
+# Negozio Android · dal codice 113
 
-Le versioni dalla 109 alla 112 sono riservate ai test interni. La 112 (2.0.4-pilot) aggiorna la 111. La scheda Negozio presenta una scelta esplicita di consegna in Italia. Non interroga il catalogo finché non viene selezionata. Le risposte del pilota devono avere `publishable=false`. Non ci sono acquisti in app.
+## Disponibilità
 
-| Variante | Dati e accesso |
-| --- | --- |
-| Debug 112 | Esempi sintetici locali con etichetta Demo offline. Nessun accesso Firebase o HTTP per il Negozio. |
-| Release 112 | Solo dati live del backend e Play Integrity. Nessun ripiego sui dati demo. |
-| Versione senza marcatore | Coming Soon. Nessun modello o richiesta del Negozio nella navigazione attiva. |
+La scheda pubblica parte da **Prossimamente**. Il parametro booleano `store_enabled` di [Firebase Remote Config](https://console.firebase.google.com/project/my-lenses-b70bc/config/env/firebase) è inizialmente `false` sia per la condizione **Italia** (Paese/regione = Italia) sia come valore predefinito. Il Paese è stimato da Firebase tramite IP o Analytics. Viaggi, VPN e cache possono influire. La lingua del telefono non determina il mercato. Non sono richiesti GPS o una scelta manuale.
 
-La scelta di consegna e la vista corrente sopravvivono alla ricreazione della schermata. Offerte, Catalogo e Preferiti condividono la ricerca per marca e modello. Il testo resta in memoria, filtra soltanto i risultati caricati e non viene inviato ai server. Il Negozio legge il totale delle scorte solo se si attiva il promemoria su un preferito.
+L’app verifica il parametro all’avvio e al ritorno in primo piano con un intervallo minimo di fetch di 15 minuti. Ascolta anche [gli aggiornamenti in tempo reale](https://firebase.google.com/docs/remote-config/android/get-started) in primo piano. Un errore di fetch, un timeout o un valore assente chiudono il Negozio. Con il flag spento il client non richiede il catalogo. Con il flag attivo apre direttamente Offerte, con consegna IT e valuta EUR. I clic sono [facoltativi](store-clicks.md) e revocabili dalle Impostazioni anche a Negozio chiuso. Il debug mostra esempi offline e non usa Remote Config, App Check o venditori reali per il Negozio.
+
+L’API pubblica Android usa `/v2/store/` e accetta solo dati live con `publishable=true`. La distribuzione con Firebase controlla la visibilità. Il server limita le fonti pubblicabili e verifica App Check indipendentemente dal flag geografico.
+
+## Sospensione e ripristino
+
+Per un’emergenza usare **Attività → Accesso Android → Sospendi accesso**. Le nuove letture, le riconvalide e i clic vengono bloccati sul server. L’app chiude anche i confronti al primo errore. Con prezzi visibili effettua una nuova lettura di `markets` dopo 50 secondi e rimuove i dati dopo 60 secondi dall’ultima verifica riuscita se la risposta tarda. Il controllo si ferma uscendo dalla schermata. Anche la scadenza propria dei prezzi resta vincolante. Usare **Riattiva accesso** e poi **Riprova** sul dispositivo. Nessun cambiamento alle sincronizzazioni private o alle curiosità.
+
+Se si vuole ripristinare **Prossimamente**, pubblicare `false` per Italia anche su Firebase. L’aggiornamento dei dispositivi dipende dalla connessione.
+
+Offerte, Catalogo e Preferiti condividono la ricerca per marca e modello. Il testo resta in memoria, filtra soltanto i risultati caricati e non viene inviato ai server. Il Negozio legge il totale delle scorte solo se si attiva il promemoria su un preferito.
 
 Offerte e Catalogo caricano fino a 100 risultati per pagina, senza chiamate per ogni riga. La scheda di confronto mostra al massimo 100 prezzi dello stesso modello, formato e numero di scatole. Una revisione cambiata durante il confronto chiude la scheda e ricarica la lista. Un mercato inattivo o un errore rimuove i prezzi precedenti.
 
 ## Siti dei venditori
 
-Nella build interna 112, le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
+Nella release le righe con la freccia esterna aprono la scheda del prodotto solo su azione dell’utente. Il client verifica che il confronto live sia ancora valido, che la riga gli appartenga e che il dominio HTTPS corrisponda al negozio. Invia ad Android il solo URL tramite `ACTION_VIEW`, senza parametri di ricerca, token, dati personali o intestazioni dell’API. Il sito esterno riceve la normale visita dal dispositivo. La demo non apre link.
 
 Quando si aggiunge un venditore al backend, verificare il dominio anche in `SellerLink.kt`. Le righe di venditori sconosciuti restano consultabili senza collegamento. Al ritorno dal sito si aggiornano i dati e si riapre il confronto se la prima pagina contiene ancora il modello e la stessa quantità.
 
 ## Lettura
 
-Il punto di accesso è `RepositoryManager.storeRepository`. Usarlo in una coroutine limitata alla schermata. Il paese va scelto esplicitamente come destinazione di consegna.
+Il punto di accesso è `RepositoryManager.storeRepository`. Usarlo in una coroutine limitata alla schermata. Il mercato di consegna è IT.
 
 ```kotlin
 val store = RepositoryManager.storeRepository
@@ -57,11 +63,7 @@ La variante release usa Play Integrity. Solo debug include il provider debug. No
 
 Eseguire `./gradlew :app:testDebugUnitTest` per il repository e `./gradlew :app:connectedDebugAndroidTest` su emulatore per il client HTTP. Il campione `app/src/test/resources/store/mobile.json` proviene dalle sei risposte offline di `backend.store.endpoint` sul catalogo sintetico dei test del backend. Il test di Retrofit intercetta le richieste prima della rete.
 
-## Novità della build 112
-
-L’app segue la lingua del dispositivo. Per il collaudo, passare dall’italiano a una delle altre 13 lingue anche offline. Verificare che il cambio di lingua mantenga la scelta di consegna in Italia, i prezzi in euro, i preferiti e le scorte. Dopo la sincronizzazione, controllare che le curiosità senza traduzione usino il testo inglese.
-
-## Novità della build 111
+## Funzioni e collaudo offline
 
 - I [clic aggregati](store-clicks.md) richiedono adesione esplicita. Il conteggio usa un POST separato con App Check, senza ripetere l’invio in caso di errore. I Preferiti sono una vista del Catalogo e non hanno un codice di provenienza separato.
 - Nel confronto, **Storico prezzi** espande il grafico di un venditore senza aprirne il sito. Il prezzo riguarda la quantità confrontata, senza spedizione. L’API fornisce al massimo un prezzo per giorno UTC negli ultimi 30 giorni. Le frecce permettono di consultare i singoli valori. I giorni senza rilevazione interrompono la linea. Una sola rilevazione è indicata come tale. Se la serie manca o è malformata, la scheda del venditore rimane utilizzabile.
@@ -69,12 +71,9 @@ L’app segue la lingua del dispositivo. Per il collaudo, passare dall’italian
 
 Per il collaudo con la demo aprire **Aria Daily**, controllare il grafico con un intervallo mancante, il prezzo costante e la singola rilevazione. Salvare la confezione da 30 e verificare che la confezione da 90 rimanga distinta. Collegare un formato e provare il promemoria con 3 e poi con 2 lenti. Rimuovere il preferito e controllare che il promemoria scompaia.
 
-## Prova con Google Play
+## Collaudo e apertura
 
-1. Verificare che il codice 112 sia libero in tutti i canali e abbia il marcatore del pilota e che `GET /v2/content/curiosities` restituisca il pacchetto con ETag. Portare la revisione verificata su `main` e usare [Publish Internal](google-play.md) con quel codice.
-2. Aggiornare dal canale interno sopra la 111 senza cancellare i dati. Al primo avvio offline controllare lenti, scorte, promemoria e curiosità. Riconnettersi e verificare la sincronizzazione della Home, indipendente dal Negozio.
-3. Con Play Integrity e canale Android abilitato, scegliere **Consegna in Italia**. Cercare una marca in Offerte, passare a Catalogo e controllare che il filtro resti attivo. Aprire il confronto e seguire una freccia verso il sito del venditore. Tornare all’app e verificare prezzi e quantità dopo l’aggiornamento. Non copiare token nei log.
-4. Verificare che i clic siano disattivati inizialmente. Aprire lo storico e controllare che il sito del venditore resti chiuso. Salvare un formato e riavviare l’app. Controllare che il preferito sia ancora presente e che il promemoria richieda una scelta esplicita.
-5. In un ambiente di prova con accesso Android sospeso, controllare che un aggiornamento rimuova i prezzi e i collegamenti e che le curiosità restino disponibili.
-
-Conservare i marcatori delle versioni dalla 109 alla 112 anche in caso di annullamento del test. Per la produzione usare un nuovo codice senza marcatore.
+1. Prima della distribuzione pubblica verificare in Play Internal Testing l’aggiornamento mantenendo dati e preferiti. Usare la build release con Play Integrity. Per la prova su installazioni interne autorizzate usare una condizione temporanea per i dispositivi di test, senza alterare la condizione Italia o il valore globale. Rimuovere la condizione prima della distribuzione, senza eccezioni riservate ai revisori.
+2. In Coolify mantenere il profilo pilota durante la preparazione. Al passaggio pubblico impostare `ML_ANDROID_STORE=public`. Questo chiude l’accesso Android v1 dei piloti 109–112. Lasciare `ML_PUBLIC_SHOPS` vuoto finché le fonti non sono autorizzate. Applicare le variabili con un deploy controllato. Le API diagnostiche v1 restano private.
+3. Prima di aprire, configurare solo gli ID autorizzati in `ML_PUBLIC_SHOPS`, verificare capacità, disponibilità, dominio dei venditori e allarmi. Con dati reali verificare l’interruzione durante il confronto e il ripristino. Provare revoca dei clic, scadenze, assenza di rete e cambio lingua. Sorvegliare 401, 429, 503 e latenza di `markets`.
+4. Quando il servizio è pronto, lasciare il valore predefinito a `false` e pubblicare `true` solo per **Italia**. La regola include l’intero Paese. Verificare su dispositivi in Italia e all’estero. Monitorare Crashlytics e dashboard. Non serve un nuovo bundle.
