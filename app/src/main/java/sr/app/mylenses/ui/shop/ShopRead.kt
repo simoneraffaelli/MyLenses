@@ -18,8 +18,6 @@ internal class ReadFailure(val failure: StoreResult.Failure) : Exception() {
     constructor(reason: StoreError) : this(StoreResult.Failure(reason))
 }
 
-internal class CredentialsRenewed : Exception()
-
 internal class ClosedMarket(val status: MarketStatus) : Exception()
 
 internal data class ShopSnapshot(val state: ShopState, val deadline: Long)
@@ -54,10 +52,11 @@ internal class ShopRead(
         val response = fetch()
         currentCoroutineContext().ensureActive()
         // A successful retry of a detail or later page cannot authorize earlier prices.
-        // On the initial markets request there are no earlier pages to discard.
+        // Discarding earlier pages uses the same restart as a revision change.
+        // On the initial markets request only the credential needs refreshing.
         if (response is StoreResult.Loaded && context != null &&
             hadFreshCredentials == false && validation.refreshed
-        ) throw CredentialsRenewed()
+        ) throw ReadFailure(StoreError.CATALOG_CHANGED)
         checkAccess()
         when (response) {
             is StoreResult.Failure -> throw ReadFailure(response)

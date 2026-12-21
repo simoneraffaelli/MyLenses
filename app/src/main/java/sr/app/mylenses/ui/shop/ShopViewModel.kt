@@ -93,9 +93,9 @@ internal class ShopViewModel(
             if (visible.context != null) state.compareAndSet(visible, ShopState(busy = true))
         }
         reading = viewModelScope.launch(validation) {
-            var first = true
-            var conflicted = false
-            while (true) {
+            // All reasons for discarding the catalog share a single full restart.
+            for (attempt in 0..1) {
+                val first = attempt == 0
                 val reader = ShopRead(source, clock, elapsedMillis, previous.takeIf { first },
                     visible.context?.revision?.takeIf { first && renew })
                 try {
@@ -106,17 +106,13 @@ internal class ShopViewModel(
                 } catch (closed: ClosedMarket) {
                     clear(ShopState(status = closed.status))
                     return@launch
-                } catch (_: CredentialsRenewed) {
-                    // The validation permits one forced refresh across this entire read.
                 } catch (error: ReadFailure) {
-                    if (conflicted || error.failure.reason != StoreError.CATALOG_CHANGED) {
+                    if (!first || error.failure.reason != StoreError.CATALOG_CHANGED) {
                         fail(error.failure)
                         return@launch
                     }
-                    conflicted = true
+                    retire(ShopState(busy = true))
                 }
-                retire(ShopState(busy = true))
-                first = false
             }
         }
     }

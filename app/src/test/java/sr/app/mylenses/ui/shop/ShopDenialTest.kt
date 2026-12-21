@@ -37,6 +37,7 @@ import sr.app.mylenses.utils.data.store.StoreExamples.body
 import timber.log.Timber
 import java.time.Clock
 import java.time.ZoneOffset
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -75,11 +76,28 @@ class ShopDenialTest {
     private var validator: String? = null
     private val requests = CopyOnWriteArrayList<StoreEndpoint>()
     private val tokens = CopyOnWriteArrayList<Boolean>()
-    private fun ok(text: String) = StoreReply(200, text, "W/\"catalog\"", ttlMillis = 60_000)
+    private val signals = ConcurrentLinkedQueue<Pair<StoreEndpoint, Int>>()
+    private val validated = CopyOnWriteArrayList<StoreEndpoint>()
+    @Volatile private var revision = StoreExamples.context.revision
+    private fun etag(endpoint: StoreEndpoint) = "W/\"${endpoint.name}-$revision\""
     private val store = StoreRepository(
         transport = { key, _, tag ->
             requests += key.endpoint
+            val expected = etag(key.endpoint)
+            fun ok(text: String): StoreReply {
+                if (tag == expected) {
+                    validated += key.endpoint
+                    return StoreReply(304, etag = expected, ttlMillis = 60_000)
+                }
+                return StoreReply(200, text.replace(StoreExamples.context.revision, revision), expected,
+                    ttlMillis = 60_000)
+            }
             when {
+                key.endpoint == signals.peek()?.first -> {
+                    val status = signals.remove().second
+                    if (status == 409) revision = "f".repeat(64)
+                    StoreReply(status, if (status == 409) body("changed_page") else """{"error":"unauthorized"}""")
+                }
                 code != 0 && key.endpoint == target -> {
                     atTarget.countDown()
                     returnResponse.await()
@@ -157,7 +175,7 @@ class ShopDenialTest {
         assertEquals(2299L, state.products.single().options.first().best?.totalCents)
         returnResponse.complete(Unit)
         assertTrue((if (httpStatus == 401) forced else denial).await(5, TimeUnit.SECONDS))
-        if (endpoint == StoreEndpoint.OFFERS) assertEquals("W/\"catalog\"", validator)
+        if (endpoint == StoreEndpoint.OFFERS) assertEquals(etag(endpoint), validator)
     }
 
     private fun assertRetired() {
@@ -226,6 +244,53 @@ class ShopDenialTest {
         assertRetired()
         assertEquals(StoreError.UNAUTHORIZED, state.failure?.reason)
         assertEquals(1, tokens.count { it })
+    }
+
+    private fun combinedRenewal(detailStatus: Int, offersStatus: Int) {
+        val old = state.offers.single()
+        requests.clear()
+        resumeToken.complete(Unit)
+        signals.add(StoreEndpoint.DETAIL to detailStatus)
+        signals.add(StoreEndpoint.OFFERS to offersStatus)
+        time.advanceTimeBy(50_000)
+        pump { signals.isEmpty() && (state.failure != null || state.offers.isNotEmpty()) }
+
+        assertTrue(StoreEndpoint.PRODUCTS in validated)
+        assertEquals(2, requests.count { it == StoreEndpoint.MARKETS })
+        assertEquals(2, requests.count { it == StoreEndpoint.PRODUCTS })
+        assertEquals(1, tokens.count { it })
+        assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
+        assertRetired()
+        assertNull(model.sellerUrl(old))
+        time.advanceTimeBy(60_000)
+        time.runCurrent()
+        assertRetired()
+        assertEquals(2, requests.count { it == StoreEndpoint.PRODUCTS })
+
+        model.refresh()
+        pump { state.products.isNotEmpty() }
+        assertEquals(revision, state.context?.revision)
+        assertEquals(3, requests.count { it == StoreEndpoint.PRODUCTS })
+    }
+
+    @Test
+    fun detailReauthenticationAndOfferConflictShareOneRestart() = combinedRenewal(401, 409)
+
+    @Test
+    fun detailConflictAndOfferReauthenticationShareOneRestart() = combinedRenewal(409, 401)
+
+    @Test
+    fun refreshingCredentialsBeforeAnyPageDoesNotConsumeTheFullRestart() {
+        requests.clear()
+        resumeToken.complete(Unit)
+        signals.add(StoreEndpoint.MARKETS to 401)
+        signals.add(StoreEndpoint.DETAIL to 409)
+        time.advanceTimeBy(50_000)
+        pump { signals.isEmpty() && state.offers.isNotEmpty() }
+        assertEquals(1, tokens.count { it })
+        assertEquals(2, requests.count { it == StoreEndpoint.PRODUCTS })
+        assertEquals(revision, state.context?.revision)
+        assertNotNull(model.sellerUrl(state.offers.single()))
     }
 
     @Test
