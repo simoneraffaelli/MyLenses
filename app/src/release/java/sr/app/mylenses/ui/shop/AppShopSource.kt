@@ -28,7 +28,7 @@ internal object AppShopSource : ShopSource {
     }
     private val store get() = RepositoryManager.storeRepository
 
-    override suspend fun markets() = store.load(StoreRequest.markets())
+    override suspend fun markets(revision: String?) = store.load(StoreRequest.markets(revision))
     override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = store.load(request)
     override suspend fun detail(request: StoreRequest<StoreDetail>) = store.load(request)
     override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>) = store.load(request)

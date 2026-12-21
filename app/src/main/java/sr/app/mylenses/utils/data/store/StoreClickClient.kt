@@ -1,5 +1,8 @@
 package sr.app.mylenses.utils.data.store
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.Call
@@ -30,9 +33,19 @@ internal class StoreClickClient(private val factory: Call.Factory = storeHttpCli
         }
         val request = Request.Builder()
             .url(STORE_BASE_URL + "clicks")
+            .header(STORE_CONTRACT_HEADER, STORE_CONTRACT)
             .header("X-Firebase-AppCheck", token)
             .post(body)
             .build()
-        return factory.newCall(request).execute().use { it.isSuccessful }
+        return factory.newCall(request).execute().use {
+            it.code == 200 && it.headers.values(STORE_CONTRACT_HEADER).singleOrNull() == STORE_CONTRACT &&
+                confirmed(it.body.string())
+        }
+    }
+
+    private fun confirmed(body: String): Boolean = try {
+        (Json.parseToJsonElement(body) as? JsonObject)?.get("ok") == JsonPrimitive(true)
+    } catch (_: IllegalArgumentException) {
+        false
     }
 }

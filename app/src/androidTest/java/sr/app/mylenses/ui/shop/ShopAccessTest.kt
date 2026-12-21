@@ -73,9 +73,9 @@ class ShopAccessTest {
     fun pauseReplacesComparisonAndRetryReopensCatalog() {
         val source = object : ShopSource by AppShopSource {
             var paused = false
-            override suspend fun markets(): StoreResult<StoreMarkets> = if (paused) {
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> = if (paused) {
                 StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
-            } else AppShopSource.markets()
+            } else AppShopSource.markets(revision)
         }
         val model = ShopViewModel(source)
         val app = MyLensesApp.instance
@@ -101,8 +101,8 @@ class ShopAccessTest {
         }
         val source = object : ShopSource by AppShopSource {
             var denied = false
-            override suspend fun markets(): StoreResult<StoreMarkets> =
-                if (denied) StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE) else AppShopSource.markets()
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> =
+                if (denied) StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE) else AppShopSource.markets(revision)
         }
         val model = ShopViewModel(source)
         compose.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
@@ -150,14 +150,14 @@ class ShopAccessTest {
             override val mode = "catalog"
             @Volatile var marketsRead = 0
 
-            private fun <T> live(result: StoreResult<T>, ttl: Long = 60_000): StoreResult.Loaded<T> {
+            private fun <T> live(result: StoreResult<T>, ttl: Long = 30_000): StoreResult.Loaded<T> {
                 check(result is StoreResult.Loaded<T>)
                 return result.copy(context = result.context.copy(mode = mode, publishable = true), ttlMillis = ttl)
             }
 
-            override suspend fun markets(): StoreResult<StoreMarkets> {
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {
                 if (++marketsRead > 1) gate.await()
-                val checked = live(AppShopSource.markets())
+                val checked = live(AppShopSource.markets(revision))
                 return checked.copy(data = checked.data.copy(publishable = true))
             }
 

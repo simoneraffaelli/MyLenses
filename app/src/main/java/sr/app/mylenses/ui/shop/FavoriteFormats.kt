@@ -19,6 +19,7 @@ import sr.app.mylenses.utils.data.store.StoreOption
 import sr.app.mylenses.utils.data.store.StoreProduct
 import java.io.IOException
 
+// Internal DataStore schema, independent of the wire contract and separate from beta favorites.
 private const val FAVORITE_SCOPE = "v3-$SHOP_MARKET"
 internal const val FAVORITES_FILE = "shop-favorites-$FAVORITE_SCOPE.preferences_pb"
 

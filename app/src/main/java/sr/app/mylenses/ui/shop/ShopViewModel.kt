@@ -74,7 +74,12 @@ internal class ShopViewModel(
         return active && source.enabled && elapsedMillis() < deadline && clock.instant() < context.expiresAt
     }
 
-    private fun load(selection: Comparison?, previous: ShopSnapshot? = null, renew: Boolean = false) {
+    private fun load(
+        selection: Comparison?,
+        previous: ShopSnapshot? = null,
+        renew: Boolean = false,
+        afterLinkConflict: StoreValidation? = null
+    ) {
         if (!active) return
         returnToSeller = null
         if (previous != null) {
@@ -87,9 +92,9 @@ internal class ShopViewModel(
         if (renew && visible.context == null) return
         reading?.cancel()
         if (previous == null) renewal?.cancel()
-        // This is the only worker-side state change. It cannot restore a previous
-        // snapshot or cancel work on main. A normal renewal keeps the screen intact.
-        val validation = StoreValidation {
+        // The worker can withdraw a snapshot but cannot restore one or cancel work on main.
+        // A restart after a tap shares the same single forced App Check refresh.
+        val validation = afterLinkConflict ?: StoreValidation {
             if (visible.context != null) state.compareAndSet(visible, ShopState(busy = true))
         }
         reading = viewModelScope.launch(validation) {
@@ -107,7 +112,7 @@ internal class ShopViewModel(
                     clear(ShopState(status = closed.status))
                     return@launch
                 } catch (error: ReadFailure) {
-                    if (!first || error.failure.reason != StoreError.CATALOG_CHANGED) {
+                    if (!first || afterLinkConflict != null || error.failure.reason != StoreError.CATALOG_CHANGED) {
                         fail(error.failure)
                         return@launch
                     }
@@ -129,17 +134,43 @@ internal class ShopViewModel(
 
     fun sellerUrl(offer: StoreOffer): String? {
         val shown = state.value
-        if (!source.live || !current() || shown.busy || shown.comparison == null || offer !in shown.offers) return null
+        val selection = shown.comparison ?: return null
+        if (!source.live || !current() || shown.busy || offer !in shown.offers) return null
+        if (selection.id != offer.variantId || selection.format.formatId != offer.formatId ||
+            selection.format.pack != offer.pack || selection.format.boxes != offer.boxes
+        ) return null
         if (clock.instant() >= offer.deadline) return null
         return offer.productUrl()?.takeIf { shown === state.value }
     }
 
-    fun sellerOpened(offer: StoreOffer) {
+    // A tap authorizes one handoff for this exact comparison. A reload may never replay it.
+    fun openSeller(offer: StoreOffer, open: (String) -> Boolean) {
         val shown = state.value
-        val revision = shown.context?.revision ?: return
-        if (sellerUrl(offer) == null || shown !== state.value) return
-        returnToSeller = shown.comparison
-        source.clicks?.opened(offer.shopId, ClickSource.CATALOG, revision)
+        val context = shown.context ?: return
+        if (reading?.isActive == true || sellerUrl(offer) == null || shown !== state.value) return
+        val snapshot = ShopSnapshot(shown, deadline)
+        val validation = StoreValidation { state.compareAndSet(shown, ShopState(busy = true)) }
+        reading = viewModelScope.launch(validation) {
+            val checked = try {
+                ShopRead(source, clock, elapsedMillis, snapshot).checkSeller()
+            } catch (closed: ClosedMarket) {
+                clear(ShopState(status = closed.status))
+                return@launch
+            } catch (error: ReadFailure) {
+                if (error.failure.reason == StoreError.CATALOG_CHANGED && source.enabled) {
+                    load(shown.comparison, afterLinkConflict = validation)
+                } else {
+                    fail(error.failure)
+                }
+                return@launch
+            }
+            if (shown !== state.value) return@launch
+            if (checked.deadline < deadline || checked.state.context != context) display(checked)
+            val url = sellerUrl(offer) ?: return@launch
+            if (!open(url)) return@launch
+            returnToSeller = shown.comparison
+            source.clicks?.opened(offer.shopId, ClickSource.CATALOG, context.revision)
+        }
     }
 
     fun dismiss() {

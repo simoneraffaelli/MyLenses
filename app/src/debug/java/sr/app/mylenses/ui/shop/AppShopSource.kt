@@ -53,7 +53,7 @@ internal object AppShopSource : ShopSource {
         id("first/$now").replace("-", "") + id("last/$now").replace("-", ""),
         now.plusSeconds(3600).toString(), mode, false, MarketStatus.READY)
 
-    override suspend fun markets(): StoreResult<StoreMarkets> {
+    override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {
         val time = Instant.now()
         if (time >= now.plusSeconds(3600) || time < now) now = time
         return StoreResult.Loaded(StoreMarkets(listOf(StoreMarket(SHOP_MARKET, "EUR", MarketStatus.READY)), false),

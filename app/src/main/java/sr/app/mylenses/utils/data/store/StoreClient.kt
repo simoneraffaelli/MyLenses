@@ -16,6 +16,7 @@ internal fun interface StoreTransport {
 }
 
 internal class StoreReply(
+    val contract: String?,
     val code: Int,
     val body: String = "",
     val etag: String? = null,
@@ -24,7 +25,9 @@ internal class StoreReply(
     val ttlMillis: Long? = null
 )
 
-internal const val STORE_BASE_URL = "https://api.mylenses.app/v3/store/"
+internal const val STORE_BASE_URL = "https://api.mylenses.app/v1/store/"
+internal const val STORE_CONTRACT_HEADER = "X-Store-Contract"
+internal const val STORE_CONTRACT = "1"
 
 // No shared interceptors, disk cache, arbitrary URLs or redirects carrying the App Check header.
 internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTransport {
@@ -36,11 +39,12 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
 
     override suspend fun get(key: StoreKey, token: String, validator: String?): StoreReply {
         val headers = buildMap {
+            put(STORE_CONTRACT_HEADER, STORE_CONTRACT)
             put("X-Firebase-AppCheck", token)
             validator?.let { put("If-None-Match", it) }
         }
         val response = when (key.endpoint) {
-            StoreEndpoint.MARKETS -> api.markets(headers)
+            StoreEndpoint.MARKETS -> api.markets(headers, key.params)
             StoreEndpoint.FILTERS -> api.filters(headers, key.params)
             StoreEndpoint.PRODUCTS -> api.products(headers, key.params)
             StoreEndpoint.DEALS -> api.deals(headers, key.params)
@@ -49,6 +53,7 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
         }
         val body = response.body() ?: response.errorBody()
         return StoreReply(
+            contract = response.headers().values(STORE_CONTRACT_HEADER).singleOrNull(),
             code = response.code(),
             body = body?.use { it.string() }.orEmpty(),
             etag = response.headers().values("ETag").singleOrNull(),
@@ -72,7 +77,7 @@ private typealias RawResponse = Response<ResponseBody>
 
 private interface StoreApi {
     @GET("markets")
-    suspend fun markets(@HeaderMap headers: Parameters): RawResponse
+    suspend fun markets(@HeaderMap headers: Parameters, @QueryMap query: Parameters): RawResponse
 
     @GET("filters")
     suspend fun filters(@HeaderMap headers: Parameters, @QueryMap query: Parameters): RawResponse

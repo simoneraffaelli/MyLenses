@@ -139,7 +139,7 @@ class ShopViewModelTest {
         runCurrent()
         model.compare(selection)
         runCurrent()
-        model.sellerOpened(state.offers.first()) // Offline demo.
+        model.openSeller(state.offers.first()) { error("Offline demo") }
         model.stop()
         runCurrent()
         assertTrue(seen.isEmpty())
@@ -151,10 +151,13 @@ class ShopViewModelTest {
         model.dismiss()
         model.compare(selection)
         runCurrent()
-        model.sellerOpened(offer.copy(url = "https://www.1000lenti.it/different-lenti"))
+        model.openSeller(offer.copy(url = "https://www.1000lenti.it/different-lenti")) { error("Wrong offer") }
         runCurrent()
         assertEquals(1, seen.size)
-        model.sellerOpened(offer)
+        model.openSeller(offer) { false }
+        runCurrent()
+        assertEquals(1, seen.size)
+        model.openSeller(offer) { true }
         runCurrent()
         assertEquals(listOf(offer.shopId to ClickSource.CATALOG, offer.shopId to ClickSource.CATALOG), seen)
     }
@@ -168,10 +171,119 @@ class ShopViewModelTest {
         val offer = state.offers.first()
         assertEquals(offer.url, model.sellerUrl(offer))
         assertNull(model.sellerUrl(offer.copy(url = "https://www.1000lenti.it/different-lenti")))
-        model.sellerOpened(offer)
+        val opened = mutableListOf<String>()
+        model.openSeller(offer) { opened.add(it) }
+        assertTrue(opened.isEmpty())
+        runCurrent()
+        assertEquals(listOf(offer.url), opened)
+        assertEquals(source.revision, source.marketRevisions.last())
         model.stop()
         assertNull(model.sellerUrl(offer))
         return offer
+    }
+
+    private fun TestScope.selectLiveOffer(): StoreOffer {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        return state.offers.single()
+    }
+
+    @Test
+    fun linkCannotOpenOnAStaleRevisionEvenIfTheNewComparisonIsIdentical() = runShopTest {
+        val offer = selectLiveOffer()
+        val old = source.revision
+        source.revision = "b".repeat(64)
+        model.openSeller(offer) { error("Old tap must never be replayed") }
+        runCurrent()
+        assertEquals(listOf(null, old, null), source.marketRevisions)
+        assertEquals(source.revision, state.context?.revision)
+        assertEquals(selection, state.comparison)
+    }
+
+    @Test
+    fun linkCheckConflictsShareOneRestartAndNetworkLossClearsTheComparison() = runShopTest {
+        for (reason in listOf(StoreError.CATALOG_CHANGED, StoreError.NETWORK, StoreError.ANDROID_UNAVAILABLE)) {
+            val offer = selectLiveOffer()
+            source.failure = StoreResult.Failure(reason)
+            val calls = source.calls.size
+            model.openSeller(offer) { error("Negative market check") }
+            runCurrent()
+            assertEquals(if (reason == StoreError.CATALOG_CHANGED) 2 else 1, source.calls.size - calls)
+            assertEquals(reason, state.failure?.reason)
+            assertNull(state.context)
+            assertTrue(state.offers.isEmpty())
+            model.stop()
+            source.failure = null
+        }
+    }
+
+    @Test
+    fun linkCheckCannotBypassRemoteRevocationOrOpenTwice() = runShopTest {
+        val offer = selectLiveOffer()
+        val pending = CompletableDeferred<Unit>()
+        source.marketBlock = pending
+        repeat(2) { model.openSeller(offer) { error("Revoked in flight") } }
+        runCurrent()
+        assertEquals(listOf(null, source.revision), source.marketRevisions)
+        source.enabled = false
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(StoreError.ANDROID_UNAVAILABLE, state.failure?.reason)
+        assertNull(state.context)
+    }
+
+    @Test
+    fun switchingFormatOrLeavingDuringALinkCheckCancelsTheHandoff() = runShopTest {
+        for (action in listOf({ model.compare(large) }, { model.dismiss() }, { model.stop() })) {
+            val offer = selectLiveOffer()
+            val pending = CompletableDeferred<Unit>()
+            source.marketBlock = pending
+            model.openSeller(offer) { error("No longer the requested offer") }
+            runCurrent()
+            action()
+            pending.complete(Unit)
+            runCurrent()
+            assertTrue(offer !in state.offers)
+            model.stop()
+            source.marketBlock = null
+        }
+    }
+
+    @Test
+    fun aShorterMarketLeaseAlsoWithdrawsPricesWhenTheBrowserDeclines() = runShopTest {
+        val offer = selectLiveOffer()
+        source.marketTtlMillis = 500
+        val opened = mutableListOf<String>()
+        model.openSeller(offer) {
+            opened.add(it)
+            false
+        }
+        runCurrent()
+        assertEquals(listOf(offer.url), opened)
+        source.failure = StoreResult.Failure(StoreError.NETWORK)
+        advanceTimeBy(499)
+        assertEquals(offer.url, model.sellerUrl(offer))
+        advanceTimeBy(1)
+        runCurrent()
+        assertNull(state.context)
+        assertEquals(StoreError.NETWORK, state.failure?.reason)
+    }
+
+    @Test
+    fun expiredOfferCannotOpenAtTheEndOfAnOtherwiseValidCheck() = runShopTest {
+        val offer = selectLiveOffer()
+        val pending = CompletableDeferred<Unit>()
+        source.marketBlock = pending
+        model.openSeller(offer) { error("Expired offer") }
+        runCurrent()
+        offsetMillis = 30_000
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        assertNull(state.context)
     }
 
     @Test
@@ -317,11 +429,11 @@ class ShopViewModelTest {
     fun successfulChecksKeepTheComparisonOnlyByRevalidatingEveryPage() = runShopTest {
         source.enableLive()
         model.start()
-        advanceTimeBy(45_000)
+        advanceTimeBy(15_000)
         model.compare(selection)
         runCurrent()
         val offer = state.offers.first()
-        advanceTimeBy(55_000)
+        advanceTimeBy(25_000)
         runCurrent()
         assertEquals(List(3) { listOf("markets", "products", "detail", "offers") }.flatten(), source.calls)
         assertFalse(state.busy)
@@ -329,7 +441,7 @@ class ShopViewModelTest {
         assertEquals(offer.url, model.sellerUrl(offer))
         model.dismiss()
         source.marketPublication = false
-        advanceTimeBy(50_000)
+        advanceTimeBy(20_000)
         runCurrent()
         assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
         assertTrue(state.products.isEmpty())
@@ -347,8 +459,8 @@ class ShopViewModelTest {
         assertEquals(offer.url, model.sellerUrl(offer))
         source.enabled = false
         assertNull(model.sellerUrl(offer))
-        model.sellerOpened(offer)
-        advanceTimeBy(60_000)
+        model.openSeller(offer) { error("Not authorized") }
+        advanceTimeBy(30_000)
         assertNull(state.context)
         model.refresh()
         runCurrent()
@@ -372,14 +484,14 @@ class ShopViewModelTest {
         runCurrent()
         val offer = state.offers.first()
         source.failure = StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
-        advanceTimeBy(50_000)
+        advanceTimeBy(20_000)
         runCurrent()
         assertEquals(StoreError.ANDROID_UNAVAILABLE, state.failure?.reason)
         assertNull(state.comparison)
         assertNull(state.context)
         assertTrue(state.products.isEmpty() && state.offers.isEmpty())
         assertNull(model.sellerUrl(offer))
-        model.sellerOpened(offer)
+        model.openSeller(offer) { error("Not authorized") }
         source.failure = null
         advanceTimeBy(120_000)
         assertTrue(seen.isEmpty())
@@ -400,7 +512,7 @@ class ShopViewModelTest {
         val offer = state.offers.first()
         val pending = CompletableDeferred<Unit>()
         source.marketBlock = pending
-        advanceTimeBy(60_000)
+        advanceTimeBy(30_000)
         assertEquals(selection, state.comparison)
         assertNull(model.sellerUrl(offer))
         runCurrent()
@@ -421,7 +533,7 @@ class ShopViewModelTest {
         runCurrent()
         val pending = CompletableDeferred<Unit>()
         source.marketBlock = pending
-        advanceTimeBy(50_000)
+        advanceTimeBy(20_000)
         runCurrent()
         offsetMillis = 11_000L
         pending.complete(Unit)
@@ -442,7 +554,7 @@ class ShopViewModelTest {
         runCurrent()
         assertTrue(state.busy)
         source.status = MarketStatus.DISABLED
-        advanceTimeBy(50_000)
+        advanceTimeBy(20_000)
         runCurrent()
         assertEquals(MarketStatus.DISABLED, state.status)
         assertTrue(state.products.isEmpty())
@@ -463,7 +575,7 @@ class ShopViewModelTest {
         runCurrent()
         val pending = CompletableDeferred<Unit>()
         source.marketBlock = pending
-        advanceTimeBy(50_000)
+        advanceTimeBy(20_000)
         runCurrent()
         model.stop()
         pending.complete(Unit)
@@ -502,7 +614,8 @@ class ShopViewModelTest {
         model.compare(requireNotNull(saved.resolve(state.products)))
         runCurrent()
         assertEquals(90, state.offers.single().pack)
-        model.sellerOpened(state.offers.single())
+        model.openSeller(state.offers.single()) { true }
+        runCurrent()
         model.stop()
         model.start()
         runCurrent()
@@ -719,6 +832,7 @@ class ShopViewModelTest {
         var pagePublication: Boolean? = null
         var removeSmallPack = false
         val calls = mutableListOf<String>()
+        val marketRevisions = mutableListOf<String?>()
         var country = "IT"
         var status = MarketStatus.READY
         var failure: StoreResult.Failure? = null
@@ -726,7 +840,8 @@ class ShopViewModelTest {
         var offerBlock: CompletableDeferred<Unit>? = null
         var offerConflicts = 0
         var detailConflicts = 0
-        var detailTtlMillis = 60_000L
+        var detailTtlMillis = 30_000L
+        var marketTtlMillis = 30_000L
         var revision = "a".repeat(64)
         var loadProducts: (suspend (StoreRequest<StorePage<StoreProduct>>) -> StoreResult<StorePage<StoreProduct>>)? = null
         val productRequests = mutableListOf<Map<String, String>>()
@@ -768,16 +883,17 @@ class ShopViewModelTest {
             return StoreResult.Loaded(
                 StorePage(rows, rows.size, total, 100, offset, next),
                 context().copy(revision = revision, validUntil = now.plusSeconds(expiry).toString()),
-                next?.let { request.next(it, revision) }, 60_000
+                next?.let { request.next(it, revision) }, 30_000
             )
         }
 
-        override suspend fun markets(): StoreResult<StoreMarkets> {
+        override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {
+            marketRevisions += revision
             calls += "markets"
             marketBlock?.let { withContext(NonCancellable) { it.await() } }
             return failure ?: StoreResult.Loaded(
                 StoreMarkets(listOf(StoreMarket(country, "EUR", status)), marketPublication ?: live),
-                context().copy(publishable = marketPublication ?: live), null, 60_000
+                context().copy(publishable = marketPublication ?: live), null, marketTtlMillis
             )
         }
 
@@ -804,7 +920,7 @@ class ShopViewModelTest {
                 it.pack.toString() == amounts["pack"] && it.boxes.toString() == amounts["boxes"]
             }.map { checkNotNull(it.best) }
             val result = StorePage(rows, rows.size, rows.size, 100, 0, null, request.key.productId, "total")
-            return StoreResult.Loaded(result, context(), null, 60_000)
+            return StoreResult.Loaded(result, context(), null, 30_000)
         }
     }
 }

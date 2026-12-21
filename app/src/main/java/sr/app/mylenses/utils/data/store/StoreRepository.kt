@@ -1,5 +1,6 @@
 package sr.app.mylenses.utils.data.store
 
+import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -38,6 +39,7 @@ internal class StoreRepository(
     private val transport: StoreTransport,
     private val tokens: StoreTokenSource,
     private val clock: Clock = Clock.systemUTC(),
+    private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
     private val enabled: () -> Boolean = { true }
 ) {
     // A single private session. Serialize reads so a late 304 cannot undo a suspension or a 409.
@@ -47,7 +49,9 @@ internal class StoreRepository(
 
     suspend fun clearCache() = mutex.withLock { cache.clear() }
 
-    suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> = withContext(Dispatchers.IO) {
+    suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> = load(request, elapsedMillis())
+
+    private suspend fun <T> load(request: StoreRequest<T>, start: Long): StoreResult<T> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val validation = currentCoroutineContext()[StoreValidation]
             cooldown?.remaining(clock.instant())?.let {
@@ -55,7 +59,7 @@ internal class StoreRepository(
                 return@withLock it
             }
             val result = try {
-                fetch(request, validation)
+                fetch(request, validation, start)
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
                 validation?.withdraw()
@@ -69,7 +73,11 @@ internal class StoreRepository(
         }
     }
 
-    private suspend fun <T> fetch(request: StoreRequest<T>, validation: StoreValidation?): StoreResult<T> {
+    private suspend fun <T> fetch(
+        request: StoreRequest<T>,
+        validation: StoreValidation?,
+        start: Long
+    ): StoreResult<T> {
         var refreshed = false
         var forceRefresh = false
         var unconditional = false
@@ -81,10 +89,12 @@ internal class StoreRepository(
                 ?: return fail(StoreResult.Failure(StoreError.ATTESTATION_FAILED))
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             forceRefresh = false
-            val saved = cache[key]?.takeIf { !unconditional && clock.instant().isBefore(it.expiresAt) }
+            val saved = cache[key]?.takeIf { !unconditional && it.valid(clock.instant(), elapsedMillis()) }
             val reply = transport.get(key, token, saved?.etag)
             currentCoroutineContext().ensureActive()
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+            // The original pilot used this same URL. Even a matching ETag cannot identify the contract.
+            if (reply.contract != STORE_CONTRACT) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
             val now = clock.instant()
             when {
                 reply.code == 401 && !refreshed && validation?.beginRefresh() != false -> {
@@ -94,22 +104,16 @@ internal class StoreRepository(
                     forceRefresh = true
                 }
                 reply.code == 304 -> {
-                    if (saved != null && !reply.noStore && now.isBefore(saved.expiresAt) &&
+                    if (saved != null && !reply.noStore && saved.valid(now, elapsedMillis()) &&
                         reply.etag == saved.etag
                     ) {
-                        val result = StoreDecoder.decode(request, saved.body, now, reply.ttlMillis, revalidated = true)
-                        if (result !is StoreResult.Loaded) cache.clear()
-                        return result
+                        return decode(request, reply, saved.body, now, start, revalidated = true)
                     }
                     cache.remove(key)
                     if (unconditional) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
                     unconditional = true
                 }
-                reply.code == 200 -> {
-                    val result = StoreDecoder.decode(request, reply.body, now, reply.ttlMillis)
-                    remember(key, result, reply)
-                    return result
-                }
+                reply.code == 200 -> return decode(request, reply, reply.body, now, start)
                 else -> return fail(StoreDecoder.error(reply))
             }
         }
@@ -127,17 +131,32 @@ internal class StoreRepository(
         StoreError.HTTP -> LogEvent.STORE_HTTP
     }
 
-    private fun remember(key: StoreKey, result: StoreResult<*>, reply: StoreReply) {
+    private fun <T> decode(
+        request: StoreRequest<T>,
+        reply: StoreReply,
+        body: String,
+        now: Instant,
+        start: Long,
+        revalidated: Boolean = false
+    ): StoreResult<T> {
+        val key = request.key
         cache.remove(key)
-        if (result !is StoreResult.Loaded<*>) {
+        val result = StoreDecoder.decode(request, body, now, reply.ttlMillis, revalidated)
+        if (result !is StoreResult.Loaded) {
             cache.clear()
-            return
+            return result
+        }
+        val deadline = start + result.ttlMillis
+        if (elapsedMillis() >= deadline || clock.instant() >= result.context.expiresAt) {
+            return fail(StoreResult.Failure(StoreError.EXPIRED))
         }
         val context = result.context
         cache.entries.removeAll { it.key.params["market"] == context.market && it.value.revision != context.revision }
-        if (!key.cacheable || reply.noStore || reply.etag?.matches(explicitTag) != true) return
-        cache[key] = Entry(reply.etag, reply.body, context.expiresAt, context.revision)
-        if (cache.size > 12) cache.remove(cache.keys.first())
+        if (key.cacheable && !reply.noStore && reply.etag?.matches(explicitTag) == true) {
+            cache[key] = Entry(reply.etag, body, context.expiresAt, context.revision, deadline)
+            if (cache.size > 12) cache.remove(cache.keys.first())
+        }
+        return result
     }
 
     private fun fail(error: StoreResult.Failure): StoreResult.Failure {
@@ -148,7 +167,15 @@ internal class StoreRepository(
         return error
     }
 
-    private class Entry(val etag: String, val body: String, val expiresAt: Instant, val revision: String)
+    private class Entry(
+        val etag: String,
+        val body: String,
+        val expiresAt: Instant,
+        val revision: String,
+        val deadline: Long
+    ) {
+        fun valid(now: Instant, elapsed: Long) = now < expiresAt && elapsed < deadline
+    }
 
     private class Cooldown(val reason: StoreError, val until: Instant) {
         fun remaining(now: Instant): StoreResult.Failure? {
