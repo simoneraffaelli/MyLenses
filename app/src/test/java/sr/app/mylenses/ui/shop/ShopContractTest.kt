@@ -34,23 +34,24 @@ class ShopContractTest {
             replies.removeFirst()
         },
         tokens = { "local" },
-        clock = clock
+        clock = clock,
+        elapsedMillis = { 1_000L }
     )
     private val source = object : ShopSource {
         override val mode = "catalog"
-        override suspend fun markets() = store.load(StoreRequest.markets())
+        override suspend fun markets(revision: String?) = store.load(StoreRequest.markets(revision))
         override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = store.load(request)
         override suspend fun detail(request: StoreRequest<StoreDetail>) = store.load(request)
         override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>) = store.load(request)
     }
 
-    private fun ok(text: String, tag: String? = null) = StoreReply(200, text, tag, ttlMillis = 60_000)
-    private fun renewed(tag: String) = StoreReply(304, etag = tag, ttlMillis = 9_000)
+    private fun ok(text: String, tag: String? = null) = StoreReply("1", 200, text, tag, ttlMillis = 30_000)
+    private fun renewed(tag: String) = StoreReply("1", 304, etag = tag, ttlMillis = 9_000)
     private fun read() = ShopRead(source, clock, { 1_000L })
 
     @Test
     fun fullReadCanOnlyRenewMatchingPagesAndWithdrawsLinksAfterAnOfferConflict() = runTest {
-        // CP12 examples separate the two products at limit=1. The shop requests 100 at a time.
+        // Store v1 examples separate the two products at limit=1. The shop requests 100 at a time.
         val first = data.getValue("first").jsonObject
         val second = data.getValue("second").jsonObject
         val products = JsonObject(first.toMutableMap().apply {
@@ -70,13 +71,13 @@ class ShopContractTest {
         val selection = StoreExamples.alba.select(StoreExamples.small)
         val initial = read().load(selection)
         val secondRead = read().load(selection)
-        assertEquals(61_000L, initial.deadline)
+        assertEquals(31_000L, initial.deadline)
         assertEquals(10_000L, secondRead.deadline)
         assertEquals(initial.state, secondRead.state)
         assertEquals(StoreExamples.best.url, secondRead.state.offers.single().productUrl())
         assertEquals(listOf(null, productsTag, null, offersTag), validators.takeLast(4))
 
-        replies.addAll(renewal.dropLast(1) + StoreReply(409, body("changed_page")))
+        replies.addAll(renewal.dropLast(1) + StoreReply("1", 409, body("changed_page")))
         try {
             read().load(selection)
             throw AssertionError("A conflict cannot return the cached seller")

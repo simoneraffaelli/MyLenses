@@ -38,7 +38,8 @@ una visita al venditore. Non sono previste notifiche o avvisi sui prezzi.
 ## Dati locali e separazione della beta
 
 Il file DataStore `noBackupFilesDir/shop-favorites-v3-IT.preferences_pb`
-usa le chiavi `formats-v3-IT` e `linked-v3-IT`. Oltre alle identità e alle
+usa le chiavi `formats-v3-IT` e `linked-v3-IT`. Il numero identifica lo schema locale indipendente
+dal contratto Store v1. Oltre alle identità e alle
 quantità commerciali, conserva il nome e la marca per riconoscere una scelta
 anche offline. Il promemoria conserva solo la chiave del preferito. Prezzi,
 URL, quantità personali e prescrizioni restano fuori dal file. La ricerca
@@ -59,12 +60,12 @@ aggiornato insieme all’app. Conservare i dati durante l’installazione.
 1. Sulla build precedente salvare **Aria Daily** di Luma, una scatola da
    30, attivare il collegamento alle scorte e impostare il totale a 2.
    Verificare che il promemoria compaia anche dopo la riapertura.
-2. Aggiornare in sede alla build v3. Prima di ogni nuovo salvataggio
+2. Aggiornare in sede alla build Store v1. Prima di ogni nuovo salvataggio
    verificare che la lista sia vuota e le scorte ancora pari a 2.
 3. Eseguire il test strumentale qui sotto in tre processi distinti.
    Impostare `SERIALE` sul solo emulatore di prova. Per `FASE` usare
    in ordine `verify`, `save` e `reopen`. La prima invocazione controlla
-   l’isolamento. La seconda salva e collega l’esempio sintetico v3.
+   l’isolamento. La seconda salva e collega l’esempio sintetico del nuovo catalogo.
    La terza controlla la persistenza del nuovo promemoria. Ogni sessione
    verifica che le scorte siano ancora 2 e che il file precedente rimanga
    identico durante la prova. Senza il parametro `cp13Upgrade` JUnit

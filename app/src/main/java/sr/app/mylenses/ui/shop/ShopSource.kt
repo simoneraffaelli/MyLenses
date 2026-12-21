@@ -16,7 +16,8 @@ internal interface ShopSource {
     val mode: String
     val enabled: Boolean get() = true
     val clicks: StoreClicks? get() = null
-    suspend fun markets(): StoreResult<StoreMarkets>
+    suspend fun discardRevision(revision: String) = Unit
+    suspend fun markets(revision: String? = null): StoreResult<StoreMarkets>
     suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>>
     suspend fun detail(request: StoreRequest<StoreDetail>): StoreResult<StoreDetail>
     suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>): StoreResult<StorePage<StoreOffer>>

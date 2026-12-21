@@ -15,7 +15,7 @@ class StorePriceHistoryTest {
     private val date = LocalDate.of(2026, 12, 15)
 
     private val reader = Json { ignoreUnknownKeys = true }
-    private val example = checkNotNull(javaClass.getResourceAsStream("/store/store-v3.examples.json"))
+    private val example = checkNotNull(javaClass.getResourceAsStream("/store/store-v1.examples.json"))
         .bufferedReader().use { Json.parseToJsonElement(it.readText()) }.jsonObject
         .getValue("offers").jsonObject.getValue("items").jsonArray.single().jsonObject
 

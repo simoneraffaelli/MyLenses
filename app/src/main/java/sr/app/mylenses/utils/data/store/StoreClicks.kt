@@ -56,7 +56,7 @@ internal class StoreClicks(
         }
     }
 
-    fun opened(shopId: String, source: ClickSource, revision: String) {
+    fun opened(shopId: String, source: ClickSource, revision: String, incompatible: () -> Unit = {}) {
         if (!shopId.matches(PRODUCT_ID) || !revision.matches(StoreRequest.REVISION)) return
         val consent = state.value
         if (!consent.enabled || !storeEnabled()) return
@@ -64,7 +64,8 @@ internal class StoreClicks(
             try {
                 if (state.value !== consent) return@launch
                 val token = tokens.token(false)?.takeIf { it.isNotBlank() } ?: return@launch
-                if (state.value === consent && storeEnabled()) transport.send(shopId, source, revision, token)
+                if (state.value !== consent || !storeEnabled()) return@launch
+                if (transport.send(shopId, source, revision, token) == ClickResult.INCOMPATIBLE) incompatible()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

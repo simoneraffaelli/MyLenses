@@ -111,12 +111,23 @@ internal class ShopRead(
         }
     }
 
-    private suspend fun catalog(): List<StoreProduct> {
-        val markets = read { source.markets() }.data
+    private suspend fun checkMarket(revision: String? = null) {
+        val markets = read { source.markets(revision) }.data
         valid(markets.publishable == source.live)
         val market = markets.items.singleOrNull { it.market == SHOP_MARKET }
         if (market?.status != MarketStatus.READY) throw ClosedMarket(market?.status ?: MarketStatus.UNSUPPORTED)
         valid(market.currency == "EUR")
+    }
+
+    // Checking a link can shorten the visible lease. Only a complete read may extend it.
+    suspend fun checkSeller(): ShopSnapshot {
+        val shown = checkNotNull(previous).state
+        checkMarket(checkNotNull(shown.context).revision)
+        return ShopSnapshot(shown.copy(context = checkNotNull(context)), deadline)
+    }
+
+    private suspend fun catalog(): List<StoreProduct> {
+        checkMarket()
         val rows = pages(StoreRequest.products(SHOP_MARKET, limit = 100), source::products)
         valid(rows.distinctBy { it.id }.size == rows.size)
         return rows

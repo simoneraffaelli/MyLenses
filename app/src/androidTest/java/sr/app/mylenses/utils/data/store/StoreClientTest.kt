@@ -27,9 +27,10 @@ class StoreClientTest {
             val request = chain.request()
             attempts++
             assertEquals("POST", request.method)
-            assertEquals("https://api.mylenses.app/v3/store/clicks", request.url.toString())
-            assertEquals(setOf("X-Firebase-AppCheck"), request.headers.names())
+            assertEquals("https://api.mylenses.app/v1/store/clicks", request.url.toString())
+            assertEquals(setOf("X-Firebase-AppCheck", "X-Store-Contract"), request.headers.names())
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
+            assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
             val body = checkNotNull(request.body)
             assertTrue(body.isOneShot())
             assertEquals("application/json", body.contentType().toString())
@@ -37,10 +38,47 @@ class StoreClientTest {
             body.writeTo(buffer)
             assertEquals("""{"market":"IT","shop_id":"$shop","source":"deals","revision":"$revision"}""", buffer.readUtf8())
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-                .code(204).message("No Content").body("".toResponseBody()).build()
+                .code(200).message("OK").header("X-Store-Contract", "1")
+                .body("""{"ok":true}""".toResponseBody()).build()
         }.build())
-        assertTrue(client.send(shop, ClickSource.DEALS, revision, "test-only"))
+        assertEquals(ClickResult.COUNTED, client.send(shop, ClickSource.DEALS, revision, "test-only"))
         assertEquals(1, attempts)
+    }
+
+    @Test
+    fun originalPilotAndDuplicateConfirmationsCannotAuthorizeReadsOrClicks() = runBlocking {
+        for (confirmations in listOf(emptyList(), listOf("0"), listOf("1", "1"), listOf("1,1"))) {
+            var attempts = 0
+            val factory = storeHttpClient().newBuilder().addInterceptor { chain ->
+                attempts++
+                val request = chain.request()
+                assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
+                val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK")
+                    .header("X-Store-Ttl-Ms", "30000")
+                    .body("""{"ok":true}""".toResponseBody())
+                confirmations.forEach { response.addHeader("X-Store-Contract", it) }
+                response.build()
+            }.build()
+            val client = StoreClient(factory)
+            val reply = client.get(StoreRequest.markets().key, "test-only", null)
+            assertEquals(confirmations.singleOrNull(), reply.contract)
+            val clicked = StoreClickClient(factory).send(shop, ClickSource.DEALS, revision, "test-only")
+            assertEquals(ClickResult.INCOMPATIBLE, clicked)
+            assertEquals(2, attempts)
+        }
+    }
+
+    @Test
+    fun confirmingTheProtocolDoesNotConfirmAnInvalidClickReceipt() {
+        for (invalid in listOf("", "{}", "[]", """{"ok":false}""", """{"ok":"true"}""")) {
+            val client = StoreClickClient(storeHttpClient().newBuilder().addInterceptor { chain ->
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").header("X-Store-Contract", "1")
+                    .body(invalid.toResponseBody()).build()
+            }.build())
+            assertEquals(ClickResult.FAILED, client.send(shop, ClickSource.DEALS, revision, "test-only"))
+        }
     }
 
     @Test
@@ -48,17 +86,19 @@ class StoreClientTest {
         var index = 0
         val client = StoreClient(storeHttpClient().newBuilder().addInterceptor { chain ->
             val response = Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .header("X-Store-Contract", "1")
                 .code(if (index == 0) 200 else 304).message("OK").body("".toResponseBody())
             when (index++) {
-                0 -> response.header("X-Store-Ttl-Ms", "60000")
+                0 -> response.header("X-Store-Ttl-Ms", "30000")
                 1 -> response.header("X-Store-Ttl-Ms", "7")
                 2 -> response.header("X-Store-Ttl-Ms", "-1")
                 3 -> response.addHeader("X-Store-Ttl-Ms", "8").addHeader("X-Store-Ttl-Ms", "9")
             }
             response.build()
         }.build())
-        for (expected in listOf(60000L, 7L, null, null, null)) {
+        for (expected in listOf(30000L, 7L, null, null, null)) {
             val reply = client.get(StoreRequest.products("IT").key, "test-only", null)
+            assertEquals("1", reply.contract)
             assertEquals(expected, reply.ttlMillis)
         }
     }
@@ -79,13 +119,14 @@ class StoreClientTest {
             seen += request
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                 .code(503).message("Unavailable")
+                .header("X-Store-Contract", "1")
                 .header("Cache-Control", "private, no-store")
                 .header("Retry-After", "25")
                 .body("""{"error":"attestation_unavailable"}""".toResponseBody())
                 .build()
         }.build())
         val queries = listOf(
-            StoreRequest.markets(), StoreRequest.filters("IT"),
+            StoreRequest.markets(revision), StoreRequest.filters("IT"),
             StoreRequest.products("IT", StoreSearch(query = "Bausch & Lomb")),
             StoreRequest.deals("IT", evidence = DealEvidence.BOTH, revision = revision),
             StoreRequest.product("IT", variant, revision),
@@ -99,17 +140,19 @@ class StoreClientTest {
             assertEquals("attestation_unavailable", StoreDecoder.errorCode(reply))
         }
         val paths = listOf("markets", "filters", "products", "deals", "products/$variant", "products/$variant/offers")
-        assertEquals(paths.map { "/v3/store/$it" }, seen.map { it.url.encodedPath })
+        assertEquals(paths.map { "/v1/store/$it" }, seen.map { it.url.encodedPath })
         seen.forEachIndexed { index, request ->
             assertEquals("GET", request.method)
             assertEquals("https", request.url.scheme)
             assertEquals("api.mylenses.app", request.url.host)
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
+            assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
             assertNull(request.header("Authorization"))
             assertEquals(queries[index].key.params, request.url.queryParameterNames.associateWith {
                 request.url.queryParameter(it)
             })
         }
+        assertEquals("revision=$revision", seen.first().url.encodedQuery)
         assertNull(seen.first().header("If-None-Match"))
         assertNull(seen[2].header("If-None-Match"))
         assertEquals("W/\"tag\"", seen.last().header("If-None-Match"))

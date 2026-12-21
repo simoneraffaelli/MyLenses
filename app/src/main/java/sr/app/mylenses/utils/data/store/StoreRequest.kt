@@ -64,7 +64,10 @@ internal class StoreRequest<T> private constructor(
     companion object {
         val REVISION = Regex("[a-f0-9]{64}")
 
-        fun markets() = StoreRequest(StoreKey(StoreEndpoint.MARKETS, null, emptyMap()), serializer<StoreMarkets>())
+        fun markets(revision: String? = null) = StoreRequest(
+            StoreKey(StoreEndpoint.MARKETS, null, revision?.let { mapOf("revision" to it) }.orEmpty()),
+            serializer<StoreMarkets>()
+        )
 
         fun filters(market: String) = StoreRequest(
             StoreKey(StoreEndpoint.FILTERS, null, params(market)), serializer<StoreFilters>()

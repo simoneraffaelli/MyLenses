@@ -7,7 +7,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.DateTimeException
 import java.time.Instant
 
-internal const val MAX_STORE_TTL_MS = 60_000L
+internal const val MAX_STORE_TTL_MS = 30_000L
 
 internal sealed interface StoreResult<out T> {
     data class Loaded<T>(

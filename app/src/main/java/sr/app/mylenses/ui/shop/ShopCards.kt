@@ -129,11 +129,12 @@ internal fun Caption(value: String, modifier: Modifier = Modifier) {
 internal fun sellerAction(offer: StoreOffer, model: ShopViewModel): (() -> Unit)? {
     val context = LocalContext.current
     if (model.sellerUrl(offer) == null) return null
-    return open@{
-        // Validate the active revision, access and seller again at the actual tap.
-        val url = model.sellerUrl(offer) ?: return@open
-        if (context.openSellerPage(url)) model.sellerOpened(offer)
-        else Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+    return {
+        model.openSeller(offer) { url ->
+            val opened = context.openSellerPage(url)
+            if (!opened) Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+            opened
+        }
     }
 }
 
