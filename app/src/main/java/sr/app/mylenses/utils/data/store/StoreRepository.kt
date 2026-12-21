@@ -34,7 +34,7 @@ internal class StoreRepository(
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
                 w(LogEvent.STORE_NETWORK, failure)
-                return@withLock StoreResult.Failure(StoreError.NETWORK)
+                return@withLock fail(StoreResult.Failure(StoreError.NETWORK))
             }
             // Report only the final failure, never a request, a response body or a token.
             if (result is StoreResult.Failure) w(result.reason.logEvent())
@@ -42,11 +42,9 @@ internal class StoreRepository(
         }
     }
 
-    private suspend fun <T> fetch(first: StoreRequest<T>): StoreResult<T> {
-        var request = first
+    private suspend fun <T> fetch(request: StoreRequest<T>): StoreResult<T> {
         var refreshed = false
         var forceRefresh = false
-        var restarted = false
         var unconditional = false
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -68,25 +66,20 @@ internal class StoreRepository(
                     refreshed = true
                     forceRefresh = true
                 }
-                reply.code == 409 && !restarted && StoreDecoder.errorCode(reply) == "catalog_changed" -> {
-                    cache.clear()
-                    restarted = true
-                    request = first.restart()
-                }
                 reply.code == 304 -> {
                     if (saved != null && !reply.noStore && now.isBefore(saved.expiresAt) &&
-                        (reply.etag == null || reply.etag == saved.etag)
+                        reply.etag == saved.etag
                     ) {
-                        return StoreDecoder.decode(request, saved.body, now, restarted, revalidated = true,
-                            expectPublished = true)
+                        val result = StoreDecoder.decode(request, saved.body, now, reply.ttlMillis, revalidated = true)
+                        if (result !is StoreResult.Loaded) cache.clear()
+                        return result
                     }
                     cache.remove(key)
                     if (unconditional) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
                     unconditional = true
                 }
                 reply.code == 200 -> {
-                    val result = StoreDecoder.decode(request, reply.body, now, restarted, revalidated = false,
-                        expectPublished = true)
+                    val result = StoreDecoder.decode(request, reply.body, now, reply.ttlMillis)
                     remember(key, result, reply)
                     return result
                 }
@@ -113,15 +106,10 @@ internal class StoreRepository(
             cache.clear()
             return
         }
-        if (result.data is StoreMarkets) {
-            val active = result.data.items.filter { it.status == MarketStatus.READY }.map { it.market }
-            cache.keys.removeAll { it.params["market"] !in active }
-            return
-        }
-        val context = result.context ?: return
+        val context = result.context
         cache.entries.removeAll { it.key.params["market"] == context.market && it.value.revision != context.revision }
         if (!key.cacheable || reply.noStore || reply.etag.isNullOrBlank()) return
-        cache[key] = Entry(reply.etag, reply.body, requireNotNull(context.expiresAt), context.revision)
+        cache[key] = Entry(reply.etag, reply.body, context.expiresAt, context.revision)
         if (cache.size > 12) cache.remove(cache.keys.first())
     }
 
@@ -133,7 +121,7 @@ internal class StoreRepository(
         return error
     }
 
-    private class Entry(val etag: String, val body: String, val expiresAt: Instant, val revision: String?)
+    private class Entry(val etag: String, val body: String, val expiresAt: Instant, val revision: String)
 
     private class Cooldown(val reason: StoreError, val until: Instant) {
         fun remaining(now: Instant): StoreResult.Failure? {

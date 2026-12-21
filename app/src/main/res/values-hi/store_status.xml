@@ -1,0 +1,9 @@
+<resources>
+    <string name="shop_price_current">ताज़ा कीमत</string>
+    <string name="shop_price_recheck">फिर से जाँचें · रैंकिंग में शामिल नहीं</string>
+    <string name="shop_comparison_rules">सबसे कम कुल कीमत के लिए केवल ताज़ा कीमतें गिनी जाती हैं जिनका डिलीवरी शुल्क पता है।</string>
+    <string name="catalog_quarterly">त्रैमासिक</string>
+    <string name="catalog_annual">वार्षिक</string>
+    <string name="shop_history_last">अंतिम कीमत %1$s</string>
+    <string name="shop_history_minimum">दिन की सबसे कम कीमत %1$s</string>
+</resources>

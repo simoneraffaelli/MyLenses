@@ -148,7 +148,6 @@
     <string name="shop_delivery_free">Envío gratis</string>
     <string name="shop_delivery_paid">%1$s de lentillas + %2$s de envío</string>
     <string name="shop_delivery_unknown">%1$s sin envío. Se desconoce el coste del envío.</string>
-    <string name="shop_stock_unknown">Disponibilidad sin confirmar</string>
     <string name="shop_observed">Consultado el %1$s</string>
     <string name="shop_empty_compare">No hay precios disponibles para esta caja.</string>
     <string name="shop_empty">No hay precios actualizados para entregas en Italia.</string>

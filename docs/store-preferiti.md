@@ -1,17 +1,85 @@
 # Preferiti e scorte nel Negozio
 
-Quando il Negozio è disponibile, tocca il cuore sul modello in Catalogo e scegli una o più confezioni, oppure usa il cuore nel dettaglio per salvare il formato selezionato. **Preferiti** mostra le confezioni salvate con il miglior totale noto e i ribassi verificati. Tocca nuovamente il cuore per rimuovere il formato. Puoi farlo anche se il prodotto non è più in catalogo.
+## Salvare e confrontare una confezione
 
-Il confronto è disponibile solo se il catalogo appena caricato contiene lo stesso prodotto, con identici numero di lenti per confezione e numero di confezioni. Un formato diverso non viene mai sostituito automaticamente. Ogni confronto segue le verifiche di revisione e scadenza già presenti nel Negozio.
+Tocca il cuore sul modello in **Catalogo** e scegli una o più confezioni.
+Puoi salvare anche il formato aperto nel dettaglio. In **Preferiti** trovi la
+variante e il numero di confezioni che hai scelto. Due scatole da 30 e una da
+60 sono scelte diverse. Puoi rimuovere un preferito anche quando il prodotto
+non è disponibile.
+
+Il confronto usa il catalogo appena verificato. Il miglior prezzo richiede
+una verifica verde e un totale con spedizione nota. Se il formato è ancora
+disponibile, puoi aprire il confronto anche quando manca il miglior prezzo.
+Controlla la disponibilità della tua gradazione sul sito del venditore.
+
+Ogni preferito conserva l’UUID della variante ottica, l’UUID del formato,
+le lenti per scatola e il numero di scatole. Un cambio di nome lascia valida
+la scelta. Un formato diverso, anche con lo stesso nome e la stessa quantità,
+richiede un nuovo salvataggio. Si può seguire un rinvio esplicito in
+`aliases` della revisione corrente solo se la destinazione è unica e coincidono
+variante, lenti per scatola e numero di scatole. Il confronto usa l’ID attuale.
+L’ID salvato resta quello originario, così la separazione successiva di due
+formati ripristina la scelta. Se più preferiti confluiscono nello stesso
+formato, rimuovili singolarmente da **Preferiti**.
 
 ## Promemoria facoltativo
 
-**Mostra con scorte basse** è disattivato inizialmente. Attivalo sul formato che vuoi ricordare. La scelta sostituisce un eventuale collegamento precedente. Da quel momento il Negozio legge il totale delle singole lenti salvato nelle Scorte. Con 0, 1 o 2 lenti mostra l’avviso sul formato scelto in **Preferiti**. Il totale riguarda tutte le lenti, perché le scorte non distinguono i singoli modelli.
+**Mostra con scorte basse** è disattivato inizialmente. Attivalo sul formato
+che vuoi ricordare. La scelta sostituisce un eventuale collegamento precedente.
+Da quel momento, nel Negozio, l’app legge il totale delle singole lenti
+salvato nelle Scorte. Con 0, 1 o 2 lenti mostra l’avviso sul formato scelto.
+Il totale riguarda tutte le lenti perché le scorte non distinguono i modelli.
 
-Disattivare il collegamento o rimuovere il preferito collegato interrompe la lettura delle scorte. Azzerare le scorte imposta il totale a zero e rende visibile il promemoria se attivo. Il Negozio non aggiorna le scorte, nemmeno dopo una visita al venditore. Non sono previste notifiche o avvisi sui prezzi.
+Disattivare il collegamento o rimuovere il preferito collegato interrompe la
+lettura delle scorte. Il Negozio non aggiorna mai le quantità, nemmeno dopo
+una visita al venditore. Non sono previste notifiche o avvisi sui prezzi.
 
-## Dati locali
+## Dati locali e separazione della beta
 
-Il file DataStore in `noBackupFilesDir` conserva identificativo, nome, marca e formato del mercato italiano, più l'eventuale collegamento scelto. La cancellazione dei dati dell'app elimina anche questi dati. Il file non contiene prezzi, URL, conteggi delle scorte o prescrizioni.
+Il file DataStore `noBackupFilesDir/shop-favorites-v3-IT.preferences_pb`
+usa le chiavi `formats-v3-IT` e `linked-v3-IT`. Oltre alle identità e alle
+quantità commerciali, conserva il nome e la marca per riconoscere una scelta
+anche offline. Il promemoria conserva solo la chiave del preferito. Prezzi,
+URL, quantità personali e prescrizioni restano fuori dal file. La ricerca
+nei preferiti e il promemoria restano sul dispositivo.
 
-La scheda Preferiti usa la normale lista del catalogo. Il filtro e il collegamento alle scorte restano sul dispositivo. Solo l'apertura esplicita di un confronto richiede al Negozio i prezzi per un dato formato, come nel catalogo. Nella demo i dati sono sintetici e i siti dei venditori restano disattivati.
+La nuova build ignora il file precedente `shop-favorites.preferences_pb`
+e le chiavi `formats-IT` e `linked-IT`. Al primo aggiornamento la lista
+parte vuota e il promemoria è disattivato. Lo schema Room e le scorte
+esistenti restano invariati. Il [contratto del Negozio](store-android.md)
+descrive le altre verifiche di accesso, revisione e scadenza.
+
+## Prova di aggiornamento su dispositivo isolato
+
+Usare un emulatore di prova offline, senza dati personali, e due build debug
+con lo stesso application ID e la stessa firma. Il pacchetto di test va
+aggiornato insieme all’app. Conservare i dati durante l’installazione.
+
+1. Sulla build precedente salvare **Aria Daily** di Luma, una scatola da
+   30, attivare il collegamento alle scorte e impostare il totale a 2.
+   Verificare che il promemoria compaia anche dopo la riapertura.
+2. Aggiornare in sede alla build v3. Prima di ogni nuovo salvataggio
+   verificare che la lista sia vuota e le scorte ancora pari a 2.
+3. Eseguire il test strumentale qui sotto in tre processi distinti.
+   Impostare `SERIALE` sul solo emulatore di prova. Per `FASE` usare
+   in ordine `verify`, `save` e `reopen`. La prima invocazione controlla
+   l’isolamento. La seconda salva e collega l’esempio sintetico v3.
+   La terza controlla la persistenza del nuovo promemoria. Ogni sessione
+   verifica che le scorte siano ancora 2 e che il file precedente rimanga
+   identico durante la prova. Senza il parametro `cp13Upgrade` JUnit
+   salta questa prova riservata all’aggiornamento.
+
+```sh
+adb -s SERIALE shell am instrument -w -e class sr.app.mylenses.ui.shop.FavoritePreferencesTest#verifyIsolatedUpgrade -e cp13Stocks 2 -e cp13Upgrade FASE sr.app.mylenses.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+4. Aprire **Preferiti**, controllare il promemoria e aprire il confronto.
+   Disattivare il collegamento. Verificare il totale nella schermata
+   **Scorte**. Deve restare 2 anche dopo la rimozione del preferito.
+
+Per il ritorno chiudere il Negozio e reinstallare in sede la build debug
+precedente compatibile. Verificare il suo preferito originale, il collegamento
+e le 2 lenti. Evitare disinstallazione e cancellazione dei dati dell’app.
+Se il dispositivo rifiuta l’aggiornamento, fermare la prova e conservare
+i dati dell’installazione isolata.

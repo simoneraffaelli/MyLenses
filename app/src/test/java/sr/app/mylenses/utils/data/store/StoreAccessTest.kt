@@ -72,6 +72,7 @@ class StoreAccessTest {
         config.result = { pending.await() }
         gate.refresh()
         runCurrent()
+        assertFalse(gate.enabled.value)
         advanceTimeBy(10_001)
         pending.complete(true)
         runCurrent()

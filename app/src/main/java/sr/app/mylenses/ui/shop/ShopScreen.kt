@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
@@ -70,10 +71,10 @@ internal fun ShopDestination(access: StateFlow<Boolean>, model: @Composable () -
 
 @Composable
 internal fun ShopRoute(model: ShopViewModel) {
-    val state by model.uiState.collectAsStateWithLifecycle()
-    LifecycleStartEffect(model) {
+    val state by model.uiState.collectAsState()
+    LifecycleResumeEffect(model) {
         model.start()
-        onStopOrDispose { model.stop() }
+        onPauseOrDispose { model.stop() }
     }
     if (state.failure?.reason == StoreError.ANDROID_UNAVAILABLE) {
         IndacoPage { ShopNotice(state, model::refresh) }

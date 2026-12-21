@@ -16,16 +16,49 @@ import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.utils.data.store.StoreFormat
+import sr.app.mylenses.utils.data.store.StoreOption
+import sr.app.mylenses.utils.data.store.StoreProduct
 
 @RunWith(AndroidJUnit4::class)
 class FavoriteCardsTest {
     @get:Rule
     val compose = createComposeRule(ComposeUiTestConfig())
 
+    private val variant = "fadc8305-d8bf-4807-acea-04eab67cd894"
+    private val saved = FavoriteFormat(variant, "Aria Daily", "Luma",
+        StoreFormat(30, 1, "ed529d9b-3aa5-43ac-94c0-daa03421227c"))
+
+    @Test
+    fun redirectComparesTheNewIdButRemovalStillUsesTheSavedId() {
+        val app = MyLensesApp.instance
+        val option = StoreOption(30, 1, 1, 0, "e9de189d-f974-4c15-8b48-2faa565d14e5", listOf(saved.format.formatId))
+        val product = StoreProduct(variant, "Aria Plus", "Luma", listOf(option), variant,
+            "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51", "daily", "spherical")
+        var compared: Comparison? = null
+        var removed: FavoriteFormat? = null
+        val controls = FavoriteControls(FavoriteList(listOf(saved), saved), 2,
+            save = { item, enabled -> if (!enabled) removed = item },
+            link = { _, _ -> error("Unexpected stock change") })
+        val state = ShopState(products = listOf(product))
+        compose.setContent {
+            IndacoScreen {
+                LazyColumn {
+                    favoriteItems(controls, state, "") { compared = it }
+                }
+            }
+        }
+        compose.onNodeWithText(app.resources.getQuantityString(R.plurals.favorite_low, 2, 2)).performScrollTo()
+        compose.onNodeWithText(app.getString(R.string.shop_compare)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(app.getString(R.string.favorite_remove)).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(product.select(option), compared)
+            assertEquals(saved, removed)
+        }
+    }
+
     @Test
     fun unavailablePackCanBeUnlinkedAndRemovedWithoutOpeningAComparison() {
         val app = MyLensesApp.instance
-        val saved = FavoriteFormat("aria", "Aria Daily", "Luma", StoreFormat(30, 1))
         val writes = mutableListOf<Pair<FavoriteFormat, Boolean>>()
         val controls = FavoriteControls(FavoriteList(listOf(saved), saved), 1,
             save = { item, enabled -> writes.add(item to enabled) },

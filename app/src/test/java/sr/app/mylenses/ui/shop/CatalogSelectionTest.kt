@@ -1,24 +1,21 @@
 package sr.app.mylenses.ui.shop
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import sr.app.mylenses.utils.data.store.StoreProduct
+import sr.app.mylenses.utils.data.store.StoreExamples
 
 class CatalogSelectionTest {
-    private val raw = checkNotNull(javaClass.getResourceAsStream("/store/mobile.json"))
-        .bufferedReader().use { it.readText() }
-    private val lens = Json.decodeFromJsonElement<StoreProduct>(
-        Json.parseToJsonElement(raw).jsonObject.getValue("products").jsonObject.getValue("items").jsonArray.single()
+    private val lens = StoreExamples.alba.copy(
+        replacement = "quarterly",
+        options = listOf(
+            StoreExamples.option(30, 1750),
+            StoreExamples.option(60, 3200).copy(best = null, deliveredSellers = 0),
+            StoreExamples.option(90, 5300, 400)
+        )
     )
-    private val combined = lens.copy(
-        replacement = "monthly", line = "Vision", lensTypes = listOf("toric", "multifocal")
-    )
+    private val combined = lens.copy(replacement = "monthly", name = "Vision", optics = "toric+multifocal")
 
     @Test
     fun filtersCombineBrandAndReplacementWithAllChosenTypes() {
@@ -26,10 +23,11 @@ class CatalogSelectionTest {
             setOf(lens.brand, "Other"), setOf("monthly", "daily"), setOf("toric", "multifocal")
         )
         assertTrue(filters.matches(combined))
-        assertFalse(filters.matches(combined.copy(lensTypes = listOf("toric"))))
+        assertFalse(filters.matches(combined.copy(optics = "toric")))
         assertFalse(filters.matches(combined.copy(brand = "Missing")))
-        assertFalse(filters.matches(combined.copy(replacement = null)))
+        assertFalse(filters.matches(combined.copy(replacement = "annual")))
         assertTrue(CatalogSelection().matches(lens))
+        assertTrue(CatalogSelection(periods = setOf("other")).matches(lens))
         assertEquals(listOf(combined), filterProducts(listOf(lens, combined), "vISion"))
         assertEquals(CatalogSelection(setOf(lens.brand)), filters.restrictTo(listOf(lens)))
     }

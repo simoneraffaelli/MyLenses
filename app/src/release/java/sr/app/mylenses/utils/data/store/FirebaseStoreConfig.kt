@@ -10,7 +10,7 @@ import kotlinx.coroutines.tasks.await
 internal fun createStoreAccess(scope: CoroutineScope): StoreAccess =
     RemoteStoreAccess(scope, FirebaseStoreConfig())
 
-private const val STORE_ENABLED = "store_enabled"
+private const val STORE_ENABLED = "store_v3_enabled"
 private const val FETCH_INTERVAL_SECONDS = 900L
 
 private class FirebaseStoreConfig : StoreConfig {

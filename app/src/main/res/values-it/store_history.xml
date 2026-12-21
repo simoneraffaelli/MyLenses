@@ -4,13 +4,15 @@
     <string name="shop_history_hide">Nascondi lo storico prezzi di %1$s</string>
     <string name="shop_history_product">Prezzo del prodotto senza spedizione</string>
     <plurals name="shop_history_days">
-        <item quantity="one">Una sola rilevazione negli ultimi 30 giorni (UTC)</item>
+        <item quantity="one">Un solo giorno rilevato negli ultimi 30 giorni (UTC)</item>
         <item quantity="many">%1$d giorni rilevati negli ultimi 30 giorni (UTC)</item>
         <item quantity="other">%1$d giorni rilevati negli ultimi 30 giorni (UTC)</item>
     </plurals>
     <string name="shop_history_point">%1$s · %2$s</string>
+    <string name="shop_history_last">Ultimo prezzo %1$s</string>
+    <string name="shop_history_minimum">Minimo del giorno %1$s</string>
     <string name="shop_history_previous">Rilevazione precedente</string>
     <string name="shop_history_next">Rilevazione successiva</string>
-    <string name="shop_history_flat">Prezzo uguale in tutte le rilevazioni.</string>
-    <string name="shop_history_range">Minimo %1$s · massimo %2$s</string>
+    <string name="shop_history_flat">Prezzo uguale per tutti i giorni rilevati.</string>
+    <string name="shop_history_range">Minimo %1$s · chiusura più alta %2$s</string>
 </resources>

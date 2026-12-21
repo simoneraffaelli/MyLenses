@@ -1,0 +1,9 @@
+<resources>
+    <string name="shop_price_current">Τρέχουσα τιμή</string>
+    <string name="shop_price_recheck">Χρειάζεται επανέλεγχος · Εκτός κατάταξης</string>
+    <string name="shop_comparison_rules">Για την καλύτερη συνολική τιμή μετράνε μόνο οι τρέχουσες τιμές με γνωστά μεταφορικά.</string>
+    <string name="catalog_quarterly">Τριμηνιαίοι</string>
+    <string name="catalog_annual">Ετήσιοι</string>
+    <string name="shop_history_last">Τελευταία τιμή %1$s</string>
+    <string name="shop_history_minimum">Ελάχιστη τιμή ημέρας %1$s</string>
+</resources>

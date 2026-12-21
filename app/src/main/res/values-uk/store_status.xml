@@ -1,0 +1,9 @@
+<resources>
+    <string name="shop_price_current">Актуальна ціна</string>
+    <string name="shop_price_recheck">Перевірте ще раз · Поза рейтингом</string>
+    <string name="shop_comparison_rules">Для вибору найкращої загальної ціни враховуємо лише актуальні ціни з відомою вартістю доставки.</string>
+    <string name="catalog_quarterly">Квартальні</string>
+    <string name="catalog_annual">Річні</string>
+    <string name="shop_history_last">Остання ціна %1$s</string>
+    <string name="shop_history_minimum">Мінімум за день %1$s</string>
+</resources>

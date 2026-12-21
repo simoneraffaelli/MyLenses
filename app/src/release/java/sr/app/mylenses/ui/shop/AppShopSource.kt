@@ -9,6 +9,7 @@ import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.data.store.StoreAppCheck
 import sr.app.mylenses.utils.data.store.StoreClickClient
 import sr.app.mylenses.utils.data.store.StoreClicks
+import sr.app.mylenses.utils.data.store.StoreDetail
 import sr.app.mylenses.utils.data.store.StoreOffer
 import sr.app.mylenses.utils.data.store.StorePage
 import sr.app.mylenses.utils.data.store.StoreProduct
@@ -16,7 +17,7 @@ import sr.app.mylenses.utils.data.store.StoreRequest
 import java.io.File
 
 internal object AppShopSource : ShopSource {
-    override val mode = "live"
+    override val mode = "catalog"
     override val enabled get() = MyLensesApp.instance.storeAccess.enabled.value
     override val clicks by lazy {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -29,5 +30,6 @@ internal object AppShopSource : ShopSource {
 
     override suspend fun markets() = store.load(StoreRequest.markets())
     override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = store.load(request)
+    override suspend fun detail(request: StoreRequest<StoreDetail>) = store.load(request)
     override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>) = store.load(request)
 }

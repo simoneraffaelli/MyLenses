@@ -31,7 +31,11 @@ internal class RemoteStoreAccess(
     private var listening = false
     private var generation = 0L
 
-    override fun refresh() = update(fetch = true)
+    override fun refresh() {
+        // Do not reopen with the previous foreground session while activation is pending.
+        state.value = false
+        update(fetch = true)
+    }
 
     private fun update(fetch: Boolean) {
         scope.launch {

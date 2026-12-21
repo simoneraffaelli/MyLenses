@@ -136,7 +136,6 @@
     <string name="shop_delivery_free">Δωρεάν αποστολή</string>
     <string name="shop_delivery_paid">%1$s για τους φακούς + %2$s μεταφορικά</string>
     <string name="shop_delivery_unknown">%1$s χωρίς μεταφορικά. Άγνωστο κόστος αποστολής.</string>
-    <string name="shop_stock_unknown">Η διαθεσιμότητα δεν έχει επιβεβαιωθεί</string>
     <string name="shop_observed">Καταγραφή στις %1$s</string>
     <string name="shop_empty_compare">Δεν υπάρχουν τιμές για αυτή τη συσκευασία.</string>
     <string name="shop_empty">Δεν υπάρχουν ενημερωμένες τιμές για παράδοση στην Ιταλία.</string>

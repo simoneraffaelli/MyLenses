@@ -1,0 +1,9 @@
+<resources>
+    <string name="shop_price_current">Actuele prijs</string>
+    <string name="shop_price_recheck">Opnieuw controleren · Buiten de ranglijst</string>
+    <string name="shop_comparison_rules">Voor het laagste totaal tellen alleen actuele prijzen met bekende verzendkosten mee.</string>
+    <string name="catalog_quarterly">Kwartaallenzen</string>
+    <string name="catalog_annual">Jaarlenzen</string>
+    <string name="shop_history_last">Laatste prijs %1$s</string>
+    <string name="shop_history_minimum">Laagste dagprijs %1$s</string>
+</resources>

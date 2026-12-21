@@ -20,7 +20,11 @@
     <string name="shop_delivery_free">Free shipping</string>
     <string name="shop_delivery_paid">%1$s for lenses + %2$s shipping</string>
     <string name="shop_delivery_unknown">%1$s before shipping. Delivery cost unknown.</string>
-    <string name="shop_stock_unknown">Availability unconfirmed</string>
+    <string name="shop_price_current">Current price</string>
+    <string name="shop_price_recheck">Check again · Excluded from ranking</string>
+    <string name="shop_comparison_rules">Only current prices with a known delivery cost count towards the best total.</string>
+    <string name="catalog_quarterly">Quarterly</string>
+    <string name="catalog_annual">Annual</string>
     <string name="shop_observed">Checked on %1$s</string>
     <string name="shop_empty_compare">No prices available for this pack.</string>
     <string name="shop_empty">No current prices for delivery to Italy.</string>

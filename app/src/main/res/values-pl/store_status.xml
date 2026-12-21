@@ -1,0 +1,9 @@
+<resources>
+    <string name="shop_price_current">Aktualna cena</string>
+    <string name="shop_price_recheck">Sprawdź ponownie · Poza rankingiem</string>
+    <string name="shop_comparison_rules">Przy wyborze najniższej kwoty uwzględniamy tylko aktualne ceny ze znanym kosztem dostawy.</string>
+    <string name="catalog_quarterly">Kwartalne</string>
+    <string name="catalog_annual">Roczne</string>
+    <string name="shop_history_last">Ostatnia cena %1$s</string>
+    <string name="shop_history_minimum">Minimum dnia %1$s</string>
+</resources>

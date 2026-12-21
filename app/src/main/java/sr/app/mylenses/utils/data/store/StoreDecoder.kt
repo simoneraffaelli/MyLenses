@@ -6,15 +6,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.DateTimeException
 import java.time.Instant
-import java.time.OffsetDateTime
+
+internal const val MAX_STORE_TTL_MS = 60_000L
 
 internal sealed interface StoreResult<out T> {
-    class Loaded<T>(
+    data class Loaded<T>(
         val data: T,
-        val context: StoreContext?,
+        val context: StoreContext,
         val next: StoreRequest<T>?,
-        val restarted: Boolean,
-        val revalidated: Boolean
+        val ttlMillis: Long,
+        val revalidated: Boolean = false
     ) : StoreResult<T>
 
     class Inactive(val context: StoreContext) : StoreResult<Nothing>
@@ -57,38 +58,43 @@ internal object StoreDecoder {
         request: StoreRequest<T>,
         body: String,
         now: Instant,
-        restarted: Boolean,
-        revalidated: Boolean,
-        expectPublished: Boolean = false
+        ttlMillis: Long?,
+        revalidated: Boolean = false
     ): StoreResult<T> {
         try {
+            require(ttlMillis != null && ttlMillis in 0..MAX_STORE_TTL_MS)
+            if (ttlMillis == 0L) return StoreResult.Failure(StoreError.EXPIRED)
             val root = json.parseToJsonElement(body)
             val key = request.key
-            val context = if (key.endpoint == StoreEndpoint.MARKETS) null else {
-                json.decodeFromJsonElement<StoreContext>(root)
+            val context = json.decodeFromJsonElement<StoreContext>(root)
+            require(context.market == (key.params["market"] ?: "IT") && context.market == "IT")
+            require(context.publishable && context.mode == "catalog" && context.currency == "EUR")
+            require(context.revision.matches(StoreRequest.REVISION))
+            if (context.status != MarketStatus.READY) return StoreResult.Inactive(context)
+            if (key.params["revision"]?.let { it != context.revision } == true) {
+                return StoreResult.Failure(StoreError.CATALOG_CHANGED)
             }
-            if (context != null) {
-                require(context.market == key.params["market"] && context.publishable == expectPublished)
-                // A suspended market wins over any earlier page, even if it no longer has a revision.
-                if (context.status != MarketStatus.READY) return StoreResult.Inactive(context)
-                if (expectPublished) require(context.mode == "live" && context.market == "IT" && context.currency == "EUR")
-                requireNotNull(context.revision).also { require(it.matches(StoreRequest.REVISION)) }
-                key.params["revision"]?.let { require(it == context.revision) }
-                require(!context.currency.isNullOrBlank())
-                val expiry = requireNotNull(context.expiresAt)
-                if (!now.isBefore(expiry)) return StoreResult.Failure(StoreError.EXPIRED)
-                require(OffsetDateTime.parse(requireNotNull(context.asOf)).toInstant().isBefore(expiry))
-            }
+            val asOf = instant(context.asOf)
+            require(asOf < context.expiresAt)
+            if (now >= context.expiresAt) return StoreResult.Failure(StoreError.EXPIRED)
             val data = json.decodeFromJsonElement(request.serializer, root)
             when (data) {
-                is StoreMarkets -> require(data.publishable == expectPublished)
-                is StoreDetail -> require(data.product.id == key.productId)
+                is StoreMarkets -> require(data.publishable && data.items.singleOrNull() ==
+                    StoreMarket(context.market, context.currency, context.status))
+                is StoreDetail -> require(data.product.id == key.productId && data.product.withoutPrices() == data.product)
                 is StorePage<*> -> validatePage(data, key)
             }
-            val next = (data as? StorePage<*>)?.nextOffset?.let {
-                request.next(it, requireNotNull(context?.revision))
+            // The context normally expires first. Clip it defensively to every visible price.
+            var expiry = context.expiresAt
+            for (quote in (data as? StorePage<*>)?.quotes().orEmpty()) {
+                require(instant(quote.verifiedAt) <= asOf)
+                require((asOf < instant(quote.greenUntil)) == (quote.freshness == Freshness.GREEN))
+                expiry = minOf(expiry, quote.deadline)
             }
-            return StoreResult.Loaded(data, context, next, restarted, revalidated)
+            if (now >= expiry || asOf >= expiry) return StoreResult.Failure(StoreError.EXPIRED)
+            val next = (data as? StorePage<*>)?.nextOffset?.let { request.next(it, context.revision) }
+            val checked = if (expiry == context.expiresAt) context else context.copy(validUntil = expiry.toString())
+            return StoreResult.Loaded(data, checked, next, ttlMillis, revalidated)
         } catch (_: IllegalArgumentException) {
             return StoreResult.Failure(StoreError.INVALID_RESPONSE)
         } catch (_: DateTimeException) {
@@ -96,16 +102,30 @@ internal object StoreDecoder {
         }
     }
 
+    private fun StorePage<*>.quotes(): Sequence<StoreOffer> = sequence {
+        for (item in items) {
+            when (item) {
+                is StoreOffer -> yield(item)
+                is StoreDeal -> yield(item.offer)
+                is StoreProduct -> for (option in item.options) option.best?.let { yield(it) }
+            }
+        }
+    }
+
     private fun validatePage(page: StorePage<*>, key: StoreKey) {
         val params = key.params
-        require(page.offset == (params["offset"]?.toInt() ?: 0) && page.limit.toString() == params["limit"])
+        require(page.offset == (params["offset"]?.toInt() ?: 0) && page.limit?.toString() == params["limit"])
         require(page.productId == key.productId && page.sort == params["sort"])
         require(page.profile == params["profile"] && page.evidence == params["evidence"])
-        if (key.endpoint == StoreEndpoint.OFFERS) {
-            for (item in page.items) {
-                require(item is StoreOffer)
+        when (key.endpoint) {
+            StoreEndpoint.OFFERS -> for (item in page.items) {
+                require(item is StoreOffer && item.variantId == key.productId)
                 require(item.pack.toString() == params["pack"] && item.boxes.toString() == params["boxes"])
             }
+            StoreEndpoint.PRODUCTS -> for (item in page.items) {
+                require(item is StoreProduct && item.options.all { (it.best != null) == (it.deliveredSellers > 0) })
+            }
+            else -> Unit
         }
     }
 }
