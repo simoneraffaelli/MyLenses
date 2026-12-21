@@ -150,6 +150,24 @@ class StoreRepositoryTest {
     }
 
     @Test
+    fun onlyOneQuotedValidatorCanBeCachedAndRevalidated() = runTest {
+        val request = StoreRequest.filters("IT")
+        for (invalid in listOf("*", " * ", "plain", "W/*", "W/\"a\", \"b\"", "\"a b\"", "W/\"a\" x")) {
+            replies.addAll(listOf(ok(body("filters"), invalid), StoreReply(503)))
+            read(request)
+            assertTrue(repository.load(request) is StoreResult.Failure)
+            assertEquals(listOf(null, null), validators.takeLast(2))
+        }
+        for (valid in listOf(TAG, "\"catalog\"")) {
+            replies.addAll(listOf(ok(body("filters"), valid), StoreReply(304, etag = valid, ttlMillis = 1000)))
+            read(request)
+            assertTrue(read(request).revalidated)
+            assertEquals(valid, validators.last())
+            repository.clearCache()
+        }
+    }
+
+    @Test
     fun conditionalReadsRequireAttestationAndAnUnexpiredMatchingBody() = runTest {
         val request = StoreRequest.filters("it")
         replies += ok(body("filters"), TAG)

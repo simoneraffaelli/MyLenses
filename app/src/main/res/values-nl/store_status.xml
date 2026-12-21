@@ -6,4 +6,5 @@
     <string name="catalog_annual">Jaarlenzen</string>
     <string name="shop_history_last">Laatste prijs %1$s</string>
     <string name="shop_history_minimum">Laagste dagprijs %1$s</string>
+    <string name="favorite_merged">Meerdere favorieten verwijzen nu naar deze verpakking. Verwijder ze een voor een in Favorieten.</string>
 </resources>

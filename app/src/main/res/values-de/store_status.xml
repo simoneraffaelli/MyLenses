@@ -6,4 +6,5 @@
     <string name="catalog_annual">Jahreslinsen</string>
     <string name="shop_history_last">Letzter Preis %1$s</string>
     <string name="shop_history_minimum">Tagestief %1$s</string>
+    <string name="favorite_merged">Mehrere Favoriten verweisen jetzt auf diese Packung. Du kannst sie unter „Favoriten“ einzeln entfernen.</string>
 </resources>

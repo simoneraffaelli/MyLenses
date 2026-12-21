@@ -6,4 +6,5 @@
     <string name="catalog_annual">Roční</string>
     <string name="shop_history_last">Poslední cena %1$s</string>
     <string name="shop_history_minimum">Denní minimum %1$s</string>
+    <string name="favorite_merged">Na toto balení teď odkazuje více položek v oblíbených. Na kartě Oblíbené je můžete odebrat jednotlivě.</string>
 </resources>

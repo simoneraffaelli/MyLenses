@@ -12,6 +12,27 @@ import sr.app.mylenses.utils.log.w
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+
+// A complete catalog read can span many requests. The IO worker must be able to
+// withdraw a visible snapshot before its continuation can be cancelled on main.
+internal class StoreValidation(val withdraw: () -> Unit) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<StoreValidation>
+
+    var refreshed = false
+        private set
+
+    fun beginRefresh(): Boolean {
+        if (refreshed) return false
+        withdraw()
+        refreshed = true
+        return true
+    }
+}
+
+// One explicit opaque tag, weak or strong. Never echo a wildcard or a list of validators.
+private val explicitTag = Regex("(?:W/)?\"[!#-~]*\"")
 
 internal class StoreRepository(
     private val transport: StoreTransport,
@@ -28,21 +49,27 @@ internal class StoreRepository(
 
     suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> = withContext(Dispatchers.IO) {
         mutex.withLock {
-            cooldown?.remaining(clock.instant())?.let { return@withLock it }
+            val validation = currentCoroutineContext()[StoreValidation]
+            cooldown?.remaining(clock.instant())?.let {
+                validation?.withdraw()
+                return@withLock it
+            }
             val result = try {
-                fetch(request)
+                fetch(request, validation)
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
+                validation?.withdraw()
                 w(LogEvent.STORE_NETWORK, failure)
                 return@withLock fail(StoreResult.Failure(StoreError.NETWORK))
             }
+            if (result !is StoreResult.Loaded) validation?.withdraw()
             // Report only the final failure, never a request, a response body or a token.
             if (result is StoreResult.Failure) w(result.reason.logEvent())
             result
         }
     }
 
-    private suspend fun <T> fetch(request: StoreRequest<T>): StoreResult<T> {
+    private suspend fun <T> fetch(request: StoreRequest<T>, validation: StoreValidation?): StoreResult<T> {
         var refreshed = false
         var forceRefresh = false
         var unconditional = false
@@ -60,7 +87,7 @@ internal class StoreRepository(
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             val now = clock.instant()
             when {
-                reply.code == 401 && !refreshed -> {
+                reply.code == 401 && !refreshed && validation?.beginRefresh() != false -> {
                     d(LogEvent.APPCHECK_REFRESH)
                     cache.clear()
                     refreshed = true
@@ -108,7 +135,7 @@ internal class StoreRepository(
         }
         val context = result.context
         cache.entries.removeAll { it.key.params["market"] == context.market && it.value.revision != context.revision }
-        if (!key.cacheable || reply.noStore || reply.etag.isNullOrBlank()) return
+        if (!key.cacheable || reply.noStore || reply.etag?.matches(explicitTag) != true) return
         cache[key] = Entry(reply.etag, reply.body, context.expiresAt, context.revision)
         if (cache.size > 12) cache.remove(cache.keys.first())
     }

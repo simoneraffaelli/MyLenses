@@ -51,7 +51,7 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
         return StoreReply(
             code = response.code(),
             body = body?.use { it.string() }.orEmpty(),
-            etag = response.headers()["ETag"],
+            etag = response.headers().values("ETag").singleOrNull(),
             noStore = response.raw().cacheControl.noStore,
             ttlMillis = response.headers().values("X-Store-Ttl-Ms").singleOrNull()
                 ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toLongOrNull(),

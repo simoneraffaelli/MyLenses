@@ -6,4 +6,5 @@
     <string name="catalog_annual">वार्षिक</string>
     <string name="shop_history_last">अंतिम कीमत %1$s</string>
     <string name="shop_history_minimum">दिन की सबसे कम कीमत %1$s</string>
+    <string name="favorite_merged">अब पसंदीदा सूची में कई एंट्री इसी पैक की हैं। उन्हें पसंदीदा में जाकर एक-एक करके हटाएँ।</string>
 </resources>

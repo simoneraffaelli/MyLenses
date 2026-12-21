@@ -6,4 +6,5 @@
     <string name="catalog_annual">Річні</string>
     <string name="shop_history_last">Остання ціна %1$s</string>
     <string name="shop_history_minimum">Мінімум за день %1$s</string>
+    <string name="favorite_merged">Кілька записів в обраному тепер стосуються цієї упаковки. Вилучіть їх по одному в розділі «Обране».</string>
 </resources>

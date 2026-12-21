@@ -10,12 +10,15 @@ import sr.app.mylenses.utils.data.store.StorePage
 import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
+import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
 import java.time.Duration
 
 internal class ReadFailure(val failure: StoreResult.Failure) : Exception() {
     constructor(reason: StoreError) : this(StoreResult.Failure(reason))
 }
+
+internal class CredentialsRenewed : Exception()
 
 internal class ClosedMarket(val status: MarketStatus) : Exception()
 
@@ -45,9 +48,16 @@ internal class ShopRead(
 
     private suspend fun <T> read(fetch: suspend () -> StoreResult<T>): StoreResult.Loaded<T> {
         checkAccess()
+        val validation = currentCoroutineContext()[StoreValidation]
+        val hadFreshCredentials = validation?.refreshed
         val start = elapsed()
         val response = fetch()
         currentCoroutineContext().ensureActive()
+        // A successful retry of a detail or later page cannot authorize earlier prices.
+        // On the initial markets request there are no earlier pages to discard.
+        if (response is StoreResult.Loaded && context != null &&
+            hadFreshCredentials == false && validation.refreshed
+        ) throw CredentialsRenewed()
         checkAccess()
         when (response) {
             is StoreResult.Failure -> throw ReadFailure(response)

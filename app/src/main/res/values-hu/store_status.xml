@@ -6,4 +6,5 @@
     <string name="catalog_annual">Éves</string>
     <string name="shop_history_last">Utolsó ár %1$s</string>
     <string name="shop_history_minimum">Napi minimum %1$s</string>
+    <string name="favorite_merged">Most több kedvenc is erre a kiszerelésre mutat. A Kedvencek lapon egyenként távolíthatod el őket.</string>
 </resources>

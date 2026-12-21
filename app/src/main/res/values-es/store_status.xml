@@ -6,4 +6,5 @@
     <string name="catalog_annual">Anuales</string>
     <string name="shop_history_last">Último precio %1$s</string>
     <string name="shop_history_minimum">Mínimo del día %1$s</string>
+    <string name="favorite_merged">Varios favoritos ahora corresponden a esta caja. Puedes quitarlos uno a uno en Favoritos.</string>
 </resources>

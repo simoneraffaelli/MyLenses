@@ -19,8 +19,13 @@ errore e timeout mantengono chiuso il Negozio. Il mercato è IT, la valuta EUR.
 Le letture e i [clic facoltativi](store-clicks.md) usano esclusivamente
 `https://api.mylenses.app/v3/store/`. Ogni richiesta invia
 `X-Firebase-AppCheck` senza Bearer, redirect, log HTTP o cache su disco.
-La release usa Play Integrity. Dopo un 401 il client svuota la cache e
-richiede un solo rinnovo forzato dell'attestazione. Il catalogo richiede
+La release usa Play Integrity. Al primo 401 il client ritira subito prezzi
+e collegamenti e svuota la cache. Consente un solo rinnovo forzato
+dell'attestazione per l'intero caricamento. Se il diniego riguarda una
+lettura successiva al mercato, dopo il rinnovo si verificano nuovamente
+anche le pagine precedenti. Un diniego ricevuto durante il confronto
+resta vincolante anche se si chiude la scheda o si cambia formato.
+Il catalogo richiede
 `mode=catalog` e `publishable=true`. La sospensione lato server prevale
 sull'abilitazione del client.
 
@@ -67,6 +72,8 @@ automatiche. L'eventuale `Retry-After` vale anche svuotando la cache.
   Mercato, dettaglio, ricerche testuali e risposte `no-store` ne sono
   esclusi. Le risposte sono sempre riconvalidate. Un 304 richiede lo
   stesso ETag inviato per la stessa richiesta e un corpo ancora valido.
+  Il validatore deve essere un singolo valore esplicito tra virgolette,
+  anche debole. Il carattere jolly `*` e le liste restano esclusi.
   Senza corrispondenza si prova una volta senza condizione. Un errore
   finale o un diniego svuota la cache. Nessun recupero offline dei prezzi.
 - Ogni 200 e 304 richiede un solo `X-Store-Ttl-Ms` valido fino a 60.000 ms.

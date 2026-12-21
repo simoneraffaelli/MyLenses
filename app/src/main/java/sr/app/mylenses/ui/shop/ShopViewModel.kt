@@ -16,6 +16,7 @@ import sr.app.mylenses.utils.data.store.StoreFormat
 import sr.app.mylenses.utils.data.store.StoreOffer
 import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreResult
+import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
 import java.time.Duration
 
@@ -76,18 +77,27 @@ internal class ShopViewModel(
     private fun load(selection: Comparison?, previous: ShopSnapshot? = null, renew: Boolean = false) {
         if (!active) return
         returnToSeller = null
+        if (previous != null) {
+            val pending = previous.state.copy(busy = true, comparison = selection, offers = emptyList())
+            if (!state.compareAndSet(previous.state, pending)) return
+        } else if (!renew) {
+            clear(ShopState(busy = true))
+        }
+        val visible = state.value
+        if (renew && visible.context == null) return
         reading?.cancel()
         if (previous == null) renewal?.cancel()
-        val previousRevision = if (renew) state.value.context?.revision else null
-        when {
-            previous != null -> state.value = previous.state.copy(busy = true, comparison = selection, offers = emptyList())
-            !renew -> clear(ShopState(busy = true))
+        // This is the only worker-side state change. It cannot restore a previous
+        // snapshot or cancel work on main. A normal renewal keeps the screen intact.
+        val validation = StoreValidation {
+            if (visible.context != null) state.compareAndSet(visible, ShopState(busy = true))
         }
-        reading = viewModelScope.launch {
-            // The one retry covers markets, all pages, detail and all seller pages together.
-            for (attempt in 0..1) {
-                val reader = ShopRead(source, clock, elapsedMillis, previous.takeIf { attempt == 0 },
-                    previousRevision.takeIf { attempt == 0 })
+        reading = viewModelScope.launch(validation) {
+            var first = true
+            var conflicted = false
+            while (true) {
+                val reader = ShopRead(source, clock, elapsedMillis, previous.takeIf { first },
+                    visible.context?.revision?.takeIf { first && renew })
                 try {
                     val result = reader.load(selection)
                     if (state.value.context != null && !current()) throw ReadFailure(StoreError.EXPIRED)
@@ -96,14 +106,17 @@ internal class ShopViewModel(
                 } catch (closed: ClosedMarket) {
                     clear(ShopState(status = closed.status))
                     return@launch
+                } catch (_: CredentialsRenewed) {
+                    // The validation permits one forced refresh across this entire read.
                 } catch (error: ReadFailure) {
-                    if (attempt == 0 && error.failure.reason == StoreError.CATALOG_CHANGED) {
-                        retire(ShopState(busy = true))
-                    } else {
+                    if (conflicted || error.failure.reason != StoreError.CATALOG_CHANGED) {
                         fail(error.failure)
                         return@launch
                     }
+                    conflicted = true
                 }
+                retire(ShopState(busy = true))
+                first = false
             }
         }
     }
@@ -122,21 +135,24 @@ internal class ShopViewModel(
         val shown = state.value
         if (!source.live || !current() || shown.busy || shown.comparison == null || offer !in shown.offers) return null
         if (clock.instant() >= offer.deadline) return null
-        return offer.productUrl()
+        return offer.productUrl()?.takeIf { shown === state.value }
     }
 
     fun sellerOpened(offer: StoreOffer) {
-        if (sellerUrl(offer) == null) return
         val shown = state.value
+        val revision = shown.context?.revision ?: return
+        if (sellerUrl(offer) == null || shown !== state.value) return
         returnToSeller = shown.comparison
-        source.clicks?.opened(offer.shopId, ClickSource.CATALOG, checkNotNull(shown.context).revision)
+        source.clicks?.opened(offer.shopId, ClickSource.CATALOG, revision)
     }
 
     fun dismiss() {
         returnToSeller = null
-        if (state.value.comparison == null) return
+        val shown = state.value
+        if (shown.comparison == null) return
+        val catalog = shown.copy(comparison = null, offers = emptyList(), busy = false)
+        if (!state.compareAndSet(shown, catalog)) return
         reading?.cancel()
-        state.value = state.value.copy(comparison = null, offers = emptyList(), busy = false)
         scheduleRenewal()
     }
 
@@ -150,6 +166,7 @@ internal class ShopViewModel(
                 val wall = Duration.between(clock.instant(), checkNotNull(snapshot.state.context).expiresAt).toMillis()
                 delay(minOf(wall, deadline - elapsedMillis(), 1_000L).coerceAtLeast(1L))
             }
+            if (state.value.context == null) return@launch
             if (!source.enabled) fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             else if (reading?.isActive == true) fail(StoreResult.Failure(StoreError.EXPIRED))
             else load(state.value.comparison)
