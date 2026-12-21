@@ -58,7 +58,8 @@ internal fun ProductDetail(
     model: ShopViewModel,
     favorites: FavoriteControls
 ) {
-    val option = product.options.first { it.format == selection.format }
+    val option = product.options.singleOrNull { it.format == selection.format } ?: return
+    val asOf = state.context?.asOf ?: return
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val change: (StoreOption) -> Unit = { model.compare(product.select(it)) }
     var comparing by remember(product.id) { mutableStateOf(false) }
@@ -94,14 +95,13 @@ internal fun ProductDetail(
                     FormatPicker(product.options, option, change)
                     val best = option.best
                     val liveBest = state.offers.firstOrNull {
-                        best != null && it.shopId == best.shopId && it.totalCents == best.totalCents &&
-                            it.amountCents == best.amountCents && it.availability == best.availability
+                        best != null && it.comparable && it.shopId == best.shopId && it.totalCents == best.totalCents &&
+                            it.amountCents == best.amountCents && it.verifiedAt == best.verifiedAt
                     }
-                    PriceSummary(option, liveBest, model, product.options.size > 1) { comparing = true }
+                    PriceSummary(option, liveBest, model, product.options) { comparing = true }
                     if (state.busy) ShopLoading()
                     else if (state.offers.isEmpty()) Caption(stringResource(R.string.shop_empty_compare))
-                    else key(selection.format) { StoreList(state.offers, model) }
-                    Caption(stringResource(R.string.shop_estimate))
+                    else key(selection.format) { StoreList(state.offers, model, asOf) }
                     if (state.offers.any { model.sellerUrl(it) != null }) Caption(stringResource(R.string.shop_info))
                 }
             }
@@ -114,18 +114,18 @@ internal fun ProductDetail(
 
 @Composable
 private fun FormatPicker(options: List<StoreOption>, selected: StoreOption, change: (StoreOption) -> Unit) {
-    val packs = options.groupBy { it.pack }
-    val quantities = packs.getValue(selected.pack).sortedBy { it.boxes }
+    val packs = options.sortedWith(compareBy<StoreOption> { it.pack }.thenBy { it.formatId }).groupBy { it.formatId }
+    val quantities = packs.getValue(selected.formatId).sortedBy { it.boxes }
     IndacoPanel {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (packs.size == 1) {
-                SheetHeading(pluralStringResource(R.plurals.shop_lenses, selected.pack, selected.pack))
+                SheetHeading(packLabel(selected.format, options))
             } else {
                 SheetHeading(stringResource(R.string.catalog_pack))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
-                    for ((pack, variants) in packs.toSortedMap()) {
-                        val active = pack == selected.pack
+                    for ((formatId, variants) in packs) {
+                        val active = formatId == selected.formatId
                         val first = variants.minBy { it.boxes }
                         OutlinedCard(
                             onClick = { if (!active) change(first) },
@@ -136,10 +136,7 @@ private fun FormatPicker(options: List<StoreOption>, selected: StoreOption, chan
                             )
                         ) {
                             Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(pluralStringResource(R.plurals.shop_lenses, pack, pack),
-                                    style = MaterialTheme.typography.titleSmall)
-                                val preview = if (active) selected else first.takeIf { it.boxes == 1 }
-                                preview?.best?.let { Caption(unitLabel(it)) }
+                                Text(packLabel(first.format, options), style = MaterialTheme.typography.titleSmall)
                             }
                         }
                     }
@@ -170,7 +167,7 @@ private fun PriceSummary(
     option: StoreOption,
     liveBest: StoreOffer?,
     model: ShopViewModel,
-    hasFormats: Boolean,
+    options: List<StoreOption>,
     compare: () -> Unit
 ) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
@@ -179,7 +176,7 @@ private fun PriceSummary(
             if (best == null) Caption(stringResource(R.string.shop_unknown))
             else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.catalog_best) + " · " + formatLabel(option.format),
+                    Text(stringResource(R.string.catalog_best) + " · " + formatLabel(option.format, options),
                         Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     if (option.discounted) DropBadge()
                 }
@@ -188,8 +185,11 @@ private fun PriceSummary(
                     Caption(unitLabel(best), Modifier.padding(top = 12.dp))
                 }
                 Caption(best.merchant + " · " + stringResource(R.string.shop_delivered))
+                QuoteStatus(best)
                 if (option.discounted) option.usualCents?.let { Caption(stringResource(R.string.catalog_usual, price(it))) }
             }
+            Caption(stringResource(R.string.shop_estimate))
+            val hasFormats = options.size > 1
             val open = liveBest?.let { sellerAction(it, model) }
             if (open != null || hasFormats) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -210,14 +210,16 @@ private fun PriceSummary(
 }
 
 @Composable
-private fun StoreList(offers: List<StoreOffer>, model: ShopViewModel) {
+private fun StoreList(offers: List<StoreOffer>, model: ShopViewModel, asOf: String) {
     SheetHeading(stringResource(R.string.catalog_stores))
     IndacoPanel {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             offers.forEachIndexed { index, offer ->
                 if (index > 0) HorizontalDivider()
-                Seller(offer, model)
-                OfferHistory(offer)
+                key(offer.shopId) {
+                    Seller(offer, model)
+                    OfferHistory(offer, asOf)
+                }
             }
         }
     }
@@ -247,11 +249,12 @@ private fun FormatComparison(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(formatLabel(option.format), style = MaterialTheme.typography.titleMedium)
+                        Text(formatLabel(option.format, product.options), style = MaterialTheme.typography.titleMedium)
                         val best = option.best
                         if (best == null) Caption(stringResource(R.string.shop_unknown))
                         else {
                             Caption(price(requireNotNull(best.totalCents)) + " · " + unitLabel(best))
+                            QuoteStatus(best)
                             if (option == ranked.first() && ranked.getOrNull(1)?.best != null &&
                                 compareUnitCost(option, ranked[1]) < 0
                             ) {

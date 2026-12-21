@@ -1,6 +1,7 @@
 package sr.app.mylenses.ui.shop
 
 import sr.app.mylenses.utils.data.store.StoreClicks
+import sr.app.mylenses.utils.data.store.StoreDetail
 import sr.app.mylenses.utils.data.store.StoreMarkets
 import sr.app.mylenses.utils.data.store.StoreOffer
 import sr.app.mylenses.utils.data.store.StorePage
@@ -17,7 +18,8 @@ internal interface ShopSource {
     val clicks: StoreClicks? get() = null
     suspend fun markets(): StoreResult<StoreMarkets>
     suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>>
+    suspend fun detail(request: StoreRequest<StoreDetail>): StoreResult<StoreDetail>
     suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>): StoreResult<StorePage<StoreOffer>>
 }
 
-internal val ShopSource.live: Boolean get() = mode == "live"
+internal val ShopSource.live: Boolean get() = mode == "catalog"

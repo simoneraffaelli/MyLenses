@@ -36,7 +36,7 @@ private val palettes = listOf(
 
 @Composable
 internal fun PackIllustration(product: StoreProduct, pack: Int, modifier: Modifier = Modifier) {
-    val line = product.line?.takeIf { it.isNotBlank() } ?: product.name
+    val line = product.name
     val (base, end) = palettes[Math.floorMod(line.hashCode(), palettes.size)]
     Box(modifier.aspectRatio(1.48f).rotate(-7f).clearAndSetSemantics { }) {
         Canvas(Modifier.fillMaxSize()) {

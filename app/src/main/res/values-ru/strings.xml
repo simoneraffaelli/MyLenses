@@ -154,7 +154,6 @@
     <string name="shop_delivery_free">Бесплатная доставка</string>
     <string name="shop_delivery_paid">Линзы %1$s + доставка %2$s</string>
     <string name="shop_delivery_unknown">%1$s без доставки. Стоимость доставки неизвестна.</string>
-    <string name="shop_stock_unknown">Наличие не подтверждено</string>
     <string name="shop_observed">Проверено %1$s</string>
     <string name="shop_empty_compare">Нет цен для этой упаковки.</string>
     <string name="shop_empty">Нет актуальных цен для доставки в Италию.</string>

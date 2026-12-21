@@ -152,7 +152,6 @@
     <string name="shop_delivery_free">Bezpłatna dostawa</string>
     <string name="shop_delivery_paid">%1$s za soczewki + %2$s za dostawę</string>
     <string name="shop_delivery_unknown">%1$s bez dostawy. Koszt dostawy nieznany.</string>
-    <string name="shop_stock_unknown">Dostępność niepotwierdzona</string>
     <string name="shop_observed">Sprawdzono %1$s</string>
     <string name="shop_empty_compare">Brak cen dla tego opakowania.</string>
     <string name="shop_empty">Brak aktualnych cen z dostawą do Włoch.</string>

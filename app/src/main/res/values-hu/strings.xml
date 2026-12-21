@@ -144,7 +144,6 @@
     <string name="shop_delivery_free">Ingyenes szállítás</string>
     <string name="shop_delivery_paid">Lencsék: %1$s + szállítás: %2$s</string>
     <string name="shop_delivery_unknown">%1$s szállítás nélkül. A szállítási díj nem ismert.</string>
-    <string name="shop_stock_unknown">Az elérhetőség nincs megerősítve</string>
     <string name="shop_observed">Ellenőrizve: %1$s</string>
     <string name="shop_empty_compare">Ehhez a kiszereléshez nincs elérhető ár.</string>
     <string name="shop_empty">Olaszországi szállításhoz nincs friss ár.</string>

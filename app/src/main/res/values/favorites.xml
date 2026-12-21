@@ -3,10 +3,11 @@
     <string name="favorite_add">Save this pack to favorites</string>
     <string name="favorite_remove">Remove this pack from favorites</string>
     <string name="favorite_show">Show linked favorite</string>
+    <string name="favorite_merged">Several favorites now refer to this pack. Remove them individually in Favorites.</string>
     <string name="favorite_about">Favorites stay on this device. Choose one pack to see a reminder here when you have 2 lenses or fewer left in total. You can turn it off at any time.</string>
     <string name="favorite_link">Show when stock is low</string>
     <string name="favorite_failed">Could not read favorites on this device.</string>
-    <string name="favorite_empty">Tap the heart in a price comparison to save that exact pack on this device.</string>
+    <string name="favorite_empty">Save a pack with the heart button. Favorites from the previous beta stay separate. Your stock is unchanged.</string>
     <string name="favorite_unavailable">No current comparison for this pack.</string>
     <plurals name="favorite_low">
         <item quantity="one">Low stock · %1$d lens left</item>

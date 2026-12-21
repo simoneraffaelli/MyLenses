@@ -9,27 +9,31 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
-internal data class StorePricePoint(val date: LocalDate, val amountCents: Long)
+internal data class StorePricePoint(val date: LocalDate, val amountCents: Long, val minimumCents: Long)
+
+private fun JsonObject.cents(key: String): Long? {
+    val value = this[key] as? JsonPrimitive ?: return null
+    return value.content.toLongOrNull()?.takeIf { !value.isString && it > 0 }
+}
 
 // A malformed optional series must never discard an otherwise valid price comparison.
 // Preserve the seller's day order. Sorting or merging duplicate days could hide bad data.
-internal fun readPriceHistory(data: JsonElement?, observedAt: String): List<StorePricePoint> {
+internal fun readPriceHistory(data: JsonElement?, asOf: String): List<StorePricePoint> {
     if (data !is JsonArray || data.size !in 1..30) return emptyList()
     try {
-        val observedDay = if (observedAt.length == 10) LocalDate.parse(observedAt)
-            else OffsetDateTime.parse(observedAt).withOffsetSameInstant(ZoneOffset.UTC).toLocalDate()
-        val oldest = observedDay.minusDays(29)
+        val snapshotDay = OffsetDateTime.parse(asOf).withOffsetSameInstant(ZoneOffset.UTC).toLocalDate()
+        val oldest = snapshotDay.minusDays(29)
         val points = ArrayList<StorePricePoint>(data.size)
         for (row in data) {
             if (row !is JsonObject) return emptyList()
             val day = row["date"] as? JsonPrimitive ?: return emptyList()
-            val amount = row["amount_cents"] as? JsonPrimitive ?: return emptyList()
-            if (!day.isString || day.content.length != 10 || amount.isString) return emptyList()
+            val amount = row.cents("amount_cents") ?: return emptyList()
+            val minimum = row.cents("minimum_cents") ?: return emptyList()
+            if (!day.isString || day.content.length != 10 || minimum > amount) return emptyList()
             val date = LocalDate.parse(day.content)
-            val cents = amount.content.toLongOrNull() ?: return emptyList()
-            if (cents <= 0 || date !in oldest..observedDay) return emptyList()
+            if (date !in oldest..snapshotDay) return emptyList()
             if (points.isNotEmpty() && date <= points.last().date) return emptyList()
-            points.add(StorePricePoint(date, cents))
+            points.add(StorePricePoint(date, amount, minimum))
         }
         return points
     } catch (_: DateTimeException) {

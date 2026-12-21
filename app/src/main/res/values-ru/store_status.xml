@@ -1,0 +1,10 @@
+<resources>
+    <string name="shop_price_current">Актуальная цена</string>
+    <string name="shop_price_recheck">Проверьте ещё раз · Вне рейтинга</string>
+    <string name="shop_comparison_rules">При выборе лучшей итоговой цены учитываются только актуальные цены с известной стоимостью доставки.</string>
+    <string name="catalog_quarterly">Квартальные</string>
+    <string name="catalog_annual">Годовые</string>
+    <string name="shop_history_last">Последняя цена %1$s</string>
+    <string name="shop_history_minimum">Минимум за день %1$s</string>
+    <string name="favorite_merged">Несколько записей в избранном теперь относятся к этой упаковке. Удалите их по одной в разделе «Избранное».</string>
+</resources>

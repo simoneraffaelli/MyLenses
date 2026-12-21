@@ -2,6 +2,7 @@ package sr.app.mylenses
 
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
@@ -36,6 +37,10 @@ class ShopHistoryTest {
             title.assertDoesNotExist()
             disclosures[0].performScrollTo().performClick()
             title.assertExists()
+            val last = app.getString(R.string.shop_history_last, "").trim()
+            val minimum = app.getString(R.string.shop_history_minimum, "").trim()
+            compose.onNodeWithText(last, substring = true, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(minimum, substring = true, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             val next = compose.onNodeWithContentDescription(app.getString(R.string.shop_history_next))
             next.performScrollTo().assertIsNotEnabled()
             compose.onNodeWithContentDescription(app.getString(R.string.shop_history_previous)).performClick()

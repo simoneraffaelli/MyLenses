@@ -151,7 +151,6 @@
     <string name="shop_delivery_free">Gratis verzending</string>
     <string name="shop_delivery_paid">%1$s voor lenzen + %2$s verzendkosten</string>
     <string name="shop_delivery_unknown">%1$s exclusief verzending. Verzendkosten onbekend.</string>
-    <string name="shop_stock_unknown">Beschikbaarheid niet bevestigd</string>
     <string name="shop_observed">Gecontroleerd op %1$s</string>
     <string name="shop_empty_compare">Geen prijzen beschikbaar voor deze verpakking.</string>
     <string name="shop_empty">Geen actuele prijzen voor bezorging in Italië.</string>

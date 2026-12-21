@@ -20,10 +20,11 @@ internal class StoreReply(
     val body: String = "",
     val etag: String? = null,
     val noStore: Boolean = false,
-    val retryAfter: Long? = null
+    val retryAfter: Long? = null,
+    val ttlMillis: Long? = null
 )
 
-internal const val STORE_BASE_URL = "https://api.mylenses.app/v2/store/"
+internal const val STORE_BASE_URL = "https://api.mylenses.app/v3/store/"
 
 // No shared interceptors, disk cache, arbitrary URLs or redirects carrying the App Check header.
 internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTransport {
@@ -50,8 +51,10 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
         return StoreReply(
             code = response.code(),
             body = body?.use { it.string() }.orEmpty(),
-            etag = response.headers()["ETag"],
+            etag = response.headers().values("ETag").singleOrNull(),
             noStore = response.raw().cacheControl.noStore,
+            ttlMillis = response.headers().values("X-Store-Ttl-Ms").singleOrNull()
+                ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toLongOrNull(),
             retryAfter = response.headers()["Retry-After"]?.toLongOrNull()?.takeIf { it > 0 }
         )
     }

@@ -44,7 +44,12 @@ private val types = mapOf(
 
 @Composable
 internal fun classification(product: StoreProduct): String {
-    val labels = listOfNotNull(periods[product.replacement]) + product.lensTypes.mapNotNull { types[it] }
+    val replacement = when (product.replacement) {
+        "quarterly" -> R.string.catalog_quarterly
+        "annual" -> R.string.catalog_annual
+        else -> periods[product.replacement]
+    }
+    val labels = listOfNotNull(replacement) + product.lensTypes.mapNotNull { types[it] }
     return labels.map { stringResource(it) }.joinToString(" · ")
 }
 
@@ -120,7 +125,7 @@ internal fun FilterSheet(
             if (group == FilterGroup.ALL) SheetHeading(stringResource(facet.label))
             val choices = when (facet) {
                 FilterGroup.BRAND -> products.map { it.brand }.distinct().sorted().associateWith { it }
-                FilterGroup.PERIOD -> periods.filterKeys { k -> products.any { it.replacement == k } }
+                FilterGroup.PERIOD -> periods.filterKeys { k -> products.any { it.periodFilter == k } }
                     .mapValues { stringResource(it.value) }
                 FilterGroup.TYPE -> types.filterKeys { k -> products.any { k in it.lensTypes } }
                     .mapValues { stringResource(it.value) }
