@@ -154,7 +154,6 @@
     <string name="shop_delivery_free">Безкоштовна доставка</string>
     <string name="shop_delivery_paid">Лінзи %1$s + доставка %2$s</string>
     <string name="shop_delivery_unknown">%1$s без доставки. Вартість доставки невідома.</string>
-    <string name="shop_stock_unknown">Наявність не підтверджено</string>
     <string name="shop_observed">Перевірено %1$s</string>
     <string name="shop_empty_compare">Немає цін для цієї упаковки.</string>
     <string name="shop_empty">Немає актуальних цін для доставки в Італію.</string>

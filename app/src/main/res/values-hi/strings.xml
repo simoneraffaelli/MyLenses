@@ -146,7 +146,6 @@
     <string name="shop_delivery_free">मुफ़्त डिलीवरी</string>
     <string name="shop_delivery_paid">लेंस %1$s + डिलीवरी %2$s</string>
     <string name="shop_delivery_unknown">डिलीवरी के बिना %1$s। डिलीवरी का खर्च पता नहीं है।</string>
-    <string name="shop_stock_unknown">उपलब्धता की पुष्टि नहीं हुई है</string>
     <string name="shop_observed">%1$s को जाँचा गया</string>
     <string name="shop_empty_compare">इस पैक की कीमतें उपलब्ध नहीं हैं।</string>
     <string name="shop_empty">इटली में डिलीवरी के लिए ताज़ा कीमतें उपलब्ध नहीं हैं।</string>

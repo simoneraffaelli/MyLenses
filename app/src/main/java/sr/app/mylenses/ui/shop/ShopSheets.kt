@@ -44,6 +44,7 @@ internal fun ShopInformation(close: () -> Unit) {
         Text(stringResource(R.string.catalog_disclosure), style = MaterialTheme.typography.bodyLarge)
         SheetHeading(stringResource(R.string.catalog_best_meaning))
         Text(stringResource(R.string.catalog_scope), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.shop_comparison_rules), style = MaterialTheme.typography.bodyLarge)
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(painterResource(R.drawable.ic_indaco_shop), null, Modifier.size(20.dp))

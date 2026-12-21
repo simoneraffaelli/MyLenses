@@ -1,0 +1,10 @@
+<resources>
+    <string name="shop_price_current">Aktueller Preis</string>
+    <string name="shop_price_recheck">Erneut prüfen · Nicht in der Rangliste</string>
+    <string name="shop_comparison_rules">Für den besten Gesamtpreis zählen nur aktuelle Preise mit bekannten Versandkosten.</string>
+    <string name="catalog_quarterly">Dreimonatslinsen</string>
+    <string name="catalog_annual">Jahreslinsen</string>
+    <string name="shop_history_last">Letzter Preis %1$s</string>
+    <string name="shop_history_minimum">Tagestief %1$s</string>
+    <string name="favorite_merged">Mehrere Favoriten verweisen jetzt auf diese Packung. Du kannst sie unter „Favoriten“ einzeln entfernen.</string>
+</resources>

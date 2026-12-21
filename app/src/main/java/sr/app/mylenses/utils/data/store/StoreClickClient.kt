@@ -9,16 +9,17 @@ import okhttp3.RequestBody
 import okio.BufferedSink
 
 internal fun interface ClickTransport {
-    fun send(shopId: String, source: ClickSource, token: String): Boolean
+    fun send(shopId: String, source: ClickSource, revision: String, token: String): Boolean
 }
 
 // Called only on the release IO scope after the seller intent has succeeded.
 internal class StoreClickClient(private val factory: Call.Factory = storeHttpClient()) : ClickTransport {
-    override fun send(shopId: String, source: ClickSource, token: String): Boolean {
+    override fun send(shopId: String, source: ClickSource, revision: String, token: String): Boolean {
         val json = buildJsonObject {
             put("market", "IT")
             put("shop_id", shopId)
             put("source", source.key)
+            put("revision", revision)
         }.toString()
         val body = object : RequestBody() {
             override fun contentType() = "application/json".toMediaType()

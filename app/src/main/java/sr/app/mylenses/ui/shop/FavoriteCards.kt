@@ -41,9 +41,9 @@ import sr.app.mylenses.ui.theme.IndacoPanel
 import sr.app.mylenses.utils.data.repository.RepositoryManager
 import sr.app.mylenses.utils.data.store.StoreProduct
 
-private val preferences by lazy {
+internal val shopFavorites by lazy {
     FavoritePreferences(PreferenceDataStoreFactory.create {
-        MyLensesApp.instance.noBackupFilesDir.resolve("shop-favorites.preferences_pb")
+        MyLensesApp.instance.noBackupFilesDir.resolve(FAVORITES_FILE)
     })
 }
 
@@ -58,7 +58,7 @@ internal class FavoriteControls(
 internal fun favoriteControls(): FavoriteControls {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val data by preferences.state.collectAsStateWithLifecycle(initialValue = null)
+    val data by shopFavorites.state.collectAsStateWithLifecycle(initialValue = null)
     // Only subscribe while the user is in the shop and has explicitly chosen one saved format.
     val count = if (data?.linked != null) {
         val stocks = remember {
@@ -72,7 +72,7 @@ internal fun favoriteControls(): FavoriteControls {
     fun write(action: suspend FavoritePreferences.() -> Unit) {
         scope.launch {
             try {
-                preferences.action()
+                shopFavorites.action()
             } catch (_: IOException) {
                 Toast.makeText(context, R.string.save_error, Toast.LENGTH_SHORT).show()
             }
@@ -88,10 +88,13 @@ internal fun favoriteControls(): FavoriteControls {
 internal fun FavoriteAction(selection: Comparison, state: ShopState, controls: FavoriteControls) {
     val data = controls.data ?: return
     if (data.failed || selection.name.isBlank()) return
-    val brand = state.products.firstOrNull { it.id == selection.id }?.brand
-        ?: return
-    val item = FavoriteFormat(selection.id, selection.name, brand, selection.format)
-    val saved = data.entries.any { it.key == item.key }
+    val product = state.products.singleOrNull { it.id == selection.id } ?: return
+    if (product.options.none { it.format == selection.format }) return
+    val matches = data.matching(product, selection.format)
+    // Merged bookmarks must remain individually removable in Favorites.
+    if (matches.size > 1) return
+    val item = matches.singleOrNull() ?: FavoriteFormat(product.variantId, product.name, product.brand, selection.format)
+    val saved = matches.isNotEmpty()
     IconButton(onClick = { controls.save(item, !saved) }) {
         Icon(
             painterResource(if (saved) R.drawable.ic_indaco_saved else R.drawable.ic_indaco_save),
@@ -107,17 +110,23 @@ internal fun FavoriteFormatSheet(product: StoreProduct, controls: FavoriteContro
     ShopSheet(stringResource(R.string.catalog_save), close) {
         SheetHeading(product.name)
         for (option in product.options) {
-            val item = FavoriteFormat(product.id, product.name, product.brand, option.format)
-            val saved = data.entries.any { it.key == item.key }
+            val matches = data.matching(product, option.format)
+            val item = matches.singleOrNull() ?: FavoriteFormat(product.variantId, product.name, product.brand, option.format)
+            val saved = matches.isNotEmpty()
             Row(
-                Modifier.fillMaxWidth().toggleable(saved, role = Role.Checkbox) { controls.save(item, it) }
-                    .padding(vertical = 10.dp),
+                Modifier.fillMaxWidth().toggleable(saved, enabled = matches.size <= 1, role = Role.Checkbox) {
+                    controls.save(item, it)
+                }.padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(formatLabel(option.format), style = MaterialTheme.typography.titleMedium)
-                    option.best?.let { Caption(price(requireNotNull(it.totalCents)) + " · " + unitLabel(it)) }
+                    Text(formatLabel(option.format, product.options), style = MaterialTheme.typography.titleMedium)
+                    if (matches.size > 1) Caption(stringResource(R.string.favorite_merged))
+                    option.best?.let {
+                        Caption(price(requireNotNull(it.totalCents)) + " · " + unitLabel(it))
+                        QuoteStatus(it)
+                    }
                 }
                 Icon(
                     painterResource(if (saved) R.drawable.ic_indaco_saved else R.drawable.ic_indaco_save),
@@ -149,10 +158,9 @@ internal fun LazyListScope.favoriteItems(
     }
     if (entries.isEmpty()) item { Caption(stringResource(label)) }
     items(entries, key = { it.key }) { item ->
-        val selection = item.resolve(state.products)
         val linked = item == data.linked
-        val product = state.products.find { it.id == item.id }
-        val option = product?.options?.find { it.format == item.format }
+        val product = state.products.singleOrNull { it.id == item.id }
+        val option = product?.let(item::match)
         IndacoPanel {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,8 +169,12 @@ internal fun LazyListScope.favoriteItems(
                     }
                     Column(Modifier.weight(1f)) {
                         Text(product?.brand ?: item.brand, style = MaterialTheme.typography.bodyMedium)
-                        Text(selection?.name ?: item.name, style = MaterialTheme.typography.titleLarge)
-                        Text(formatLabel(item.format), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(product?.name ?: item.name, style = MaterialTheme.typography.titleLarge)
+                        if (product != null) Caption(classification(product))
+                        val packLabel = if (option != null) {
+                            formatLabel(option.format, product.options)
+                        } else formatLabel(item.format)
+                        Text(packLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { controls.save(item, false) }) {
                         Icon(painterResource(R.drawable.ic_indaco_saved), stringResource(R.string.favorite_remove),
@@ -176,17 +188,18 @@ internal fun LazyListScope.favoriteItems(
                         Text(pluralStringResource(R.plurals.favorite_low, count, count))
                     }
                 }
-                if (selection != null) {
-                    option?.best?.let { best ->
+                if (product != null && option != null) {
+                    option.best?.let { best ->
                         HorizontalDivider()
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(price(requireNotNull(best.totalCents)), style = MaterialTheme.typography.titleLarge)
                             if (option.discounted) DropBadge()
                         }
                         Caption(stringResource(R.string.shop_delivered) + " · " + unitLabel(best))
+                        QuoteStatus(best)
                         if (option.discounted) option.usualCents?.let { Caption(stringResource(R.string.catalog_usual, price(it))) }
                     }
-                    Button(onClick = { compare(selection) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { compare(product.select(option)) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.shop_compare))
                         Icon(painterResource(R.drawable.ic_indaco_next), null)
                     }

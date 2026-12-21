@@ -37,7 +37,8 @@ internal class StoreSearch(
 internal data class StoreKey(
     val endpoint: StoreEndpoint,
     val productId: String?,
-    val params: Map<String, String>
+    val params: Map<String, String>,
+    val formatId: String? = null
 ) {
     val cacheable get() = endpoint != StoreEndpoint.MARKETS && endpoint != StoreEndpoint.DETAIL &&
         "q" !in params && "brand" !in params
@@ -51,7 +52,7 @@ internal class StoreRequest<T> private constructor(
     init {
         require(key.productId == null || key.productId.matches(PRODUCT_ID))
         key.params["revision"]?.let { require(it.matches(REVISION)) }
-        key.params["shop"]?.let { require(it.matches(Regex("[a-z0-9_-]{1,48}"))) }
+        key.params["shop"]?.let { require(it.matches(PRODUCT_ID)) }
     }
 
     fun next(offset: Int, revision: String): StoreRequest<T> {
@@ -59,9 +60,6 @@ internal class StoreRequest<T> private constructor(
         val params = key.params + mapOf("offset" to offset.toString(), "revision" to revision)
         return StoreRequest(key.copy(params = params), serializer)
     }
-
-    fun restart(): StoreRequest<T> =
-        StoreRequest(key.copy(params = key.params - "offset" - "revision"), serializer)
 
     companion object {
         val REVISION = Regex("[a-f0-9]{64}")
@@ -72,7 +70,7 @@ internal class StoreRequest<T> private constructor(
             StoreKey(StoreEndpoint.FILTERS, null, params(market)), serializer<StoreFilters>()
         )
 
-        fun product(market: String, productId: String, revision: String? = null) = StoreRequest(
+        fun product(market: String, productId: String, revision: String) = StoreRequest(
             StoreKey(StoreEndpoint.DETAIL, productId, params(market, revision)), serializer<StoreDetail>()
         )
 
@@ -94,7 +92,7 @@ internal class StoreRequest<T> private constructor(
             evidence: DealEvidence = DealEvidence.ANY,
             sort: DealSort = DealSort.VALUE,
             limit: Int = 10,
-            revision: String? = null
+            revision: String
         ): StoreRequest<StorePage<StoreDeal>> {
             val query = params(market, revision, limit, search, shop) + mapOf(
                 "profile" to profile.name.lowercase(),
@@ -111,8 +109,8 @@ internal class StoreRequest<T> private constructor(
             shop: String? = null,
             delivery: Delivery? = null,
             sort: OfferSort = OfferSort.TOTAL,
-            limit: Int = 25,
-            revision: String? = null
+            limit: Int? = 25,
+            revision: String
         ): StoreRequest<StorePage<StoreOffer>> {
             val query = buildMap {
                 putAll(params(market, revision, limit, shop = shop))
@@ -121,7 +119,7 @@ internal class StoreRequest<T> private constructor(
                 put("sort", sort.name.lowercase())
                 delivery?.let { put("delivery", it.name.lowercase()) }
             }
-            return StoreRequest(StoreKey(StoreEndpoint.OFFERS, productId, query), serializer())
+            return StoreRequest(StoreKey(StoreEndpoint.OFFERS, productId, query, format.formatId), serializer())
         }
 
         private fun params(

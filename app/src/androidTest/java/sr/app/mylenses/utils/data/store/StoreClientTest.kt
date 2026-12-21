@@ -16,14 +16,18 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StoreClientTest {
+    private val shop = "76385e02-1faf-4b58-8976-b1f720685bb7"
+    private val variant = "fadc8305-d8bf-4807-acea-04eab67cd894"
+    private val revision = "a".repeat(64)
+
     @Test
-    fun sellerClickIsASingleAuthenticatedPostWithOnlyThreeFields() {
+    fun sellerClickIsASingleAuthenticatedPostWithCurrentRevision() {
         var attempts = 0
         val client = StoreClickClient(storeHttpClient().newBuilder().addInterceptor { chain ->
             val request = chain.request()
             attempts++
             assertEquals("POST", request.method)
-            assertEquals("https://api.mylenses.app/v2/store/clicks", request.url.toString())
+            assertEquals("https://api.mylenses.app/v3/store/clicks", request.url.toString())
             assertEquals(setOf("X-Firebase-AppCheck"), request.headers.names())
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
             val body = checkNotNull(request.body)
@@ -31,12 +35,32 @@ class StoreClientTest {
             assertEquals("application/json", body.contentType().toString())
             val buffer = Buffer()
             body.writeTo(buffer)
-            assertEquals("""{"market":"IT","shop_id":"mille","source":"deals"}""", buffer.readUtf8())
+            assertEquals("""{"market":"IT","shop_id":"$shop","source":"deals","revision":"$revision"}""", buffer.readUtf8())
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                 .code(204).message("No Content").body("".toResponseBody()).build()
         }.build())
-        assertTrue(client.send("mille", ClickSource.DEALS, "test-only"))
+        assertTrue(client.send(shop, ClickSource.DEALS, revision, "test-only"))
         assertEquals(1, attempts)
+    }
+
+    @Test
+    fun leaseHeaderIsReadOn200And304WithoutInventingAMissingValue() = runBlocking {
+        var index = 0
+        val client = StoreClient(storeHttpClient().newBuilder().addInterceptor { chain ->
+            val response = Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(if (index == 0) 200 else 304).message("OK").body("".toResponseBody())
+            when (index++) {
+                0 -> response.header("X-Store-Ttl-Ms", "60000")
+                1 -> response.header("X-Store-Ttl-Ms", "7")
+                2 -> response.header("X-Store-Ttl-Ms", "-1")
+                3 -> response.addHeader("X-Store-Ttl-Ms", "8").addHeader("X-Store-Ttl-Ms", "9")
+            }
+            response.build()
+        }.build())
+        for (expected in listOf(60000L, 7L, null, null, null)) {
+            val reply = client.get(StoreRequest.products("IT").key, "test-only", null)
+            assertEquals(expected, reply.ttlMillis)
+        }
     }
 
     @Test
@@ -63,9 +87,9 @@ class StoreClientTest {
         val queries = listOf(
             StoreRequest.markets(), StoreRequest.filters("IT"),
             StoreRequest.products("IT", StoreSearch(query = "Bausch & Lomb")),
-            StoreRequest.deals("IT", evidence = DealEvidence.BOTH),
-            StoreRequest.product("IT", "id-1"),
-            StoreRequest.offers("IT", "id-1", StoreFormat(30, 2), delivery = Delivery.FREE)
+            StoreRequest.deals("IT", evidence = DealEvidence.BOTH, revision = revision),
+            StoreRequest.product("IT", variant, revision),
+            StoreRequest.offers("IT", variant, StoreFormat(30, 2, variant), delivery = Delivery.FREE, revision = revision)
         )
         for (request in queries) {
             val reply = client.get(request.key, "test-only", if (request.key.cacheable) "W/\"tag\"" else null)
@@ -74,8 +98,8 @@ class StoreClientTest {
             assertEquals(25L, reply.retryAfter)
             assertEquals("attestation_unavailable", StoreDecoder.errorCode(reply))
         }
-        val paths = listOf("markets", "filters", "products", "deals", "products/id-1", "products/id-1/offers")
-        assertEquals(paths.map { "/v2/store/$it" }, seen.map { it.url.encodedPath })
+        val paths = listOf("markets", "filters", "products", "deals", "products/$variant", "products/$variant/offers")
+        assertEquals(paths.map { "/v3/store/$it" }, seen.map { it.url.encodedPath })
         seen.forEachIndexed { index, request ->
             assertEquals("GET", request.method)
             assertEquals("https", request.url.scheme)

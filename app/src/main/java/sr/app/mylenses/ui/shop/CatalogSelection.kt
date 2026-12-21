@@ -18,14 +18,14 @@ internal data class CatalogSelection(
 
     fun matches(product: StoreProduct): Boolean =
         (brands.isEmpty() || product.brand in brands) &&
-            (periods.isEmpty() || product.replacement in periods) &&
+            (periods.isEmpty() || product.periodFilter in periods) &&
             product.lensTypes.containsAll(types) &&
             (!drops || product.options.any { it.discounted })
 
     // A selected chip must always be removable, including after a catalog refresh.
     fun restrictTo(products: List<StoreProduct>) = copy(
         brands = brands.intersect(products.map { it.brand }.toSet()),
-        periods = periods.intersect(products.mapNotNull { it.replacement }.toSet()),
+        periods = periods.intersect(products.map { it.periodFilter }.toSet()),
         types = types.intersect(products.flatMap { it.lensTypes }.toSet())
     )
 }
@@ -33,7 +33,12 @@ internal data class CatalogSelection(
 internal val StoreOption.discounted: Boolean
     get() = best != null && usualCents != null && usualCents > best.amountCents
 
-internal val StoreOption.format get() = StoreFormat(pack, boxes)
+internal val StoreOption.format get() = StoreFormat(pack, boxes, formatId)
+
+internal val StoreProduct.periodFilter get() = when (replacement) {
+    "quarterly", "annual" -> "other"
+    else -> replacement
+}
 
 internal fun StoreProduct.select(option: StoreOption) = Comparison(id, name, option.format)
 

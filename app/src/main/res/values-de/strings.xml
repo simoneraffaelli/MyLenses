@@ -151,7 +151,6 @@
     <string name="shop_delivery_free">Kostenloser Versand</string>
     <string name="shop_delivery_paid">%1$s für Linsen + %2$s Versand</string>
     <string name="shop_delivery_unknown">%1$s ohne Versand. Versandkosten unbekannt.</string>
-    <string name="shop_stock_unknown">Verfügbarkeit unbestätigt</string>
     <string name="shop_observed">Geprüft am %1$s</string>
     <string name="shop_empty_compare">Für diese Packung sind keine Preise verfügbar.</string>
     <string name="shop_empty">Keine aktuellen Preise für die Lieferung nach Italien.</string>

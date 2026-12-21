@@ -20,8 +20,12 @@
     <string name="shop_delivery_free">Spedizione gratuita</string>
     <string name="shop_delivery_paid">%1$s di prodotto + %2$s di spedizione</string>
     <string name="shop_delivery_unknown">%1$s senza spedizione. Costo di consegna sconosciuto.</string>
-    <string name="shop_stock_unknown">Disponibilità da verificare</string>
-    <string name="shop_observed">Rilevato il %1$s</string>
+    <string name="shop_price_current">Prezzo aggiornato</string>
+    <string name="shop_price_recheck">Da ricontrollare · Escluso dalla classifica</string>
+    <string name="shop_comparison_rules">Per il miglior totale consideriamo solo i prezzi aggiornati con costi di spedizione noti.</string>
+    <string name="catalog_quarterly">Trimestrali</string>
+    <string name="catalog_annual">Annuali</string>
+    <string name="shop_observed">Controllato il %1$s</string>
     <string name="shop_empty_compare">Nessun prezzo disponibile per questa confezione.</string>
     <string name="shop_empty">Nessun prezzo aggiornato per la consegna in Italia.</string>
     <string name="shop_disabled">Confronto prezzi sospeso in Italia.</string>
