@@ -49,6 +49,10 @@ internal class StoreRepository(
 
     suspend fun clearCache() = mutex.withLock { cache.clear() }
 
+    suspend fun discardRevision(revision: String) {
+        mutex.withLock { cache.entries.removeAll { it.value.revision == revision } }
+    }
+
     suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> = load(request, elapsedMillis())
 
     private suspend fun <T> load(request: StoreRequest<T>, start: Long): StoreResult<T> = withContext(Dispatchers.IO) {

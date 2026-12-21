@@ -55,6 +55,7 @@ internal class ShopViewModel(
     private var renewal: Job? = null
     private var deadline = 0L
     private var returnToSeller: Comparison? = null
+    private var catalogView = Any()
 
     fun start() {
         if (active) return
@@ -86,6 +87,7 @@ internal class ShopViewModel(
             val pending = previous.state.copy(busy = true, comparison = selection, offers = emptyList())
             if (!state.compareAndSet(previous.state, pending)) return
         } else if (!renew) {
+            catalogView = Any()
             clear(ShopState(busy = true))
         }
         val visible = state.value
@@ -106,6 +108,7 @@ internal class ShopViewModel(
                 try {
                     val result = reader.load(selection)
                     if (state.value.context != null && !current()) throw ReadFailure(StoreError.EXPIRED)
+                    if (renew || !first) catalogView = Any()
                     display(result)
                     return@launch
                 } catch (closed: ClosedMarket) {
@@ -167,9 +170,24 @@ internal class ShopViewModel(
             if (shown !== state.value) return@launch
             if (checked.deadline < deadline || checked.state.context != context) display(checked)
             val url = sellerUrl(offer) ?: return@launch
+            val openedView = catalogView
             if (!open(url)) return@launch
             returnToSeller = shown.comparison
-            source.clicks?.opened(offer.shopId, ClickSource.CATALOG, context.revision)
+            source.clicks?.opened(offer.shopId, ClickSource.CATALOG, context.revision) {
+                rejectIncompatibleClick(openedView, context.revision)
+            }
+        }
+    }
+
+    private fun rejectIncompatibleClick(openedView: Any, revision: String) {
+        viewModelScope.launch {
+            // An earlier handoff may return after a fresh load, even at the same revision.
+            if (catalogView !== openedView) return@launch
+            returnToSeller = null
+            if (active && state.value.context?.revision == revision) {
+                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
+            }
+            source.discardRevision(revision)
         }
     }
 

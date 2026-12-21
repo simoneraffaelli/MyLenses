@@ -21,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import sr.app.mylenses.utils.data.store.ClickResult
 import sr.app.mylenses.utils.data.store.ClickSource
 import sr.app.mylenses.utils.data.store.ClickTransport
 import sr.app.mylenses.utils.data.store.FakeClickPreferences
@@ -129,6 +130,7 @@ class ShopViewModelTest {
             ClickTransport { shop, origin, revision, _ ->
                 assertEquals(source.revision, revision)
                 seen.add(shop to origin)
+                ClickResult.COUNTED
             }, backgroundScope
         )
         source.clicks = clicks
@@ -189,6 +191,88 @@ class ShopViewModelTest {
         model.compare(selection)
         runCurrent()
         return state.offers.single()
+    }
+
+    private fun TestScope.countClicks(post: () -> ClickResult) {
+        val clicks = StoreClicks(
+            FakeClickPreferences(), StoreTokenSource { "test" }, ClickTransport { _, _, _, _ -> post() },
+            backgroundScope
+        )
+        source.clicks = clicks
+        runCurrent()
+        clicks.setEnabled(true)
+        runCurrent()
+    }
+
+    @Test
+    fun incompatibleClickWithdrawsTheViewAndCacheWithoutRepeatingTheVisit() = runShopTest {
+        var posts = 0
+        var opened = 0
+        countClicks {
+            posts++
+            ClickResult.INCOMPATIBLE
+        }
+        val offer = selectLiveOffer()
+        model.openSeller(offer) { ++opened == 1 }
+        runCurrent()
+        assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
+        assertNull(model.sellerUrl(offer))
+        assertEquals(listOf(source.revision), source.discarded)
+        advanceTimeBy(31_000)
+        model.stop()
+        model.start()
+        runCurrent()
+        assertNull(state.comparison)
+        assertEquals(1, opened)
+        assertEquals(1, posts)
+    }
+
+    @Test
+    fun aFailedCounterWithConfirmedContractLeavesTheCatalogOpen() = runShopTest {
+        countClicks { ClickResult.FAILED }
+        val offer = selectLiveOffer()
+        model.openSeller(offer) { true }
+        runCurrent()
+        assertEquals(offer.url, model.sellerUrl(offer))
+        assertTrue(source.discarded.isEmpty())
+        assertNull(state.failure)
+    }
+
+    @Test
+    fun aLateIncompatibleClickCannotCloseAFreshViewOfTheSameRevision() = runShopTest {
+        var posts = 0
+        countClicks {
+            posts++
+            // Re-enter while the reply to the old handoff is pending.
+            model.stop()
+            model.start()
+            ClickResult.INCOMPATIBLE
+        }
+        val offer = selectLiveOffer()
+        model.openSeller(offer) { true }
+        runCurrent()
+        assertEquals(1, posts)
+        assertEquals(source.revision, state.context?.revision)
+        assertEquals(offer.url, model.sellerUrl(offer))
+        assertTrue(source.discarded.isEmpty())
+        assertNull(state.failure)
+    }
+
+    @Test
+    fun aClickRejectionWhileStoppedForgetsTheComparisonBeforeTheNextVisit() = runShopTest {
+        countClicks {
+            model.stop()
+            ClickResult.INCOMPATIBLE
+        }
+        val offer = selectLiveOffer()
+        model.openSeller(offer) { true }
+        runCurrent()
+        assertEquals(listOf(source.revision), source.discarded)
+        assertTrue(state.products.isEmpty())
+        model.start()
+        runCurrent()
+        assertNull(state.comparison)
     }
 
     @Test
@@ -472,7 +556,10 @@ class ShopViewModelTest {
         val seen = mutableListOf<String>()
         val clicks = StoreClicks(
             FakeClickPreferences(), StoreTokenSource { "test" },
-            ClickTransport { shop, _, _, _ -> seen.add(shop) }, backgroundScope
+            ClickTransport { shop, _, _, _ ->
+                seen.add(shop)
+                ClickResult.COUNTED
+            }, backgroundScope
         )
         source.clicks = clicks
         source.enableLive()
@@ -827,6 +914,12 @@ class ShopViewModelTest {
         override var mode = "offline"
         override var enabled = true
         override var clicks: StoreClicks? = null
+        val discarded = mutableListOf<String>()
+
+        override suspend fun discardRevision(revision: String) {
+            discarded.add(revision)
+        }
+
         var livePayload = false
         var marketPublication: Boolean? = null
         var pagePublication: Boolean? = null

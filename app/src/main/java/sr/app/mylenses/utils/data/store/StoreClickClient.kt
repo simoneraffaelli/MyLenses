@@ -11,13 +11,15 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okio.BufferedSink
 
+internal enum class ClickResult { COUNTED, FAILED, INCOMPATIBLE }
+
 internal fun interface ClickTransport {
-    fun send(shopId: String, source: ClickSource, revision: String, token: String): Boolean
+    fun send(shopId: String, source: ClickSource, revision: String, token: String): ClickResult
 }
 
 // Called only on the release IO scope after the seller intent has succeeded.
 internal class StoreClickClient(private val factory: Call.Factory = storeHttpClient()) : ClickTransport {
-    override fun send(shopId: String, source: ClickSource, revision: String, token: String): Boolean {
+    override fun send(shopId: String, source: ClickSource, revision: String, token: String): ClickResult {
         val json = buildJsonObject {
             put("market", "IT")
             put("shop_id", shopId)
@@ -38,8 +40,11 @@ internal class StoreClickClient(private val factory: Call.Factory = storeHttpCli
             .post(body)
             .build()
         return factory.newCall(request).execute().use {
-            it.code == 200 && it.headers.values(STORE_CONTRACT_HEADER).singleOrNull() == STORE_CONTRACT &&
-                confirmed(it.body.string())
+            when {
+                it.headers.values(STORE_CONTRACT_HEADER).singleOrNull() != STORE_CONTRACT -> ClickResult.INCOMPATIBLE
+                it.code == 200 && confirmed(it.body.string()) -> ClickResult.COUNTED
+                else -> ClickResult.FAILED
+            }
         }
     }
 

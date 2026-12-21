@@ -41,7 +41,7 @@ class StoreClientTest {
                 .code(200).message("OK").header("X-Store-Contract", "1")
                 .body("""{"ok":true}""".toResponseBody()).build()
         }.build())
-        assertTrue(client.send(shop, ClickSource.DEALS, revision, "test-only"))
+        assertEquals(ClickResult.COUNTED, client.send(shop, ClickSource.DEALS, revision, "test-only"))
         assertEquals(1, attempts)
     }
 
@@ -64,7 +64,7 @@ class StoreClientTest {
             val reply = client.get(StoreRequest.markets().key, "test-only", null)
             assertEquals(confirmations.singleOrNull(), reply.contract)
             val clicked = StoreClickClient(factory).send(shop, ClickSource.DEALS, revision, "test-only")
-            assertFalse(clicked)
+            assertEquals(ClickResult.INCOMPATIBLE, clicked)
             assertEquals(2, attempts)
         }
     }
@@ -77,7 +77,7 @@ class StoreClientTest {
                     .code(200).message("OK").header("X-Store-Contract", "1")
                     .body(invalid.toResponseBody()).build()
             }.build())
-            assertFalse(client.send(shop, ClickSource.DEALS, revision, "test-only"))
+            assertEquals(ClickResult.FAILED, client.send(shop, ClickSource.DEALS, revision, "test-only"))
         }
     }
 

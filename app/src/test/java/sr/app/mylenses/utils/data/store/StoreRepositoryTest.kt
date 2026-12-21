@@ -81,6 +81,19 @@ class StoreRepositoryTest {
     }
 
     @Test
+    fun aContractFailureOnlyDropsValidatorsOfTheAffectedRevision() = runTest {
+        replies += ok(body("first"), TAG)
+        read(products)
+        repository.discardRevision("f".repeat(64))
+        replies += ok(body("first"), TAG)
+        read(products)
+        repository.discardRevision(revision)
+        replies += ok(body("first"), TAG)
+        read(products)
+        assertEquals(listOf(null, TAG, null), validators)
+    }
+
+    @Test
     fun cacheExpiresFromStartOfAttestationEvenWhenTheWallClockStandsStill() = runTest {
         val store = StoreRepository(
             transport = { _, _, tag ->
