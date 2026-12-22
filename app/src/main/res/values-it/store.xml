@@ -10,7 +10,7 @@
     <string name="shop_search">Marca o modello</string>
     <string name="shop_clear">Cancella ricerca</string>
     <string name="shop_loading">Controllo dei prezzi in corso…</string>
-    <string name="shop_no_matches">Nessuna corrispondenza tra i risultati caricati.</string>
+    <string name="shop_no_matches">Nessuna lente in catalogo corrisponde alla ricerca.</string>
     <string name="shop_compare">Confronta prezzi</string>
     <string name="shop_format">%1$s da %2$s</string>
     <string name="shop_unknown">Totale da verificare</string>

@@ -35,4 +35,14 @@
     <string name="catalog_stores">Comparar tiendas</string>
     <string name="catalog_save">Formato favorito</string>
     <string name="catalog_done">Listo</string>
+    <string name="catalog_search_privacy">Solo MyLenses recibe búsquedas válidas. Omite la graduación.</string>
+    <string name="catalog_invalid_query">Búsqueda no enviada. Escribe una marca o modelo sin graduación, con un máximo de 80 caracteres.</string>
+    <string name="catalog_position_updated">Esta lente ya no está en la lista. Se muestra el resultado más cercano.</string>
+    <string name="catalog_previous">Ver lentes anteriores</string>
+    <string name="catalog_next">Ver más lentes</string>
+    <string name="catalog_format_withdrawn">Este formato ya no está en el catálogo.</string>
+    <string name="catalog_counting">Contando resultados…</string>
+    <string name="catalog_brand_limit">Puedes elegir hasta %1$d marcas. Quita una para añadir otra.</string>
+    <string name="catalog_results">Resultados (%1$d)</string>
+    <string name="shop_no_matches">No hay lentes en el catálogo que coincidan con la búsqueda.</string>
 </resources>

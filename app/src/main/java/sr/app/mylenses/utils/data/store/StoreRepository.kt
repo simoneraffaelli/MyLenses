@@ -18,11 +18,21 @@ import kotlin.coroutines.CoroutineContext
 
 // A complete catalog read can span many requests. The IO worker must be able to
 // withdraw a visible snapshot before its continuation can be cancelled on main.
-internal class StoreValidation(val withdraw: () -> Unit) : AbstractCoroutineContextElement(Key) {
+internal class StoreValidation(
+    private val retainOnNetwork: Boolean = false,
+    val withdraw: () -> Unit
+) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<StoreValidation>
 
     var refreshed = false
         private set
+
+    fun rejected(result: StoreResult<*>) {
+        if (retainOnNetwork && !refreshed && result is StoreResult.Failure &&
+            (result.reason == StoreError.NETWORK || result.reason == StoreError.RATE_LIMITED)
+        ) return
+        withdraw()
+    }
 
     fun beginRefresh(): Boolean {
         if (refreshed) return false
@@ -58,19 +68,24 @@ internal class StoreRepository(
     private suspend fun <T> load(request: StoreRequest<T>, start: Long): StoreResult<T> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val validation = currentCoroutineContext()[StoreValidation]
-            cooldown?.remaining(clock.instant())?.let {
+            if (!enabled()) {
                 validation?.withdraw()
+                return@withLock fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+            }
+            cooldown?.remaining(elapsedMillis())?.let {
+                validation?.rejected(it)
                 return@withLock it
             }
             val result = try {
                 fetch(request, validation, start)
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
-                validation?.withdraw()
+                val denied = fail(StoreResult.Failure(StoreError.NETWORK))
+                validation?.rejected(denied)
                 w(LogEvent.STORE_NETWORK, failure)
-                return@withLock fail(StoreResult.Failure(StoreError.NETWORK))
+                return@withLock denied
             }
-            if (result !is StoreResult.Loaded) validation?.withdraw()
+            if (result !is StoreResult.Loaded) validation?.rejected(result)
             // Report only the final failure, never a request, a response body or a token.
             if (result is StoreResult.Failure) w(result.reason.logEvent())
             result
@@ -91,6 +106,7 @@ internal class StoreRepository(
             val key = request.key
             val token = tokens.token(forceRefresh)
                 ?: return fail(StoreResult.Failure(StoreError.ATTESTATION_FAILED))
+            currentCoroutineContext().ensureActive()
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             forceRefresh = false
             val saved = cache[key]?.takeIf { !unconditional && it.valid(clock.instant(), elapsedMillis()) }
@@ -107,6 +123,8 @@ internal class StoreRepository(
                     refreshed = true
                     forceRefresh = true
                 }
+                reply.code == 304 && key.privateLookup ->
+                    return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
                 reply.code == 304 -> {
                     if (saved != null && !reply.noStore && saved.valid(now, elapsedMillis()) &&
                         reply.etag == saved.etag
@@ -117,6 +135,9 @@ internal class StoreRepository(
                     if (unconditional) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
                     unconditional = true
                 }
+                reply.code == 200 && key.privateLookup && key.params["view"] == "catalog" &&
+                    (!reply.noStore || reply.etag != null) ->
+                    return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
                 reply.code == 200 -> return decode(request, reply, reply.body, now, start)
                 else -> return fail(StoreDecoder.error(reply))
             }
@@ -166,7 +187,8 @@ internal class StoreRepository(
     private fun fail(error: StoreResult.Failure): StoreResult.Failure {
         cache.clear()
         error.retryAfterSeconds?.let {
-            cooldown = Cooldown(error.reason, clock.instant().plusSeconds(it.coerceAtMost(Int.MAX_VALUE.toLong())))
+            // Retry-After is relative to receipt. Neither wall-clock corrections nor a cache clear end it.
+            cooldown = Cooldown(error.reason, elapsedMillis() + it.coerceAtMost(Int.MAX_VALUE.toLong()) * 1_000L)
         }
         return error
     }
@@ -181,11 +203,10 @@ internal class StoreRepository(
         fun valid(now: Instant, elapsed: Long) = now < expiresAt && elapsed < deadline
     }
 
-    private class Cooldown(val reason: StoreError, val until: Instant) {
-        fun remaining(now: Instant): StoreResult.Failure? {
-            if (!now.isBefore(until)) return null
-            val seconds = java.time.Duration.between(now, until)
-            return StoreResult.Failure(reason, seconds.seconds + if (seconds.nano == 0) 0 else 1)
+    private class Cooldown(val reason: StoreError, val until: Long) {
+        fun remaining(now: Long): StoreResult.Failure? {
+            if (now >= until) return null
+            return StoreResult.Failure(reason, (until - now + 999L) / 1_000L)
         }
     }
 }

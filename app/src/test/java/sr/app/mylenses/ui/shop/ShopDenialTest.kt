@@ -48,12 +48,13 @@ class ShopDenialTest {
     private val time = dispatcher.scheduler
     private val clock = Clock.fixed(StoreExamples.now, ZoneOffset.UTC)
     private val large = StoreExamples.option(90, 4900)
-    private val product = StoreExamples.alba.copy(options = StoreExamples.alba.options + large)
+    private val product = StoreExamples.alba.copy(options = StoreExamples.alba.options + large,
+        brandKey = "cw5Dm_m0QxSfS9FO4t_6Uw")
     private val products = JsonObject(StoreExamples.data.getValue("first").jsonObject.toMutableMap().apply {
         put("total", JsonPrimitive(1))
-        put("limit", JsonPrimitive(100))
+        put("limit", JsonPrimitive(25))
         put("next_offset", JsonNull)
-        put("items", JsonArray(listOf(Json.encodeToJsonElement(product))))
+        put("items", JsonArray(listOf(Json { encodeDefaults = true }.encodeToJsonElement(product))))
     }).toString()
     private val detail = JsonObject(StoreExamples.data.getValue("detail").jsonObject +
         ("product" to Json.encodeToJsonElement(product.withoutPrices()))).toString()

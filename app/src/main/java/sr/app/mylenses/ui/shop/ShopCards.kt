@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,7 +57,7 @@ internal fun ProductCard(
     val controls = favorites.data
     IndacoPanel {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(R.string.shop_compare)) {
+            Modifier.fillMaxWidth().testTag("shop-product-${product.id}").clickable(role = Role.Button, onClickLabel = stringResource(R.string.shop_compare)) {
                 compare(product.select(option))
             }.padding(start = 14.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)

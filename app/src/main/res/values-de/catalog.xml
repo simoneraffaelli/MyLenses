@@ -35,4 +35,14 @@
     <string name="catalog_stores">Anbieter vergleichen</string>
     <string name="catalog_save">Bevorzugte Packungsgröße</string>
     <string name="catalog_done">Fertig</string>
+    <string name="catalog_search_privacy">Nur MyLenses erhält gültige Suchanfragen. Lass die Sehstärke weg.</string>
+    <string name="catalog_invalid_query">Suche nicht gesendet. Gib eine Marke oder ein Modell ohne Sehstärke ein, höchstens 80 Zeichen.</string>
+    <string name="catalog_position_updated">Diese Linse ist nicht mehr gelistet. Der nächstliegende Treffer wird angezeigt.</string>
+    <string name="catalog_previous">Vorherige Linsen anzeigen</string>
+    <string name="catalog_next">Weitere Linsen anzeigen</string>
+    <string name="catalog_format_withdrawn">Diese Packung ist nicht mehr im Katalog.</string>
+    <string name="catalog_counting">Treffer werden gezählt…</string>
+    <string name="catalog_brand_limit">Du kannst bis zu %1$d Marken auswählen. Entferne eine, um eine andere hinzuzufügen.</string>
+    <string name="catalog_results">Treffer (%1$d)</string>
+    <string name="shop_no_matches">Keine passende Linse im Katalog.</string>
 </resources>

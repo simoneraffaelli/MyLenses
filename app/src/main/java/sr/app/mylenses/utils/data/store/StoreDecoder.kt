@@ -1,7 +1,9 @@
 package sr.app.mylenses.utils.data.store
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.DateTimeException
@@ -80,10 +82,10 @@ internal object StoreDecoder {
             require(context.market == (key.params["market"] ?: "IT") && context.market == "IT")
             require(context.publishable && context.mode == "catalog" && context.currency == "EUR")
             require(context.revision.matches(StoreRequest.REVISION))
-            if (context.status != MarketStatus.READY) return StoreResult.Inactive(context)
             if (key.params["revision"]?.let { it != context.revision } == true) {
                 return StoreResult.Failure(StoreError.CATALOG_CHANGED)
             }
+            if (context.status != MarketStatus.READY) return StoreResult.Inactive(context)
             val asOf = instant(context.asOf)
             require(asOf < context.expiresAt)
             if (now >= context.expiresAt) return StoreResult.Failure(StoreError.EXPIRED)
@@ -92,7 +94,8 @@ internal object StoreDecoder {
                 is StoreMarkets -> require(data.publishable && data.items.singleOrNull() ==
                     StoreMarket(context.market, context.currency, context.status))
                 is StoreDetail -> require(data.product.id == key.productId && data.product.withoutPrices() == data.product)
-                is StorePage<*> -> validatePage(data, key)
+                is StorePage<*> -> validatePage(data, key, root.jsonObject)
+                is StoreFilters -> if (key.params["view"] == "catalog") validateFilters(data, root.jsonObject)
             }
             // The context normally expires first. Clip it defensively to every visible price.
             var expiry = context.expiresAt
@@ -122,9 +125,26 @@ internal object StoreDecoder {
         }
     }
 
-    private fun validatePage(page: StorePage<*>, key: StoreKey) {
+    private fun validateFilters(filters: StoreFilters, root: JsonObject) {
+        require(root.keys.containsAll(listOf("brand_options", "frequencies", "types", "has_drops", "total")))
+        require(filters.total >= 0)
+        require(filters.brandOptions.distinctBy { it.key }.size == filters.brandOptions.size)
+        require(filters.brandOptions.map { it.label }.toSet() == filters.brands.toSet())
+        require(filters.frequencies == STORE_FREQUENCIES.filter { it in filters.frequencies })
+        require(filters.types == STORE_TYPES.filter { it in filters.types })
+        require(filters.brandOptions.isNotEmpty() && filters.frequencies.isNotEmpty() && filters.types.isNotEmpty())
+    }
+
+    private fun validatePage(page: StorePage<*>, key: StoreKey, root: JsonObject) {
         val params = key.params
-        require(page.offset == (params["offset"]?.toInt() ?: 0) && page.limit?.toString() == params["limit"])
+        val requested = params["offset"]?.toInt() ?: 0
+        if ("ids" in params) {
+            require(page.offset == 0 && page.limit == 25 && page.total == page.count && page.nextOffset == null)
+        } else {
+            require("missing_ids" !in root)
+            require(page.limit?.toString() == params["limit"])
+            if ("anchor" !in params) require(page.offset == requested)
+        }
         require(page.productId == key.productId && page.sort == params["sort"])
         require(page.profile == params["profile"] && page.evidence == params["evidence"])
         when (key.endpoint) {
@@ -132,10 +152,56 @@ internal object StoreDecoder {
                 require(item is StoreOffer && item.variantId == key.productId)
                 require(item.pack.toString() == params["pack"] && item.boxes.toString() == params["boxes"])
             }
-            StoreEndpoint.PRODUCTS -> for (item in page.items) {
-                require(item is StoreProduct && item.options.all { (it.best != null) == (it.deliveredSellers > 0) })
+            StoreEndpoint.PRODUCTS -> {
+                val products = page.items.map { item ->
+                    require(item is StoreProduct && item.options.all { (it.best != null) == (it.deliveredSellers > 0) })
+                    item
+                }
+                require(products.distinctBy { it.id }.size == products.size)
+                if (params["view"] == "catalog") validateCatalog(page, products, key, root, requested)
             }
             else -> Unit
+        }
+    }
+
+    private fun validateCatalog(
+        page: StorePage<*>,
+        products: List<StoreProduct>,
+        key: StoreKey,
+        root: JsonObject,
+        requested: Int
+    ) {
+        val params = key.params
+        val ids = products.map { it.id }
+        require(products.all { it.brandKey != null && it.matchesSelection(params) })
+        // A missing nullable field is not a verified absence of a price.
+        for (row in requireNotNull(root["items"]).jsonArray) {
+            for (option in requireNotNull(row.jsonObject["options"]).jsonArray) {
+                require("best" in option.jsonObject && "usual_cents" in option.jsonObject)
+            }
+        }
+        params["ids"]?.split(',')?.let { batch ->
+            require(ids == batch.filter { it in ids })
+            require(page.missingIds == batch.filterNot { it in ids })
+        }
+        params["anchor"]?.let { anchor ->
+            val limit = requireNotNull(page.limit)
+            val last = (page.total - 1).coerceAtLeast(0)
+            require(page.offset % limit == 0 && page.offset <= last)
+            if (anchor !in ids) require(page.offset == minOf(requested, last) / limit * limit)
+        }
+    }
+
+    private fun StoreProduct.matchesSelection(params: Map<String, String>): Boolean {
+        if (params["brands"]?.split(',')?.let { brandKey == null || brandKey !in it } == true) return false
+        val frequency = if (replacement in listOf("quarterly", "annual")) "other" else replacement
+        if (params["frequencies"]?.split(',')?.let { frequency !in it } == true) return false
+        if (params["types"]?.split(',')?.let { !lensTypes.containsAll(it) } == true) return false
+        return options.any { option ->
+            val reduced = option.best?.let { (option.usualCents ?: 0L) > it.amountCents } == true
+            ("drops" !in params || reduced) &&
+                ("pack" !in params || params["pack"] == option.pack.toString()) &&
+                ("boxes" !in params || params["boxes"] == option.boxes.toString())
         }
     }
 }

@@ -7,6 +7,9 @@ import sr.app.mylenses.utils.data.store.Availability
 import sr.app.mylenses.utils.data.store.Freshness
 import sr.app.mylenses.utils.data.store.MAX_STORE_TTL_MS
 import sr.app.mylenses.utils.data.store.MarketStatus
+import sr.app.mylenses.utils.data.store.StoreBrand
+import sr.app.mylenses.utils.data.store.StoreFilters
+import sr.app.mylenses.utils.data.store.StoreSearch
 import sr.app.mylenses.utils.data.store.StoreContext
 import sr.app.mylenses.utils.data.store.StoreDetail
 import sr.app.mylenses.utils.data.store.StoreMarket
@@ -65,11 +68,45 @@ internal object AppShopSource : ShopSource {
             val best = quote(this, pack, "Iris")
             StoreOption(pack.size, pack.boxes, 3, 2, best.formatId, emptyList(), best, pack.usual)
         }
-        return StoreProduct(id(key), name, brand, options, id(key), id("model/$key"), replacement, optics)
+        return StoreProduct(id(key), name, brand, options, id(key), id("model/$key"), replacement, optics,
+            brandKey = id("brand/$brand").replace("-", "").take(21) + "A")
     }
 
-    override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) =
-        page(request, catalog.map { it.product() })
+    private val rows get() = catalog.map { it.product() }.sortedWith(compareBy({ it.brand }, { it.name }))
+
+    private fun selected(params: Map<String, String>): List<StoreProduct> {
+        fun keys(name: String) = params[name]?.split(",")?.toSet().orEmpty()
+        val criteria = CatalogSelection(keys("brands"), keys("frequencies"), keys("types"), "drops" in params)
+        val terms = StoreSearch.terms(params["q"].orEmpty())
+        return rows.filter { item ->
+            val brand = StoreSearch.terms(item.brand).joinToString("")
+            val name = StoreSearch.terms(item.name).joinToString("")
+            criteria.matches(item) && terms.all { it in brand || it in name }
+        }
+    }
+
+    override suspend fun filters(request: StoreRequest<StoreFilters>): StoreResult<StoreFilters> {
+        val options = rows.map { StoreBrand(checkNotNull(it.brandKey), it.brand) }.distinct()
+        val filters = StoreFilters(
+            options.map { it.label }, emptyList(), emptyList(), options,
+            rows.map { it.periodFilter }.distinct(), rows.flatMap { it.lensTypes }.distinct(),
+            rows.any { item -> item.options.any { it.discounted } }, selected(request.key.params).size
+        )
+        return StoreResult.Loaded(filters, context(), null, MAX_STORE_TTL_MS)
+    }
+
+    override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>> {
+        val params = request.key.params
+        val ids = params["ids"]?.split(",")
+        if (ids != null) {
+            val available = rows.associateBy { it.id }
+            val items = ids.mapNotNull { available[it] }
+            val batch = StorePage(items, items.size, items.size, PAGE_SIZE, 0, null,
+                missingIds = ids.filterNot { it in available })
+            return StoreResult.Loaded(batch, context(), null, MAX_STORE_TTL_MS)
+        }
+        return page(request, selected(params))
+    }
 
     override suspend fun detail(request: StoreRequest<StoreDetail>): StoreResult<StoreDetail> {
         val product = catalog.single { id(it.key) == request.key.productId }.product().withoutPrices()

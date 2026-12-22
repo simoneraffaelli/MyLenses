@@ -5,6 +5,7 @@ import sr.app.mylenses.utils.data.store.StoreFormat
 import sr.app.mylenses.utils.data.store.StoreOffer
 import sr.app.mylenses.utils.data.store.StoreOption
 import sr.app.mylenses.utils.data.store.StoreProduct
+import sr.app.mylenses.utils.data.store.StoreSearch
 import java.math.BigDecimal
 
 @Serializable
@@ -12,22 +13,23 @@ internal data class CatalogSelection(
     val brands: Set<String> = emptySet(),
     val periods: Set<String> = emptySet(),
     val types: Set<String> = emptySet(),
-    val drops: Boolean = false
+    val drops: Boolean = false,
+    val brandLabels: Map<String, String> = emptyMap()
 ) {
     val active get() = brands.isNotEmpty() || periods.isNotEmpty() || types.isNotEmpty() || drops
 
     fun matches(product: StoreProduct): Boolean =
-        (brands.isEmpty() || product.brand in brands) &&
+        (brands.isEmpty() || product.brandKey in brands) &&
             (periods.isEmpty() || product.periodFilter in periods) &&
             product.lensTypes.containsAll(types) &&
             (!drops || product.options.any { it.discounted })
 
-    // A selected chip must always be removable, including after a catalog refresh.
-    fun restrictTo(products: List<StoreProduct>) = copy(
-        brands = brands.intersect(products.map { it.brand }.toSet()),
-        periods = periods.intersect(products.map { it.periodFilter }.toSet()),
-        types = types.intersect(products.flatMap { it.lensTypes }.toSet())
-    )
+    fun search(text: String): StoreSearch {
+        require(StoreSearch.validQuery(text))
+        return StoreSearch(
+            query = text.takeUnless { it.isBlank() }, brands = brands, frequencies = periods, types = types, drops = drops
+        )
+    }
 }
 
 internal val StoreOption.discounted: Boolean

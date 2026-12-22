@@ -41,7 +41,8 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
         val headers = buildMap {
             put(STORE_CONTRACT_HEADER, STORE_CONTRACT)
             put("X-Firebase-AppCheck", token)
-            validator?.let { put("If-None-Match", it) }
+            if (key.privateLookup) put("Cache-Control", "no-store")
+            else validator?.let { put("If-None-Match", it) }
         }
         val response = when (key.endpoint) {
             StoreEndpoint.MARKETS -> api.markets(headers, key.params)
@@ -60,7 +61,9 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
             noStore = response.raw().cacheControl.noStore,
             ttlMillis = response.headers().values("X-Store-Ttl-Ms").singleOrNull()
                 ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toLongOrNull(),
-            retryAfter = response.headers()["Retry-After"]?.toLongOrNull()?.takeIf { it > 0 }
+            retryAfter = response.headers().values("Retry-After").singleOrNull()
+                ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
+                ?.toLongOrNull()?.takeIf { it > 0 }
         )
     }
 }

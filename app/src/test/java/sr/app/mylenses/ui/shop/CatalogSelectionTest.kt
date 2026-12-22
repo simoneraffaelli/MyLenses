@@ -8,6 +8,7 @@ import sr.app.mylenses.utils.data.store.StoreExamples
 
 class CatalogSelectionTest {
     private val lens = StoreExamples.alba.copy(
+        brandKey = "cw5Dm_m0QxSfS9FO4t_6Uw",
         replacement = "quarterly",
         options = listOf(
             StoreExamples.option(30, 1750),
@@ -20,16 +21,18 @@ class CatalogSelectionTest {
     @Test
     fun filtersCombineBrandAndReplacementWithAllChosenTypes() {
         val filters = CatalogSelection(
-            setOf(lens.brand, "Other"), setOf("monthly", "daily"), setOf("toric", "multifocal")
+            setOf(checkNotNull(lens.brandKey), "yv7K_loQRbugxxRhq0w5kw"), setOf("monthly", "daily"), setOf("toric", "multifocal")
         )
         assertTrue(filters.matches(combined))
         assertFalse(filters.matches(combined.copy(optics = "toric")))
-        assertFalse(filters.matches(combined.copy(brand = "Missing")))
+        assertFalse(filters.matches(combined.copy(brandKey = null)))
         assertFalse(filters.matches(combined.copy(replacement = "annual")))
         assertTrue(CatalogSelection().matches(lens))
         assertTrue(CatalogSelection(periods = setOf("other")).matches(lens))
-        assertEquals(listOf(combined), filterProducts(listOf(lens, combined), "vISion"))
-        assertEquals(CatalogSelection(setOf(lens.brand)), filters.restrictTo(listOf(lens)))
+        val request = filters.search("vISion")
+        assertEquals(filters.brands, request.brands)
+        assertEquals(filters.periods, request.frequencies)
+        assertEquals(filters.types, request.types)
     }
 
     @Test

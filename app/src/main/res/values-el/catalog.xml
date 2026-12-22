@@ -35,4 +35,14 @@
     <string name="catalog_stores">Σύγκριση καταστημάτων</string>
     <string name="catalog_save">Αγαπημένο μέγεθος συσκευασίας</string>
     <string name="catalog_done">Τέλος</string>
+    <string name="catalog_search_privacy">Μόνο το MyLenses λαμβάνει έγκυρες αναζητήσεις. Παράλειψε τους βαθμούς.</string>
+    <string name="catalog_invalid_query">Η αναζήτηση δεν στάλθηκε. Γράψε μάρκα ή μοντέλο χωρίς βαθμούς, έως 80 χαρακτήρες.</string>
+    <string name="catalog_position_updated">Αυτός ο φακός δεν είναι πλέον στη λίστα. Εμφανίζεται το πλησιέστερο αποτέλεσμα.</string>
+    <string name="catalog_previous">Προηγούμενοι φακοί</string>
+    <string name="catalog_next">Περισσότεροι φακοί</string>
+    <string name="catalog_format_withdrawn">Αυτή η συσκευασία δεν υπάρχει πλέον στον κατάλογο.</string>
+    <string name="catalog_counting">Καταμέτρηση αποτελεσμάτων…</string>
+    <string name="catalog_brand_limit">Μπορείς να επιλέξεις έως %1$d μάρκες. Αφαίρεσε μία για να προσθέσεις άλλη.</string>
+    <string name="catalog_results">Αποτελέσματα (%1$d)</string>
+    <string name="shop_no_matches">Δεν βρέθηκαν φακοί που να ταιριάζουν στην αναζήτηση.</string>
 </resources>

@@ -39,6 +39,7 @@ import sr.app.mylenses.utils.data.store.StorePage
 import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
+import sr.app.mylenses.utils.data.store.StoreSearch
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -406,14 +407,25 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun catalogTextNeverLeavesMemoryAndOffersPinPackBoxesAndRevision() = runShopTest {
+    fun remoteSearchValidatesBeforeSendingAndOffersPinPackBoxesAndRevision() = runShopTest {
         model.start()
         runCurrent()
-        val matches = filterProducts(state.products, "  ALBA   test  ")
-        assertEquals(selection.id, matches.single().id)
-        assertTrue(filterProducts(state.products, "unknown").isEmpty())
+        model.query("SPH2")
+        runCurrent()
+        assertTrue(state.invalidQuery && state.products.isEmpty())
         assertEquals(listOf("markets", "products"), source.calls)
-        assertEquals(state.products, filterProducts(state.products, "  "))
+        model.query("Alba")
+        advanceTimeBy(250)
+        model.query("Alba test")
+        advanceTimeBy(299)
+        assertEquals(1, source.productRequests.size)
+        model.submit()
+        runCurrent()
+        model.submit()
+        model.query("Alba test")
+        advanceTimeBy(301)
+        assertEquals(listOf(null, "Alba test"), source.productRequests.map { it["q"] })
+        assertEquals(selection.id, state.products.single().id)
         val revision = state.context!!.revision
         model.compare(selection)
         runCurrent()
@@ -677,28 +689,38 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun allPagesAreLoadedAtomicallyAndLastPageFavoritesCanReopenAfterTheBrowser() = runShopTest {
+    fun pagesFollowGesturesAndOffscreenFavoritesReopenAfterTheBrowser() = runShopTest {
         source.enableLive()
         val pending = CompletableDeferred<Unit>()
         source.loadProducts = { request ->
             val offset = request.key.params["offset"]?.toInt() ?: 0
-            if (offset == 200) pending.await()
-            source.page(offset, total = 201)
+            if (offset == 25) pending.await()
+            if ("ids" in request.key.params) source.batch(request) else source.page(offset, total = 500)
         }
         model.start()
         runCurrent()
-        assertTrue(state.busy)
-        assertTrue(state.products.isEmpty())
-        assertNull(state.context)
+        assertEquals(25, state.products.size)
+        assertEquals(500, state.total)
+        assertEquals(1, source.productRequests.size)
+        val last = state.products.last().id
+        model.visible(last, 0, last, false)
+        runCurrent()
+        assertEquals(1, source.productRequests.size)
+        repeat(2) { model.visible(last, 0, last, true) }
+        runCurrent()
+        assertTrue(state.adding)
+        assertEquals(25, state.products.size)
         pending.complete(Unit)
         runCurrent()
-        assertEquals(201, state.products.size)
-        assertEquals(listOf(null, "100", "200"), source.productRequests.map { it["offset"] })
-        assertTrue(source.productRequests.drop(1).all { it["revision"] == state.context?.revision })
-        assertTrue(source.productRequests.all { "q" !in it && "brand" !in it && "pack" !in it })
-        assertEquals(selection.id, filterProducts(state.products, "alba test").single().id)
+        assertEquals(50, state.products.size)
+        assertEquals(listOf(null, "25"), source.productRequests.map { it["offset"] })
+        assertTrue(source.productRequests.all { it["revision"] == state.context?.revision && it["view"] == "catalog" })
         val saved = FavoriteFormat(selection.id, selection.name, "Test", large.format)
-        model.compare(requireNotNull(saved.resolve(state.products)))
+        model.favorites(true)
+        model.visibleFavorites(listOf(selection.id, selection.id))
+        runCurrent()
+        assertEquals(selection.id, source.productRequests.last()["ids"])
+        model.compare(requireNotNull(saved.resolve(state.targeted)))
         runCurrent()
         assertEquals(90, state.offers.single().pack)
         model.openSeller(state.offers.single()) { true }
@@ -708,14 +730,18 @@ class ShopViewModelTest {
         runCurrent()
         assertEquals(large, state.comparison)
         assertEquals("90", source.params["pack"])
-        assertEquals(6, source.productRequests.size)
+        assertEquals(4, source.productRequests.size)
+    }
+
+    private fun nextPage() {
+        val last = state.products.last().id
+        model.visible(last, 0, last, true)
     }
 
     @Test
     fun oneCatalogRestartDiscardsOldPagesAndFurtherRestartsStopTheRead() = runShopTest {
         source.loadProducts = {
             when (source.productRequests.size) {
-                1 -> source.page(0)
                 2 -> {
                     source.revision = "b".repeat(64)
                     StoreResult.Failure(StoreError.CATALOG_CHANGED)
@@ -725,19 +751,21 @@ class ShopViewModelTest {
         }
         model.start()
         runCurrent()
-        assertEquals(101, state.products.size)
+        nextPage()
+        runCurrent()
+        assertEquals(25, state.products.size)
         assertEquals(StoreExamples.id("b-0"), state.products.first().id)
         assertEquals("b".repeat(64), state.context?.revision)
-        assertEquals(listOf(null, "100", null, "100"), source.productRequests.map { it["offset"] })
+        assertEquals(listOf(null, "25", "0"), source.productRequests.map { it["offset"] })
+        assertEquals(StoreExamples.id("a-24"), source.productRequests.last()["anchor"])
+        assertTrue(state.updated)
         source.productRequests.clear()
-        source.loadProducts = {
-            if ("offset" in it.key.params) StoreResult.Failure(StoreError.CATALOG_CHANGED) else source.page(0)
-        }
+        source.loadProducts = { StoreResult.Failure(StoreError.CATALOG_CHANGED) }
         model.refresh()
         runCurrent()
         assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
         assertTrue(state.products.isEmpty())
-        assertEquals(listOf(null, "100", null, "100"), source.productRequests.map { it["offset"] })
+        assertEquals(2, source.productRequests.size)
         source.loadProducts = null
         model.refresh()
         runCurrent()
@@ -745,24 +773,34 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun invalidContinuationsTotalsAndRevisionsNeverExposeAPartialCatalog() = runShopTest {
+    fun invalidContinuationsAndTotalsWithdrawTheCatalogWhileNetworkErrorsKeepOnlyValidRows() = runShopTest {
+        source.loadProducts = { source.page(0) }
         model.start()
         runCurrent()
         for (invalid in listOf(
             source.page(0),
-            source.page(100, total = 102),
-            source.page(100, revision = "b".repeat(64)),
-            StoreResult.Failure(StoreError.NETWORK)
+            source.page(25, total = 102),
+            source.page(25, revision = "b".repeat(64))
         )) {
-            source.productRequests.clear()
-            source.loadProducts = { if ("offset" !in it.key.params) source.page(0) else invalid }
-            model.refresh()
+            source.loadProducts = { invalid }
+            nextPage()
             runCurrent()
             assertTrue(state.products.isEmpty())
             assertNull(state.context)
             assertTrue(state.failure != null)
-            assertEquals(if (state.failure?.reason == StoreError.CATALOG_CHANGED) 4 else 2, source.productRequests.size)
+            source.loadProducts = { source.page(0) }
+            model.refresh()
+            runCurrent()
         }
+        source.loadProducts = { StoreResult.Failure(StoreError.NETWORK) }
+        nextPage()
+        runCurrent()
+        assertEquals(25, state.products.size)
+        assertEquals(StoreError.NETWORK, state.pageFailure?.reason)
+        source.loadProducts = { source.page(25) }
+        model.retryPage()
+        runCurrent()
+        assertEquals(50, state.products.size)
     }
 
     @Test
@@ -821,9 +859,11 @@ class ShopViewModelTest {
         source.enableLive()
         source.loadProducts = { request ->
             val offset = request.key.params["offset"]?.toInt() ?: 0
-            source.page(offset, expiry = if (offset == 0) 5 else 60)
+            source.page(offset, total = 26, expiry = if (offset == 0) 5 else 60)
         }
         model.start()
+        runCurrent()
+        nextPage()
         runCurrent()
         model.compare(selection)
         runCurrent()
@@ -941,7 +981,7 @@ class ShopViewModelTest {
         var marketBlock: CompletableDeferred<Unit>? = null
         var addOtherFormat = false
         val other = StoreExamples.option(30, 2100)
-        private val item get() = StoreExamples.alba.copy(options = buildList {
+        private val item get() = StoreExamples.alba.copy(brandKey = "cw5Dm_m0QxSfS9FO4t_6Uw", options = buildList {
             if (!removeSmallPack) add(StoreExamples.small)
             if (addOtherFormat) add(other)
             add(StoreExamples.option(60, 3500))
@@ -964,8 +1004,8 @@ class ShopViewModelTest {
             revision: String = this.revision,
             expiry: Long = if (livePayload) 600 else 2
         ): StoreResult.Loaded<StorePage<StoreProduct>> {
-            val request = StoreRequest.products("IT", limit = 100)
-            val rows = (offset until minOf(offset + 100, total)).map { index ->
+            val request = StoreRequest.catalog("IT", StoreSearch(), revision)
+            val rows = (offset until minOf(offset + 25, total)).map { index ->
                 if (index == total - 1) item else {
                     val id = StoreExamples.id("${revision.first()}-$index")
                     item.copy(id = id, variantId = id, name = "Test $index",
@@ -974,10 +1014,17 @@ class ShopViewModelTest {
             }
             val next = (offset + rows.size).takeIf { it < total }
             return StoreResult.Loaded(
-                StorePage(rows, rows.size, total, 100, offset, next),
+                StorePage(rows, rows.size, total, 25, offset, next),
                 context().copy(revision = revision, validUntil = now.plusSeconds(expiry).toString()),
                 next?.let { request.next(it, revision) }, 30_000
             )
+        }
+
+        fun batch(request: StoreRequest<StorePage<StoreProduct>>): StoreResult.Loaded<StorePage<StoreProduct>> {
+            val ids = request.key.params.getValue("ids").split(",")
+            val rows = listOf(item).filter { it.id in ids }
+            val data = StorePage(rows, rows.size, rows.size, 25, 0, null, missingIds = ids - rows.map { it.id }.toSet())
+            return StoreResult.Loaded(data, context(), null, 30_000)
         }
 
         override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {

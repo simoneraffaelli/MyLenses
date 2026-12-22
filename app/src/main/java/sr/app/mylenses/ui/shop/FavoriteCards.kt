@@ -5,10 +5,13 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
@@ -19,12 +22,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -88,7 +94,7 @@ internal fun favoriteControls(): FavoriteControls {
 internal fun FavoriteAction(selection: Comparison, state: ShopState, controls: FavoriteControls) {
     val data = controls.data ?: return
     if (data.failed || selection.name.isBlank()) return
-    val product = state.products.singleOrNull { it.id == selection.id } ?: return
+    val product = state.product(selection.id) ?: return
     if (product.options.none { it.format == selection.format }) return
     val matches = data.matching(product, selection.format)
     // Merged bookmarks must remain individually removable in Favorites.
@@ -138,6 +144,48 @@ internal fun FavoriteFormatSheet(product: StoreProduct, controls: FavoriteContro
     }
 }
 
+@Composable
+internal fun SavedList(
+    state: ShopState,
+    model: ShopViewModel,
+    favorites: FavoriteControls,
+    header: @Composable () -> Unit
+) {
+    val list = remember(model) { LazyListState() }
+    val entries = favorites.data?.entries.orEmpty()
+    val idsByKey = remember(entries) { entries.associate { it.key to it.id } }
+    // A composed row may only be prefetched. Resolve the visible IDs, including
+    // multiple formats of the same variant just once, without the catalog query.
+    val ready = state.context != null && !state.busy && !state.renewing && state.comparison == null
+    LaunchedEffect(model, list, idsByKey, ready) {
+        snapshotFlow {
+            val layout = list.layoutInfo
+            layout.visibleItemsInfo.mapNotNull { item ->
+                if (item.offset >= layout.viewportEndOffset || item.offset + item.size <= layout.viewportStartOffset) null
+                else idsByKey[item.key as? String]
+            }.distinct()
+        }.collect { model.visibleFavorites(it) }
+    }
+    Column {
+        state.favoriteFailure?.let { ShopNotice(state, model::retryFavorites, it) }
+        LazyColumn(
+            state = list,
+            modifier = Modifier.testTag("shop-saved"),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item(key = "saved-header") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    header()
+                    if (state.failure != null || state.status != null) ShopNotice(state, model::refresh)
+                    SheetHeading(stringResource(R.string.home_your_lenses))
+                }
+            }
+            favoriteItems(favorites, state, "", model::compare)
+        }
+    }
+}
+
 internal fun LazyListScope.favoriteItems(
     controls: FavoriteControls,
     state: ShopState,
@@ -159,7 +207,7 @@ internal fun LazyListScope.favoriteItems(
     if (entries.isEmpty()) item { Caption(stringResource(label)) }
     items(entries, key = { it.key }) { item ->
         val linked = item == data.linked
-        val product = state.products.singleOrNull { it.id == item.id }
+        val product = state.product(item.id)
         val option = product?.let(item::match)
         IndacoPanel {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,12 +247,21 @@ internal fun LazyListScope.favoriteItems(
                         QuoteStatus(best)
                         if (option.discounted) option.usualCents?.let { Caption(stringResource(R.string.catalog_usual, price(it))) }
                     }
-                    Button(onClick = { compare(product.select(option)) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { compare(product.select(option)) },
+                        enabled = !state.busy && state.favoriteFailure?.retryAfterSeconds == null,
+                        modifier = Modifier.fillMaxWidth().testTag("shop-saved-${item.key}")
+                    ) {
                         Text(stringResource(R.string.shop_compare))
                         Icon(painterResource(R.drawable.ic_indaco_next), null)
                     }
-                } else if (!state.busy) {
-                    Caption(stringResource(R.string.favorite_unavailable))
+                } else {
+                    when {
+                        product != null -> Caption(stringResource(R.string.catalog_format_withdrawn))
+                        item.id in state.missingIds -> Caption(stringResource(R.string.favorite_unavailable))
+                        state.favoriteFailure != null || state.failure != null -> Caption(stringResource(R.string.shop_error))
+                        state.favoriteLoading || state.busy -> Caption(stringResource(R.string.shop_loading))
+                    }
                 }
                 HorizontalDivider()
                 Row(

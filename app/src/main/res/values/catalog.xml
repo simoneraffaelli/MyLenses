@@ -35,4 +35,13 @@
     <string name="catalog_stores">Compare stores</string>
     <string name="catalog_save">Favourite pack size</string>
     <string name="catalog_done">Done</string>
+    <string name="catalog_search_privacy">Only MyLenses receives valid searches. Leave out your prescription.</string>
+    <string name="catalog_invalid_query">Search not sent. Use a brand or model without a prescription, up to 80 characters.</string>
+    <string name="catalog_position_updated">That lens is no longer listed. Showing the nearest result.</string>
+    <string name="catalog_previous">Show previous lenses</string>
+    <string name="catalog_next">Show more lenses</string>
+    <string name="catalog_format_withdrawn">This pack is no longer listed.</string>
+    <string name="catalog_counting">Counting results…</string>
+    <string name="catalog_brand_limit">You can select up to %1$d brands. Deselect one to add another.</string>
+    <string name="catalog_results">Results (%1$d)</string>
 </resources>

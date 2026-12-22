@@ -35,4 +35,14 @@
     <string name="catalog_stores">स्टोर की तुलना करें</string>
     <string name="catalog_save">पसंदीदा पैक साइज़</string>
     <string name="catalog_done">हो गया</string>
+    <string name="catalog_search_privacy">सही खोजें सिर्फ़ MyLenses को भेजी जाती हैं। आँखों का नंबर न लिखें।</string>
+    <string name="catalog_invalid_query">खोज नहीं भेजी गई। आँखों का नंबर छोड़कर सिर्फ़ ब्रैंड या मॉडल लिखें। अधिकतम 80 अक्षर लिखें।</string>
+    <string name="catalog_position_updated">यह लेंस अब सूची में नहीं है। सबसे नज़दीकी नतीजा दिखाया गया है।</string>
+    <string name="catalog_previous">पिछले लेंस दिखाएँ</string>
+    <string name="catalog_next">और लेंस दिखाएँ</string>
+    <string name="catalog_format_withdrawn">यह पैक अब कैटलॉग में नहीं है।</string>
+    <string name="catalog_counting">नतीजे गिने जा रहे हैं…</string>
+    <string name="catalog_brand_limit">आप अधिकतम %1$d ब्रैंड चुन सकते हैं। दूसरा ब्रैंड जोड़ने के लिए एक हटाएँ।</string>
+    <string name="catalog_results">नतीजे (%1$d)</string>
+    <string name="shop_no_matches">कैटलॉग में कोई भी लेंस आपकी खोज से मेल नहीं खाता।</string>
 </resources>

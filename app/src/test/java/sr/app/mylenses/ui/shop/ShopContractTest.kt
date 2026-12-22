@@ -51,14 +51,17 @@ class ShopContractTest {
 
     @Test
     fun fullReadCanOnlyRenewMatchingPagesAndWithdrawsLinksAfterAnOfferConflict() = runTest {
-        // Store v1 examples separate the two products at limit=1. The shop requests 100 at a time.
+        // Store v1 examples separate the two products at limit=1. The catalog requests 25 at a time.
         val first = data.getValue("first").jsonObject
         val second = data.getValue("second").jsonObject
         val products = JsonObject(first.toMutableMap().apply {
-            put("limit", JsonPrimitive(100))
+            put("limit", JsonPrimitive(25))
             put("count", JsonPrimitive(2))
             put("next_offset", second.getValue("next_offset"))
-            put("items", JsonArray(first.getValue("items").jsonArray + second.getValue("items").jsonArray))
+            val rows = first.getValue("items").jsonArray + second.getValue("items").jsonArray
+            put("items", JsonArray(rows.map {
+                JsonObject(it.jsonObject + ("brand_key" to JsonPrimitive("cw5Dm_m0QxSfS9FO4t_6Uw")))
+            }))
         }).toString()
         val offers = body("offers").replace("\"limit\":null", "\"limit\":100")
         val market = ok(body("markets"))
