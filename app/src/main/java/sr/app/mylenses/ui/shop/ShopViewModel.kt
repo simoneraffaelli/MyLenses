@@ -43,15 +43,16 @@ internal class ShopViewModel(
     private var pendingSearch = false
     @Volatile private var generation = 0L
 
-    private fun displayTimeLeft(): Long {
-        val context = state.value.context ?: return 0L
+    private fun displayTimeLeft(shown: ShopState = state.value): Long {
+        val context = shown.context ?: return 0L
         if (!active || !source.enabled) return 0L
         return context.displayMillis(clock, elapsedMillis(), deadline)
     }
 
     private fun current() = displayTimeLeft() > 0L
 
-    private fun expiredView() = state.value.context != null && !current()
+    // The IO worker may already have cleared state.value before a denial reaches Main.
+    private fun expiredView(shown: ShopState) = shown.context != null && displayTimeLeft(shown) <= 0L
 
     private fun blocked() = cooldown != null && elapsedMillis() < blockedUntil
 
@@ -155,7 +156,7 @@ internal class ShopViewModel(
             try {
                 val result = fetch(reader)
                 if (generation != requestId || !active) return@launch
-                if (expiredView()) throw ReadFailure(StoreError.EXPIRED)
+                if (expiredView(shown)) throw ReadFailure(StoreError.EXPIRED)
                 if (fresh) {
                     index = CatalogIndex()
                     catalogView = Any()
@@ -172,7 +173,9 @@ internal class ShopViewModel(
             } catch (error: ReadFailure) {
                 if (generation != requestId || !active) return@launch
                 val failure = error.failure
-                if (failure.reason == StoreError.CATALOG_CHANGED && restart == null && source.enabled && !expiredView()) {
+                if (failure.reason == StoreError.CATALOG_CHANGED &&
+                    restart == null && source.enabled && !expiredView(shown)
+                ) {
                     shown.context?.revision?.let { revision ->
                         retire(empty().copy(busy = true))
                         source.discardRevision(revision)
@@ -403,7 +406,7 @@ internal class ShopViewModel(
                 return@launch
             } catch (error: ReadFailure) {
                 if (requestId != generation) return@launch
-                if (error.failure.reason == StoreError.CATALOG_CHANGED && source.enabled && !expiredView()) {
+                if (error.failure.reason == StoreError.CATALOG_CHANGED && source.enabled && !expiredView(shown)) {
                     load(shown.comparison, restart = validation)
                 } else {
                     fail(error.failure)

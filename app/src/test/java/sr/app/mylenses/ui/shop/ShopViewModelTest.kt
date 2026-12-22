@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -41,6 +42,7 @@ import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
 import sr.app.mylenses.utils.data.store.StoreSearch
+import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -664,6 +666,35 @@ class ShopViewModelTest {
             assertEquals(before, source.marketRevisions.size)
             model.stop()
         }
+    }
+
+    @Test
+    fun aWorkerWithdrawalBeforeDeliveringALateConflictCannotReopenTheView() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        var attempts = 0
+        source.loadProducts = {
+            attempts++
+            gate.await()
+            val conflict = StoreResult.Failure(StoreError.CATALOG_CHANGED)
+            checkNotNull(currentCoroutineContext()[StoreValidation]).rejected(conflict)
+            assertNull(state.context)
+            conflict
+        }
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertTrue(state.renewing)
+        offsetMillis = 9_000
+        gate.complete(Unit)
+        runCurrent()
+        assertNull(state.context)
+        assertTrue(state.products.isEmpty())
+        assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
+        advanceTimeBy(30_000)
+        assertEquals(1, attempts)
+        assertEquals(2, source.marketRevisions.size)
     }
 
     @Test
