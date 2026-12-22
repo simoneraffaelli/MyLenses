@@ -161,7 +161,10 @@ class StoreRetryTest {
         }
     }
 
-    private fun overlap(first: Answer, second: Answer, expected: StoreError) = runBlocking {
+    private fun overlap(
+        first: Answer, second: Answer, expected: StoreError, deliveryMs: Long? = null,
+        subsequent: StoreError = expected
+    ) = runBlocking {
         val cached = second.code == 304
         val priced = second.code == 200 || cached
         val page = StoreRequest.catalog("IT", StoreSearch(), CatalogExamples.revision, limit = 1)
@@ -199,7 +202,7 @@ class StoreRetryTest {
                     first.respond(chain)
                 }
                 2 -> {
-                    if (!priced) {
+                    if (!priced && deliveryMs == null) {
                         pending.complete(Unit)
                         check(releaseCurrent.await(5, TimeUnit.SECONDS))
                     }
@@ -219,26 +222,36 @@ class StoreRetryTest {
                 originalStarted.await()
                 original.cancelAndJoin()
                 armed.set(true)
-                val current = async(StoreValidation(retainOnNetwork = true) { withdrawals.incrementAndGet() }) {
-                    store.load(page)
+                val validation = StoreValidation(retainOnNetwork = true) {
+                    withdrawals.incrementAndGet()
+                    if (deliveryMs != null) {
+                        // B has resolved its 503 and withdrawn. Hold delivery until A also completes.
+                        pending.complete(Unit)
+                        check(releaseCurrent.await(5, TimeUnit.SECONDS))
+                    }
                 }
+                val current = async(validation) { store.load(page) }
                 pending.await()
                 releaseOriginal.countDown()
-                val running = if (priced) 0 else 1
+                val running = if (priced || deliveryMs != null) 0 else 1
                 while (http.dispatcher.runningCallsCount() > running) delay(1)
+                now.set(deliveryMs ?: 0L)
                 releaseCurrent.countDown()
-                val wait = maxOf(first.wait, second.wait).toLong()
-                val refusal = StoreResult.Failure(expected, wait)
+                val end = maxOf(first.wait, second.wait) * 1_000L
+                val residual = (end - now.get()).takeIf { it > 0 }?.let { (it + 999) / 1_000 }
+                val refusal = StoreResult.Failure(expected, residual)
                 assertEquals(refusal, current.await())
                 assertEquals(if (expected == StoreError.RATE_LIMITED) 0 else 1, withdrawals.get())
-                now.set(304)
-                assertEquals(refusal, store.load(page))
-                now.set(wait * 1_000 - 1)
-                assertEquals(StoreResult.Failure(expected, 1), store.load(page))
+                if (residual != null) {
+                    now.set(maxOf(now.get(), 304L))
+                    assertEquals(StoreResult.Failure(subsequent, residual), store.load(page))
+                    now.set(end - 1)
+                    assertEquals(StoreResult.Failure(subsequent, 1), store.load(page))
+                }
                 val before = if (cached) 3 else 2
                 assertEquals(before, sent.get())
                 assertEquals(before, acquired.get())
-                now.incrementAndGet()
+                now.set(end)
                 assertTrue(store.load(page) is StoreResult.Loaded)
                 assertEquals(before + 1, sent.get())
                 assertEquals(before + 1, acquired.get())
@@ -276,6 +289,50 @@ class StoreRetryTest {
         val generic = Answer(503, 60, "catalog_unavailable")
         overlap(explicit, generic, StoreError.ANDROID_UNAVAILABLE)
         overlap(generic, explicit, StoreError.ANDROID_UNAVAILABLE)
+    }
+
+    @Test
+    fun a503QueuedForDeliveryUsesTheStrongestRefusalAndActualRemainingTime() {
+        val queued = Answer(503, 2, "attestation_unavailable")
+        overlap(Answer(429, 60), queued, StoreError.ATTESTATION_UNAVAILABLE, 0)
+        overlap(Answer(503, 60, "android_unavailable"), queued, StoreError.ANDROID_UNAVAILABLE, 0)
+        overlap(Answer(429, 60), queued, StoreError.ATTESTATION_UNAVAILABLE, 1_100)
+        overlap(Answer(429, 2), queued, StoreError.ATTESTATION_UNAVAILABLE, 2_000)
+    }
+
+    @Test
+    fun a503WithoutRemainingWaitKeepsItsWithdrawalAndInheritsANewWait() {
+        val queued = Answer(503, 0, "android_unavailable")
+        overlap(Answer(429, 60), queued, StoreError.ANDROID_UNAVAILABLE, 0, StoreError.RATE_LIMITED)
+        overlap(
+            Answer(503, 60, "attestation_unavailable"), queued, StoreError.ANDROID_UNAVAILABLE,
+            1_100, StoreError.ATTESTATION_UNAVAILABLE
+        )
+    }
+
+    @Test
+    fun anExistingWaitCanExpireDuringDeliveryWithoutAnyNewResponse() = runBlocking {
+        for (code in listOf(429, 503)) {
+            elapsed.set(0)
+            sends.set(0)
+            tokens.set(0)
+            val store = repository { _, _, _ ->
+                sends.incrementAndGet()
+                StoreReply("1", code, unavailable, retryAfter = 2)
+            }
+            val reason = if (code == 429) StoreError.RATE_LIMITED else StoreError.ATTESTATION_UNAVAILABLE
+            assertEquals(StoreResult.Failure(reason, 2), store.load(request))
+            var withdrawals = 0
+            val validation = StoreValidation {
+                withdrawals++
+                elapsed.set(2_000)
+            }
+            val blocked = async(validation) { store.load(request) }
+            assertEquals(StoreResult.Failure(reason, null), blocked.await())
+            assertEquals(1, withdrawals)
+            assertEquals(1, sends.get())
+            assertEquals(1, tokens.get())
+        }
     }
 
     private fun slowBody(at: Long): ResponseBody {

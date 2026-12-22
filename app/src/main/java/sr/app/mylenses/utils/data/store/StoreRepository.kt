@@ -74,7 +74,21 @@ internal class StoreRepository(
         val read = Read(elapsedMillis(), retry.generation())
         val result = load(request, read)
         // The IO continuation may have waited for its caller while a cancelled call finished.
-        val denial = retry.denialSince(read.generation) ?: return result
+        val denial = retry.denialSince(read.generation)
+        if (result is StoreResult.Failure) {
+            // The worker has already withdrawn on a 503, even if its own wait has expired.
+            // Keep the strongest refusal and use only the time still outstanding at delivery.
+            val withdrawals = listOf(
+                StoreError.ANDROID_UNAVAILABLE, StoreError.ATTESTATION_UNAVAILABLE, StoreError.CATALOG_UNAVAILABLE
+            )
+            if (result.reason in withdrawals) {
+                val reason = withdrawals.first { it == result.reason || it == denial?.reason }
+                return StoreResult.Failure(reason, denial?.retryAfterSeconds)
+            }
+            // A wait that predated this request can also expire in the dispatch queue.
+            if (denial == null && result.retryAfterSeconds != null) return result.copy(retryAfterSeconds = null)
+        }
+        if (denial == null) return result
         if (result is StoreResult.Loaded || result is StoreResult.Failure &&
             (result.reason == StoreError.RATE_LIMITED || result.reason == StoreError.NETWORK)
         ) {
