@@ -27,11 +27,13 @@ internal class StoreValidation(
     var refreshed = false
         private set
 
-    fun rejected(result: StoreResult<*>) {
-        if (retainOnNetwork && !refreshed && result is StoreResult.Failure &&
+    private fun retained(result: StoreResult<*>) =
+        retainOnNetwork && !refreshed && result is StoreResult.Failure &&
             (result.reason == StoreError.NETWORK || result.reason == StoreError.RATE_LIMITED)
-        ) return
-        withdraw()
+
+    fun rejected(result: StoreResult<*>, prior: StoreResult<*>? = null) {
+        if (prior != null && prior !is StoreResult.Loaded && !retained(prior)) return
+        if (!retained(result)) withdraw()
     }
 
     fun beginRefresh(): Boolean {
@@ -66,9 +68,23 @@ internal class StoreRepository(
         mutex.withLock { cache.entries.removeAll { it.value.revision == revision } }
     }
 
-    suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> = load(request, elapsedMillis())
+    private class Read(val start: Long, val generation: Long)
 
-    private suspend fun <T> load(request: StoreRequest<T>, start: Long): StoreResult<T> = withContext(Dispatchers.IO) {
+    suspend fun <T> load(request: StoreRequest<T>): StoreResult<T> {
+        val read = Read(elapsedMillis(), retry.generation())
+        val result = load(request, read)
+        // The IO continuation may have waited for its caller while a cancelled call finished.
+        val denial = retry.denialSince(read.generation) ?: return result
+        if (result is StoreResult.Loaded || result is StoreResult.Failure &&
+            (result.reason == StoreError.RATE_LIMITED || result.reason == StoreError.NETWORK)
+        ) {
+            currentCoroutineContext()[StoreValidation]?.rejected(denial, result)
+            return denial
+        }
+        return result
+    }
+
+    private suspend fun <T> load(request: StoreRequest<T>, read: Read): StoreResult<T> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val validation = currentCoroutineContext()[StoreValidation]
             if (!enabled()) {
@@ -80,7 +96,7 @@ internal class StoreRepository(
                 return@withLock it
             }
             val result = try {
-                fetch(request, validation, start)
+                fetch(request, validation, read)
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
                 val waiting = blocked()
@@ -99,7 +115,7 @@ internal class StoreRepository(
     private suspend fun <T> fetch(
         request: StoreRequest<T>,
         validation: StoreValidation?,
-        start: Long
+        read: Read
     ): StoreResult<T> {
         var refreshed = false
         var forceRefresh = false
@@ -125,7 +141,7 @@ internal class StoreRepository(
             if (reply.contract != STORE_CONTRACT) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
             if (refusal != null) {
                 // A slow body can outlive Retry-After. Preserve the refusal, never restart its timer.
-                return fail(refusal.copy(retryAfterSeconds = blocked()?.retryAfterSeconds))
+                return fail(blocked() ?: refusal.copy(retryAfterSeconds = null))
             }
             if (reply.code == 200 || reply.code == 304) blocked()?.let { return it }
             val now = clock.instant()
@@ -142,7 +158,7 @@ internal class StoreRepository(
                     if (saved != null && !reply.noStore && saved.valid(now, elapsedMillis()) &&
                         reply.etag == saved.etag
                     ) {
-                        return decode(request, reply, saved.body, now, start, revalidated = true)
+                        return decode(request, reply, saved.body, now, read, revalidated = true)
                     }
                     cache.remove(key)
                     if (unconditional) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
@@ -151,7 +167,7 @@ internal class StoreRepository(
                 reply.code == 200 && key.privateLookup && key.params["view"] == "catalog" &&
                     (!reply.noStore || reply.etag != null) ->
                     return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-                reply.code == 200 -> return decode(request, reply, reply.body, now, start)
+                reply.code == 200 -> return decode(request, reply, reply.body, now, read)
                 else -> return fail(StoreDecoder.error(reply))
             }
         }
@@ -174,7 +190,7 @@ internal class StoreRepository(
         reply: StoreReply,
         body: String,
         now: Instant,
-        start: Long,
+        read: Read,
         revalidated: Boolean = false
     ): StoreResult<T> {
         val key = request.key
@@ -184,17 +200,22 @@ internal class StoreRepository(
             cache.clear()
             return result
         }
-        val deadline = start + result.ttlMillis
+        val deadline = read.start + result.ttlMillis
         if (elapsedMillis() >= deadline || clock.instant() >= result.context.expiresAt) {
             return fail(StoreResult.Failure(StoreError.EXPIRED))
         }
-        val context = result.context
-        cache.entries.removeAll { it.key.params["market"] == context.market && it.value.revision != context.revision }
-        if (key.cacheable && !reply.noStore && reply.etag?.matches(explicitTag) == true) {
-            cache[key] = Entry(reply.etag, body, context.expiresAt, context.revision, deadline)
-            if (cache.size > 12) cache.remove(cache.keys.first())
+        // Serialize only the final cache decision with receipt of a server wait. Decoding,
+        // suspension, network calls and the wall-clock check stay outside this critical section.
+        synchronized(retry) {
+            retry.denialSince(read.generation)?.let { return fail(it) }
+            val context = result.context
+            cache.entries.removeAll { it.key.params["market"] == context.market && it.value.revision != context.revision }
+            if (key.cacheable && !reply.noStore && reply.etag?.matches(explicitTag) == true) {
+                cache[key] = Entry(reply.etag, body, context.expiresAt, context.revision, deadline)
+                if (cache.size > 12) cache.remove(cache.keys.first())
+            }
+            return result
         }
-        return result
     }
 
     private fun fail(error: StoreResult.Failure): StoreResult.Failure {

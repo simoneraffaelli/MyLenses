@@ -11,6 +11,22 @@ internal class StoreRetry(private val elapsedMillis: () -> Long) : Interceptor {
     private var until = 0L
     private var reason = StoreError.RATE_LIMITED
     private var invalidate = false
+    private var generation = 0L
+
+    @Synchronized
+    fun generation() = generation
+
+    // A denial observed during this read also invalidates it if the wait expired during decoding.
+    @Synchronized
+    fun denialSince(before: Long): StoreResult.Failure? =
+        remaining() ?: if (before == generation) null else StoreResult.Failure(reason)
+
+    private fun severity(reason: StoreError) = when (reason) {
+        StoreError.ANDROID_UNAVAILABLE -> 3
+        StoreError.ATTESTATION_UNAVAILABLE -> 2
+        StoreError.CATALOG_UNAVAILABLE -> 1
+        else -> 0
+    }
 
     @Synchronized
     fun remaining(clear: (() -> Unit)? = null): StoreResult.Failure? {
@@ -38,12 +54,13 @@ internal class StoreRetry(private val elapsedMillis: () -> Long) : Interceptor {
         val end = receipt.elapsed + seconds.coerceAtMost(Int.MAX_VALUE.toLong()) * 1_000L
         synchronized(this) {
             invalidate = true
-            if (end >= until) {
-                until = end
-                reason = error.reason
-            }
+            generation++
+            // Combine overlapping refusals independently. A rate limit may allow keeping valid
+            // rows, but it can never turn a mandatory withdrawal into a recoverable failure.
+            if (receipt.elapsed >= until || severity(error.reason) > severity(reason)) reason = error.reason
+            until = maxOf(until, end)
+            return error.copy(reason = reason)
         }
-        return error
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {

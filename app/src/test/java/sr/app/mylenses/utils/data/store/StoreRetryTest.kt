@@ -1,13 +1,16 @@
 package sr.app.mylenses.utils.data.store
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.Dns
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -20,6 +23,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -134,6 +141,141 @@ class StoreRetryTest {
         repeat(replies.size) { launch { store.load(request) }.join() }
         assertEquals(StoreResult.Failure(StoreError.CATALOG_CHANGED), store.load(request))
         assertEquals(replies.size + 1, sends.get())
+    }
+
+    private data class Answer(val code: Int, val wait: Int, val error: String = "") {
+        fun respond(chain: Interceptor.Chain): Response {
+            val builder = Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(code).message("Synthetic")
+                .header(STORE_CONTRACT_HEADER, "1")
+            if (wait > 0) builder.header("Retry-After", wait.toString())
+            if (code == 200 || code == 304) {
+                builder.header("X-Store-Ttl-Ms", "30000").header("ETag", "\"valid\"")
+            }
+            val body = when (code) {
+                200 -> CatalogExamples.body("first")
+                304 -> ""
+                else -> """{"error":"$error"}"""
+            }
+            return builder.body(body.toResponseBody()).build()
+        }
+    }
+
+    private fun overlap(first: Answer, second: Answer, expected: StoreError) = runBlocking {
+        val cached = second.code == 304
+        val priced = second.code == 200 || cached
+        val page = StoreRequest.catalog("IT", StoreSearch(), CatalogExamples.revision, limit = 1)
+        val now = AtomicLong()
+        val sent = AtomicInteger()
+        val acquired = AtomicInteger()
+        val withdrawals = AtomicInteger()
+        val originalStarted = CompletableDeferred<Unit>()
+        val pending = CompletableDeferred<Unit>()
+        val releaseOriginal = CountDownLatch(1)
+        val releaseCurrent = CountDownLatch(1)
+        val armed = AtomicBoolean()
+        val reads = AtomicInteger()
+        val clock = object : Clock() {
+            override fun getZone() = ZoneOffset.UTC
+            override fun withZone(zone: ZoneId) = Clock.fixed(StoreExamples.now, zone)
+            override fun instant(): Instant {
+                // A cached read also checks the old lease before requesting revalidation.
+                if (priced && armed.get() && reads.incrementAndGet() == (if (cached) 3 else 2)) {
+                    pending.complete(Unit)
+                    check(releaseCurrent.await(5, TimeUnit.SECONDS))
+                }
+                return StoreExamples.now
+            }
+        }
+        val http = local().addInterceptor { chain ->
+            val number = sent.incrementAndGet() - (if (cached) 1 else 0)
+            val validator = chain.request().header("If-None-Match")
+            check(validator == (if (cached && number in 1..2) "\"valid\"" else null))
+            when (number) {
+                1 -> {
+                    originalStarted.complete(Unit)
+                    check(releaseOriginal.await(5, TimeUnit.SECONDS))
+                    check(chain.call().isCanceled())
+                    first.respond(chain)
+                }
+                2 -> {
+                    if (!priced) {
+                        pending.complete(Unit)
+                        check(releaseCurrent.await(5, TimeUnit.SECONDS))
+                    }
+                    second.respond(chain)
+                }
+                else -> Answer(200, 0).respond(chain)
+            }
+        }.build()
+        val store = StoreRepository(StoreClient(http), {
+            acquired.incrementAndGet()
+            "synthetic"
+        }, clock, now::get)
+        try {
+            withTimeout(5_000) {
+                if (cached) assertTrue(store.load(page) is StoreResult.Loaded)
+                val original = launch { store.load(page) }
+                originalStarted.await()
+                original.cancelAndJoin()
+                armed.set(true)
+                val current = async(StoreValidation(retainOnNetwork = true) { withdrawals.incrementAndGet() }) {
+                    store.load(page)
+                }
+                pending.await()
+                releaseOriginal.countDown()
+                val running = if (priced) 0 else 1
+                while (http.dispatcher.runningCallsCount() > running) delay(1)
+                releaseCurrent.countDown()
+                val wait = maxOf(first.wait, second.wait).toLong()
+                val refusal = StoreResult.Failure(expected, wait)
+                assertEquals(refusal, current.await())
+                assertEquals(if (expected == StoreError.RATE_LIMITED) 0 else 1, withdrawals.get())
+                now.set(304)
+                assertEquals(refusal, store.load(page))
+                now.set(wait * 1_000 - 1)
+                assertEquals(StoreResult.Failure(expected, 1), store.load(page))
+                val before = if (cached) 3 else 2
+                assertEquals(before, sent.get())
+                assertEquals(before, acquired.get())
+                now.incrementAndGet()
+                assertTrue(store.load(page) is StoreResult.Loaded)
+                assertEquals(before + 1, sent.get())
+                assertEquals(before + 1, acquired.get())
+            }
+        } finally {
+            releaseOriginal.countDown()
+            releaseCurrent.countDown()
+            http.dispatcher.executorService.shutdown()
+        }
+    }
+
+    @Test
+    fun aRefusalDuringFinalValidationRejectsFreshAndRevalidatedPrices() {
+        for (code in listOf(200, 304)) {
+            overlap(Answer(429, 2), Answer(code, 0), StoreError.RATE_LIMITED)
+            overlap(Answer(503, 2, "attestation_unavailable"), Answer(code, 0), StoreError.ATTESTATION_UNAVAILABLE)
+        }
+    }
+
+    @Test
+    fun mandatoryWithdrawalOutranksTheRateLimitRegardlessOfArrivalOrderAndDuration() {
+        for ((key, reason) in listOf("android_unavailable" to StoreError.ANDROID_UNAVAILABLE,
+            "attestation_unavailable" to StoreError.ATTESTATION_UNAVAILABLE)
+        ) {
+            for ((a, b) in listOf(2 to 60, 60 to 2, 60 to 60)) {
+                overlap(Answer(503, a, key), Answer(429, b), reason)
+                overlap(Answer(429, a), Answer(503, b, key), reason)
+            }
+        }
+    }
+
+    @Test
+    fun aGeneric503CannotMaskAnExplicitSuspension() {
+        val explicit = Answer(503, 2, "android_unavailable")
+        val generic = Answer(503, 60, "catalog_unavailable")
+        overlap(explicit, generic, StoreError.ANDROID_UNAVAILABLE)
+        overlap(generic, explicit, StoreError.ANDROID_UNAVAILABLE)
     }
 
     private fun slowBody(at: Long): ResponseBody {
