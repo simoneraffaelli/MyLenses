@@ -42,6 +42,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+private val completeCatalogJson = Json { encodeDefaults = true }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShopDenialTest {
     private val dispatcher = StandardTestDispatcher()
@@ -54,7 +56,7 @@ class ShopDenialTest {
         put("total", JsonPrimitive(1))
         put("limit", JsonPrimitive(25))
         put("next_offset", JsonNull)
-        put("items", JsonArray(listOf(Json { encodeDefaults = true }.encodeToJsonElement(product))))
+        put("items", JsonArray(listOf(completeCatalogJson.encodeToJsonElement(product))))
     }).toString()
     private val detail = JsonObject(StoreExamples.data.getValue("detail").jsonObject +
         ("product" to Json.encodeToJsonElement(product.withoutPrices()))).toString()

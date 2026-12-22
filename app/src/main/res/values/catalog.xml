@@ -42,6 +42,6 @@
     <string name="catalog_next">Show more lenses</string>
     <string name="catalog_format_withdrawn">This pack is no longer listed.</string>
     <string name="catalog_counting">Counting results…</string>
-    <string name="catalog_brand_limit">You can select up to %1$d brands. Deselect one to add another.</string>
+    <string name="catalog_brand_limit">You’ve reached the brand limit of %1$d. Deselect one to add another.</string>
     <string name="catalog_results">Results (%1$d)</string>
 </resources>
