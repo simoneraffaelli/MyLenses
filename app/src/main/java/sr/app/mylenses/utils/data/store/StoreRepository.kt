@@ -46,7 +46,7 @@ internal class StoreValidation(
 private val explicitTag = Regex("(?:W/)?\"[!#-~]*\"")
 
 internal class StoreRepository(
-    private val transport: StoreTransport,
+    transport: StoreTransport,
     private val tokens: StoreTokenSource,
     private val clock: Clock = Clock.systemUTC(),
     private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
@@ -55,7 +55,10 @@ internal class StoreRepository(
     // A single private session. Serialize reads so a late 304 cannot undo a suspension or a 409.
     private val mutex = Mutex()
     private val cache = LinkedHashMap<StoreKey, Entry>(12, 0.75f, true)
-    private var cooldown: Cooldown? = null
+    private val retry = StoreRetry(elapsedMillis)
+    private val calls = (transport as? StoreClient)?.observing(retry) ?: transport
+
+    private fun blocked() = retry.remaining { cache.clear() }
 
     suspend fun clearCache() = mutex.withLock { cache.clear() }
 
@@ -72,7 +75,7 @@ internal class StoreRepository(
                 validation?.withdraw()
                 return@withLock fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             }
-            cooldown?.remaining(elapsedMillis())?.let {
+            blocked()?.let {
                 validation?.rejected(it)
                 return@withLock it
             }
@@ -80,7 +83,7 @@ internal class StoreRepository(
                 fetch(request, validation, start)
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
-                val denied = fail(StoreResult.Failure(StoreError.NETWORK))
+                val denied = blocked() ?: fail(StoreResult.Failure(StoreError.NETWORK))
                 validation?.rejected(denied)
                 w(LogEvent.STORE_NETWORK, failure)
                 return@withLock denied
@@ -103,18 +106,23 @@ internal class StoreRepository(
         while (true) {
             currentCoroutineContext().ensureActive()
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+            blocked()?.let { return it }
             val key = request.key
             val token = tokens.token(forceRefresh)
                 ?: return fail(StoreResult.Failure(StoreError.ATTESTATION_FAILED))
             currentCoroutineContext().ensureActive()
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+            blocked()?.let { return it }
             forceRefresh = false
             val saved = cache[key]?.takeIf { !unconditional && it.valid(clock.instant(), elapsedMillis()) }
-            val reply = transport.get(key, token, saved?.etag)
+            val reply = calls.get(key, token, saved?.etag)
+            // A superseded response cannot publish data, but its valid server wait still applies.
+            retry.observe(reply)
             currentCoroutineContext().ensureActive()
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             // The original pilot used this same URL. Even a matching ETag cannot identify the contract.
             if (reply.contract != STORE_CONTRACT) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
+            blocked()?.let { return it }
             val now = clock.instant()
             when {
                 reply.code == 401 && !refreshed && validation?.beginRefresh() != false -> {
@@ -186,10 +194,6 @@ internal class StoreRepository(
 
     private fun fail(error: StoreResult.Failure): StoreResult.Failure {
         cache.clear()
-        error.retryAfterSeconds?.let {
-            // Retry-After is relative to receipt. Neither wall-clock corrections nor a cache clear end it.
-            cooldown = Cooldown(error.reason, elapsedMillis() + it.coerceAtMost(Int.MAX_VALUE.toLong()) * 1_000L)
-        }
         return error
     }
 
@@ -201,12 +205,5 @@ internal class StoreRepository(
         val deadline: Long
     ) {
         fun valid(now: Instant, elapsed: Long) = now < expiresAt && elapsed < deadline
-    }
-
-    private class Cooldown(val reason: StoreError, val until: Long) {
-        fun remaining(now: Long): StoreResult.Failure? {
-            if (now >= until) return null
-            return StoreResult.Failure(reason, (until - now + 999L) / 1_000L)
-        }
     }
 }
