@@ -1,7 +1,11 @@
 package sr.app.mylenses.utils.data.store
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import sr.app.mylenses.utils.data.store.StoreExamples.body
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -323,13 +327,147 @@ class StoreRepositoryTest {
         replies += StoreReply("1", 503, """{"error":"attestation_unavailable"}""", retryAfter = 60)
         assertEquals(StoreResult.Failure(StoreError.RATE_LIMITED, 23), repository.load(request))
         repository.clearCache()
-        clock.now = clock.now.plusMillis(1100)
+        clock.now = clock.now.plusSeconds(120)
+        assertEquals(StoreResult.Failure(StoreError.RATE_LIMITED, 23), repository.load(request))
+        elapsed = 1_100
         assertEquals(StoreResult.Failure(StoreError.RATE_LIMITED, 22), repository.load(request))
-        clock.now = clock.now.plusSeconds(22)
+        elapsed = 22_999
+        val batch = StoreRequest.batch("IT", listOf(variant), revision)
+        assertEquals(StoreResult.Failure(StoreError.RATE_LIMITED, 1), repository.load(batch))
+        assertEquals(1, requests.size)
+        elapsed = 23_000
         val failure = StoreResult.Failure(StoreError.ATTESTATION_UNAVAILABLE, 60)
         assertEquals(failure, repository.load(request))
         assertEquals(failure, repository.load(StoreRequest.filters("IT")))
         assertEquals(2, refreshes.size)
+        repository.discardRevision(revision)
+        repository.clearCache()
+        elapsed = 82_999
+        val pinned = StoreRequest.catalog("IT", StoreSearch(), revision, anchor = variant)
+        assertEquals(StoreResult.Failure(StoreError.ATTESTATION_UNAVAILABLE, 1), repository.load(pinned))
+        assertEquals(2, requests.size)
+        replies += ok(body("markets"))
+        elapsed = 83_000
+        read(request)
+        assertEquals(3, refreshes.size)
+        assertEquals(3, requests.size)
+    }
+
+    @Test
+    fun supplementalReadsCanKeepValidRowsOnlyOnTransportFailureOrRateLimit() = runTest {
+        var withdrawals = 0
+        suspend fun supplemental(store: StoreRepository = repository) =
+            withContext(StoreValidation(retainOnNetwork = true) { withdrawals++ }) {
+                store.load(StoreRequest.catalog("IT", StoreSearch(), revision))
+            }
+
+        val offline = StoreRepository({ _, _, _ -> throw IOException() }, { "token" }, clock, { elapsed })
+        assertEquals(StoreResult.Failure(StoreError.NETWORK), supplemental(offline))
+        replies += StoreReply("1", 429, retryAfter = 2)
+        repeat(2) { assertEquals(StoreResult.Failure(StoreError.RATE_LIMITED, 2), supplemental()) }
+        assertEquals(1, requests.size)
+        assertEquals(0, withdrawals)
+        withContext(StoreValidation { withdrawals++ }) { repository.load(products) }
+        assertEquals(1, withdrawals)
+        elapsed = 2_000
+        replies += StoreReply("1", 503, """{"error":"android_unavailable"}""")
+        assertEquals(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE), supplemental())
+        assertEquals(2, withdrawals)
+        replies += StoreReply("1", 409)
+        assertEquals(StoreResult.Failure(StoreError.CATALOG_CHANGED), supplemental())
+        assertEquals(3, withdrawals)
+        replies += StoreReply("1", 401)
+        replies += StoreReply("1", 429, retryAfter = 2)
+        assertEquals(StoreResult.Failure(StoreError.RATE_LIMITED, 2), supplemental())
+        assertTrue(withdrawals > 3)
+        assertEquals(listOf(false, true), refreshes.takeLast(2))
+    }
+
+    @Test
+    fun aPrivateLookupCannotReuseAnEtagOrAcceptAnUnconfirmedBody() = runTest {
+        val pin = CatalogExamples.revision
+        val search = StoreSearch(query = "Bora")
+        val bora = "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed"
+        val lookups = listOf(
+            StoreRequest.catalog("IT", search, pin) to "selected",
+            StoreRequest.catalog("IT", StoreSearch(), pin, anchor = variant, limit = 1) to "first",
+            StoreRequest.filters("IT", search.copy(drops = true), pin) to "zero",
+            StoreRequest.batch("IT", listOf(bora), pin) to "found"
+        )
+        for ((request, name) in lookups) {
+            val payload = CatalogExamples.body(name)
+            repeat(2) {
+                replies += ok(payload, noStore = true)
+                assertFalse(read(request).revalidated)
+            }
+            for (bad in listOf(
+                ok(payload), ok(payload, TAG, noStore = true),
+                StoreReply("1", 304, etag = TAG, ttlMillis = 30_000)
+            )) {
+                replies += bad
+                assertEquals(StoreResult.Failure(StoreError.INVALID_RESPONSE), repository.load(request))
+            }
+        }
+        assertTrue(validators.all { it == null })
+        assertEquals(lookups.size * 5, requests.size)
+    }
+
+    @Test
+    fun onlyAStillValidMatchingPageCanServeA304AndValidatorsRemainBounded() = runTest {
+        val pin = CatalogExamples.revision
+        val first = StoreRequest.catalog("IT", StoreSearch(), pin, limit = 1)
+        val second = StoreRequest.catalog("IT", StoreSearch(), pin, offset = 1, limit = 1)
+        val initial = ok(CatalogExamples.body("first"), TAG)
+        replies += initial
+        replies += ok(CatalogExamples.body("second"), TAG)
+        replies += StoreReply("1", 304, etag = TAG, ttlMillis = 1_000)
+        val old = read(first)
+        read(second)
+        val renewed = read(first)
+        assertTrue(renewed.revalidated)
+        assertEquals(old.data, renewed.data)
+        assertEquals(second.key, renewed.next?.key)
+        elapsed = 1_000
+        replies += StoreReply("1", 304, etag = TAG, ttlMillis = 30_000)
+        replies += initial
+        assertFalse(read(first).revalidated)
+        assertEquals(listOf(null, null, TAG, null, null), validators)
+        // Twelve other distinct filter sets evict both pages from the session LRU.
+        repeat(12) {
+            replies += ok(CatalogExamples.body("empty"), TAG)
+            read(StoreRequest.catalog("IT", StoreSearch(pack = 100 + it), pin))
+        }
+        replies += initial
+        read(first)
+        assertTrue(validators.takeLast(13).all { it == null })
+    }
+
+    @Test
+    fun cancelledTransportCompletingLateCannotSeedAValidatorOrWithdrawANewerView() = runTest {
+        val entered = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        var withdrawals = 0
+        val store = StoreRepository(
+            transport = { _, _, tag ->
+                validators += tag
+                entered.complete(Unit)
+                withContext(NonCancellable) { finish.await() }
+                ok(CatalogExamples.body("first"), TAG)
+            },
+            tokens = { "token" },
+            clock = clock,
+            elapsedMillis = { elapsed }
+        )
+        val page = StoreRequest.catalog("IT", StoreSearch(), CatalogExamples.revision, limit = 1)
+        val stale = launch(StoreValidation { withdrawals++ }) { store.load(page) }
+        entered.await()
+        stale.cancel()
+        finish.complete(Unit)
+        stale.join()
+        assertTrue(stale.isCancelled)
+        assertTrue(store.load(page) is StoreResult.Loaded)
+        assertEquals(listOf(null, null), validators)
+        assertEquals(0, withdrawals)
     }
 
     @Test

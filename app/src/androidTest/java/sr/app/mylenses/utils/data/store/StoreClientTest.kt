@@ -1,7 +1,12 @@
 package sr.app.mylenses.utils.data.store
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.Call
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -13,12 +18,110 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class StoreClientTest {
     private val shop = "76385e02-1faf-4b58-8976-b1f720685bb7"
     private val variant = "fadc8305-d8bf-4807-acea-04eab67cd894"
     private val revision = "a".repeat(64)
+
+    @Test
+    fun catalogUsesThePrivateRouteAndFitsEvenTheMaximumEncodedQuery() = runBlocking {
+        val maximum = StoreSearch(
+            query = String(Character.toChars(0x10400)).repeat(80),
+            pack = 9999,
+            boxes = 9999,
+            brands = (1..28).map { it.toString().padStart(21, '0') + "A" }.toSet(),
+            frequencies = STORE_FREQUENCIES.toSet(),
+            types = STORE_TYPES.toSet(),
+            drops = true
+        )
+        val search = StoreSearch(query = "Àcqua & L’onda +")
+        val requests = listOf(
+            StoreRequest.catalog("IT", maximum, revision, offset = 1_000_000, anchor = variant, limit = 100),
+            StoreRequest.catalog("IT", search, revision),
+            StoreRequest.filters("IT", search, revision),
+            StoreRequest.catalog("IT", StoreSearch(), revision, anchor = variant),
+            StoreRequest.batch("IT", List(25) { it.toString().padStart(8, '0') + variant.substring(8) }, revision)
+        )
+        val seen = mutableListOf<Request>()
+        val client = StoreClient(storeHttpClient().newBuilder().addInterceptor { chain ->
+            seen += chain.request()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .header("X-Store-Contract", "1")
+                .header("Cache-Control", "private, no-store")
+                .body("{}".toResponseBody()).build()
+        }.build())
+        for (request in requests) {
+            assertTrue(client.get(request.key, "test-only", "\"do-not-forward\"").noStore)
+        }
+        assertEquals(requests.size, seen.size)
+        assertEquals(14, seen.first().url.querySize)
+        seen.forEachIndexed { index, request ->
+            assertEquals("GET", request.method)
+            assertEquals("https", request.url.scheme)
+            assertEquals("api.mylenses.app", request.url.host)
+            assertEquals(if (index == 2) "/v1/store/filters" else "/v1/store/products", request.url.encodedPath)
+            assertEquals("no-store", request.header("Cache-Control"))
+            assertNull(request.header("If-None-Match"))
+            assertEquals("test-only", request.header("X-Firebase-AppCheck"))
+            assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
+            assertEquals(requests[index].key.params, request.url.queryParameterNames.associateWith {
+                request.url.queryParameter(it)
+            })
+            assertTrue(request.url.encodedPath.length + 1 + checkNotNull(request.url.encodedQuery).length <= 2048)
+        }
+    }
+
+    @Test
+    fun cancellingASuspendedRetrofitPageCancelsTheActualOkHttpCall() = runBlocking {
+        val started = CompletableDeferred<Call>()
+        val gate = CountDownLatch(1)
+        // Stop the real async call before DNS, even if cancellation never arrives.
+        val client = StoreClient(storeHttpClient().newBuilder().addInterceptor { chain ->
+            started.complete(chain.call())
+            gate.await(10, TimeUnit.SECONDS)
+            throw IOException("Synthetic cancellation probe")
+        }.build())
+        val page = StoreRequest.catalog("IT", StoreSearch(), revision)
+        val job = launch { client.get(page.key, "test-only", null) }
+        try {
+            withTimeout(5_000) {
+                val call = started.await()
+                job.cancelAndJoin()
+                assertTrue(job.isCancelled)
+                assertTrue(call.isCanceled())
+            }
+        } finally {
+            gate.countDown()
+            job.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun waitIntervalMustBeSingleAndPositiveForRateLimitsAndUnavailableResponses() = runBlocking {
+        val values = listOf(listOf("21"), listOf("0"), listOf("+1"), listOf("5", "6"), listOf("1.5"))
+        for (status in listOf(429, 503)) {
+            var attempts = 0
+            val client = StoreClient(storeHttpClient().newBuilder().addInterceptor { chain ->
+                val response = Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(status).message("Wait").header("X-Store-Contract", "1")
+                    .body("{}".toResponseBody())
+                values[attempts++].forEach { response.addHeader("Retry-After", it) }
+                response.build()
+            }.build())
+            for (expected in listOf(21L, null, null, null, null)) {
+                val reply = client.get(StoreRequest.markets().key, "test-only", null)
+                assertEquals(status, reply.code)
+                assertEquals(expected, reply.retryAfter)
+            }
+            assertEquals(values.size, attempts)
+        }
+    }
 
     @Test
     fun sellerClickIsASingleAuthenticatedPostWithCurrentRevision() {
