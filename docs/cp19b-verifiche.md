@@ -413,9 +413,65 @@ dopo il ritiro.
 | Log dei 21 casi su b11 | `85fa50f6e8ff4f805ba7272a7fb607e03f14fa6ec75d351ee89e9713ca8dca87` |
 
 Le verifiche mirate sui due emulatori non hanno avuto salti, errori o
-fallimenti. Lint e R8 di b11 erano ancora in corso alla chiusura del
-documento. Il coordinatore registra gli esiti definitivi nel registro
-e nella PR. La campagna CP19c resta separata.
+fallimenti. Lint b11 ha rilevato zero errori e zero avvisi, un suggerimento
+e cinque esclusioni dalla baseline. Il bundle R8 non firmato ha 971 voci
+con CRC verificati e SHA-256
+`11561e8bd2966db9a0ce2a88d4c972431ea75c5bad212f7e52e9ca00631497b8`.
+
+### Secondo riesame e correzione della consegna b12
+
+Su `63cea604c7efdcbc28808349cf266ff1b735dc08` il revisore ha confermato
+i 21 casi precedenti e chiuso il rilievo su cache e prezzi. Tre dei sette nuovi casi
+sono falliti e il secondo rilievo è rimasto aperto. Il controllo finale
+consultava il blocco aggiornato, ma restituiva il 503 già pronto con il
+tempo e il motivo precedenti. I casi sospendono la consegna al chiamante
+dopo il ritiro. Nel frattempo arriva la risposta della chiamata annullata.
+
+| Esito già pronto | Diniego sopraggiunto | Errore b11 | Consegna b12 |
+| --- | --- | --- | --- |
+| Attestazione 503 di 2 s | 429 di 60 s | Attestazione per 2 s | Attestazione per 60 s |
+| Attestazione 503 di 2 s | Sospensione Android 503 di 60 s | Attestazione per 2 s | Sospensione Android per 60 s |
+| Attestazione 503 di 2 s | 429 di 2 s, entrambi scaduti | Altri 2 s | Attestazione senza ulteriore attesa |
+
+La correzione in `StoreRepository.load` mantiene il motivo prevalente e
+legge il residuo alla consegna. Per un 503 già elaborato non ripete il
+ritiro. Un 503 senza attesa propria mantiene la sua gravità se nel
+frattempo arriva un diniego meno restrittivo con un nuovo termine. Se
+un blocco preesistente scade prima della consegna, senza altre risposte,
+il risultato conserva il rifiuto e non riavvia l'attesa.
+
+Tre test in `StoreRetryTest` coprono otto combinazioni, compresa la
+consegna a 1.100 ms con 59 s residui su 60. Il laboratorio ha ripetuto
+i 28 casi separati sul bytecode di b12 con rete bloccata e senza
+ricompilare le sei classi di prova. Esito 28/28 in 1,500 s, codice di
+uscita zero. Rimane il precedente messaggio OkHttp su `Log.isLoggable`.
+
+| Casi | b11 | b12 |
+| --- | --- | --- |
+| `RetryB09` | 4/4 | 4/4 |
+| `Race58`, `RaceCatalog`, `RaceCache` | 17/17 | 17/17 |
+| `RaceDelivery` | 3/4 | 4/4 |
+| `RaceDeliveryExtra` | 1/3 | 3/3 |
+
+| Riscontro b12 | Valore |
+| --- | --- |
+| Commit del codice | `62d76c975e399109de98956461d629f5695c163d` |
+| Albero `app/` | `31ea87f6eed47432610ba54104bf608c5c3aacd0` |
+| APK applicativo | `7133bd28857dd45a1d5e5168ada60e4f7fd79ff6e6902cbcde51b342418f45ac` |
+| APK strumentale | Identico a b11 |
+| JVM | 224/224 |
+| Log `RaceDelivery` su b11 | `f04a03e316501b395620cc9732277ba3ad401f8bf00506cc48be3e215cf9a252` |
+| Log `RaceDeliveryExtra` su b11 | `9cec61cde1424a6b6990335f6b8593fe24048e56d70cb009cf2912966fb7ced7` |
+| Log dei 28 casi su b12 | `59e8aaa31f193c7eac65153c49d64a5e93ffabed43d8aba3e24319a89fe48744` |
+| Verifica mirata API 37 | 5/5 in 17,476 s, `p12scope-37-test.log` |
+| Verifica mirata API 28 | 5/5 in 22,549 s, `p12l2scope-28-test.log` |
+
+Su API 28 il primo controllo preliminare ha rilevato una porta locale
+occupata prima della creazione dell'emulatore e dell'avvio dei test.
+Dopo la verifica della disponibilità della porta si è svolta una sola
+esecuzione. Entrambe le prove mirate sono terminate senza salti, errori
+o fallimenti. Lint e R8 di b12 erano in corso alla chiusura del rapporto.
+Il coordinatore registra i risultati definitivi nella PR e nel registro.
 
 ### Limiti e ritorno
 
