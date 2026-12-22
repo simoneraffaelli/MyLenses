@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -201,6 +202,37 @@ class ShopPagingTest {
                 .put("searches", wire?.searches ?: fixture.searches).put("batches", wire?.batches ?: fixture.batches)
             Log.i("CP19B", measurements.toString())
             compose.runOnIdle { model.stop() }
+        }
+    }
+
+    @Test
+    fun closingRateLimitedFiltersKeepsTheWaitVisibleAcrossTabs() {
+        var attempts = 0
+        val source = object : ShopSource by fixture {
+            override suspend fun filters(request: StoreRequest<StoreFilters>): StoreResult<StoreFilters> {
+                attempts++
+                return StoreResult.Failure(StoreError.RATE_LIMITED, 60)
+            }
+        }
+        show(source, Clock.fixed(fixture.now, ZoneOffset.UTC))
+        node("shop-catalog").performScrollToIndex(0)
+        node("shop-filters").performScrollTo().performClick()
+        waitFor { it.filterFailure?.retryAfterSeconds == 60L }
+        node("shop-apply").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle { model.cancelFilters() }
+        waitFor { it.draft == null && it.waiting }
+        node("shop-retry").assertIsDisplayed().assertIsNotEnabled()
+        node("shop-filters").performScrollTo().assertIsNotEnabled()
+        node("shop-favorites").performScrollTo().performClick()
+        waitFor { it.savedOnly }
+        node("shop-retry").assertIsDisplayed().assertIsNotEnabled()
+        node("shop-all").performScrollTo().performClick()
+        waitFor { !it.savedOnly }
+        node("shop-retry").assertIsDisplayed().assertIsNotEnabled()
+        node("shop-filters").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle {
+            check(attempts == 1 && fixture.reads == 1)
+            model.stop()
         }
     }
 

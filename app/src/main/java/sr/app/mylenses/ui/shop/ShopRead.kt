@@ -163,7 +163,7 @@ internal class ShopRead(
         val shown = checkNotNull(previous).state
         val response = read { source.filters(StoreRequest.filters(SHOP_MARKET, search, revision)) }
         valid(response.next == null && response.data.total >= 0)
-        return snapshot(shown.copy(facets = response.data, filterFailure = null))
+        return snapshot(shown.copy(facets = response.data, countedDraft = shown.draft, filterFailure = null))
     }
 
     private suspend fun targeted(shown: ShopState, ids: List<String>): ShopState {

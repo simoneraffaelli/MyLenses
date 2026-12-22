@@ -117,7 +117,7 @@ internal fun ShopRoute(
 
 @Composable
 private fun CatalogControls(state: ShopState, model: ShopViewModel, open: (FilterGroup) -> Unit) {
-    val canFilter = state.context != null && !state.busy && state.pageFailure?.retryAfterSeconds == null
+    val canFilter = state.context != null && !state.busy && !state.waiting
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Exclude the IME editing buffer as well as the query itself from saved instance state.
@@ -138,7 +138,7 @@ private fun CatalogControls(state: ShopState, model: ShopViewModel, open: (Filte
             Text(stringResource(R.string.catalog_invalid_query), color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         } else Caption(stringResource(R.string.catalog_search_privacy))
-        QuickFilters(state.filters, canFilter, open, model::resetFilters)
+        QuickFilters(state.filters, canFilter, open, if (state.waiting) null else model::resetFilters)
         if (state.products.isNotEmpty() && (state.query.isNotBlank() || state.filters.active)) {
             Caption(stringResource(R.string.catalog_results, state.total))
         }
@@ -181,8 +181,7 @@ private fun ShopHeader(state: ShopState, refresh: () -> Unit, showInfo: () -> Un
             }
             if (state.context != null) {
                 IconButton(
-                    onClick = refresh, enabled = !state.busy && !state.renewing &&
-                        state.pageFailure?.retryAfterSeconds == null && state.favoriteFailure?.retryAfterSeconds == null,
+                    onClick = refresh, enabled = !state.busy && !state.renewing && !state.waiting,
                     modifier = Modifier.padding(start = 6.dp).size(48.dp).background(colors.surfaceContainer, CircleShape)
                 ) {
                     Icon(painterResource(R.drawable.ic_indaco_refresh), stringResource(R.string.shop_refresh),
@@ -204,6 +203,7 @@ private fun ShopSearch(
     val focus = LocalFocusManager.current
     OutlinedTextField(
         value = state.query,
+        enabled = !state.waiting,
         isError = state.invalidQuery,
         onValueChange = onChange,
         placeholder = { Text(stringResource(R.string.shop_search)) },
@@ -226,7 +226,7 @@ private fun ShopSearch(
         },
         trailingIcon = if (state.query.isEmpty()) null else {
             {
-                IconButton(onClick = { onChange("") }) {
+                IconButton(onClick = { onChange("") }, enabled = !state.waiting) {
                     Icon(painterResource(R.drawable.ic_indaco_close), stringResource(R.string.shop_clear))
                 }
             }
@@ -311,7 +311,9 @@ internal fun ShopNotice(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            Button(onClick = retry, enabled = wait == null) { Text(stringResource(R.string.shop_try)) }
+            Button(onClick = retry, enabled = wait == null, modifier = Modifier.testTag("shop-retry")) {
+                Text(stringResource(R.string.shop_try))
+            }
         }
     }
 }

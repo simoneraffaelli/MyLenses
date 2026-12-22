@@ -1230,6 +1230,244 @@ class ShopViewModelTest {
         assertEquals(1, source.productRequests.size)
     }
 
+    @Test
+    fun draftChangedJustBeforeRenewalCannotUseItsPreviousTotal() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.editFilters()
+        runCurrent()
+        assertEquals(500, state.draftTotal)
+        advanceTimeBy(19_900)
+        val market = CompletableDeferred<Unit>()
+        source.marketBlock = market
+        val counted = mutableListOf<String?>()
+        source.readFilters = { request ->
+            counted += request.key.params["types"]
+            StoreResult.Loaded(StoreFilters(emptyList(), emptyList(), emptyList(), total = 17),
+                StoreExamples.context.copy(revision = source.revision), null, 30_000)
+        }
+        val toric = CatalogSelection(types = setOf("toric"))
+        model.preview(toric)
+        advanceTimeBy(101)
+        assertTrue(state.renewing && state.counting)
+        assertEquals(toric, state.draft)
+        assertNull(state.draftTotal)
+        model.applyFilters()
+        assertFalse(state.filters.active)
+        assertTrue(counted.isEmpty())
+        assertEquals(1, source.productRequests.size)
+        market.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("toric"), counted)
+        assertEquals(17, state.draftTotal)
+        assertFalse(state.renewing || state.counting)
+        model.applyFilters()
+        runCurrent()
+        assertEquals(toric, state.filters)
+        assertEquals("toric", source.productRequests.last()["types"])
+    }
+
+    @Test
+    fun renewalUsesTheLastDraftAndNeverRestoresACancelledSheet() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.editFilters()
+        runCurrent()
+        val market = CompletableDeferred<Unit>()
+        source.marketBlock = market
+        advanceTimeBy(20_001)
+        assertTrue(state.renewing && state.counting)
+        val latest = CatalogSelection(periods = setOf("monthly"))
+        model.preview(CatalogSelection(drops = true))
+        model.preview(latest)
+        assertTrue(state.renewing && state.counting)
+        assertNull(state.draftTotal)
+        val requests = mutableListOf<Map<String, String>>()
+        source.readFilters = { request ->
+            requests += request.key.params
+            StoreResult.Loaded(StoreFilters(emptyList(), emptyList(), emptyList(), total = 13),
+                StoreExamples.context.copy(revision = source.revision), null, 30_000)
+        }
+        market.complete(Unit)
+        runCurrent()
+        assertEquals("monthly", requests.single()["frequencies"])
+        assertEquals(latest, state.draft)
+        assertEquals(13, state.draftTotal)
+        val delayed = CompletableDeferred<Unit>()
+        source.marketBlock = delayed
+        advanceTimeBy(20_001)
+        assertTrue(state.renewing)
+        model.cancelFilters()
+        assertNull(state.draft)
+        assertTrue(state.renewing)
+        delayed.complete(Unit)
+        runCurrent()
+        assertNull(state.draft)
+        assertNull(state.draftTotal)
+        assertFalse(state.counting || state.renewing || state.filters.active)
+        assertEquals(1, requests.size)
+        assertEquals(3, source.productRequests.size)
+    }
+
+    @Test
+    fun cancelledDraftDuringRenewalDoesNotRestartItsCount() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.editFilters()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        source.marketBlock = gate
+        advanceTimeBy(20_001)
+        assertTrue(state.renewing)
+        source.readFilters = { error("Cancelled draft counted again") }
+        model.cancelFilters()
+        assertNull(state.draft)
+        gate.complete(Unit)
+        runCurrent()
+        assertNull(state.draft)
+        assertFalse(state.renewing || state.counting)
+        assertEquals(2, source.productRequests.size)
+    }
+
+    @Test
+    fun dismissDuringRenewalUnlocksNavigationAndRefreshWithoutReopeningTheComparison() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val offer = state.offers.single()
+        val gate = CompletableDeferred<Unit>()
+        source.marketBlock = gate
+        advanceTimeBy(20_001)
+        assertTrue(state.renewing)
+        model.dismiss()
+        assertFalse(state.renewing || state.busy)
+        assertNull(state.comparison)
+        assertNull(model.sellerUrl(offer))
+        val before = source.calls.size
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(before, source.calls.size)
+        model.refresh()
+        model.refresh()
+        runCurrent()
+        advanceTimeBy(9_998)
+        assertEquals(listOf("markets", "products"), source.calls.drop(before))
+        assertFalse(state.renewing || state.busy)
+        assertNull(state.comparison)
+        assertTrue(state.offers.isEmpty())
+        assertNull(model.sellerUrl(offer))
+    }
+
+    @Test
+    fun comparisonExpiryDuringBlockedRenewalAllowsOnlyAnExplicitFreshRead() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        model.compare(selection)
+        runCurrent()
+        val old = state.offers.single()
+        assertEquals(old.url, model.sellerUrl(old))
+        val gate = CompletableDeferred<Unit>()
+        source.marketBlock = gate
+        advanceTimeBy(30_001)
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
+        assertNull(model.sellerUrl(old))
+        val before = source.calls.size
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(before, source.calls.size)
+        model.refresh()
+        model.refresh()
+        runCurrent()
+        assertEquals(listOf("markets", "products"), source.calls.drop(before))
+        assertNull(state.comparison)
+        assertNull(state.failure)
+        assertNull(model.sellerUrl(old))
+    }
+
+    @Test
+    fun filterRateLimitSurvivesDismissTabsExpiryAndRestartUntilManualRetry() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        var counts = 0
+        source.readFilters = {
+            counts++
+            StoreResult.Failure(StoreError.RATE_LIMITED, 60)
+        }
+        model.editFilters()
+        runCurrent()
+        assertEquals(60L, state.filterFailure?.retryAfterSeconds)
+        val before = source.calls.size
+        model.cancelFilters()
+        model.editFilters()
+        model.refresh()
+        runCurrent()
+        assertNull(state.draft)
+        assertTrue(state.waiting)
+        assertEquals(60L, state.dismissedLimit?.retryAfterSeconds)
+        model.favorites(true)
+        model.visibleFavorites(listOf(selection.id))
+        assertEquals(60L, state.dismissedLimit?.retryAfterSeconds)
+        model.favorites(false)
+        advanceTimeBy(29_999)
+        assertTrue(state.waiting && state.products.isNotEmpty())
+        assertEquals(60L, state.dismissedLimit?.retryAfterSeconds)
+        advanceTimeBy(2)
+        assertTrue(state.products.isEmpty())
+        assertNull(state.context)
+        assertEquals(StoreError.RATE_LIMITED, state.failure?.reason)
+        model.stop()
+        model.start()
+        advanceTimeBy(29_998)
+        model.refresh()
+        runCurrent()
+        assertTrue(state.waiting)
+        assertEquals(before, source.calls.size)
+        assertEquals(1, counts)
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(state.waiting)
+        assertNull(state.failure?.retryAfterSeconds)
+        assertEquals(before, source.calls.size)
+        model.refresh()
+        model.refresh()
+        runCurrent()
+        assertEquals(listOf("markets", "products"), source.calls.drop(before))
+        assertEquals(1, counts)
+        assertNull(state.failure)
+    }
+
+    @Test
+    fun shortFilterRateLimitDoesNotResumeRequestsWhenTheWaitEnds() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        source.readFilters = { StoreResult.Failure(StoreError.RATE_LIMITED, 2) }
+        model.editFilters()
+        runCurrent()
+        model.cancelFilters()
+        val before = source.calls.size
+        advanceTimeBy(2_001)
+        assertEquals(StoreError.RATE_LIMITED, state.dismissedLimit?.reason)
+        assertFalse(state.waiting)
+        model.favorites(true)
+        model.visibleFavorites(listOf(StoreExamples.id("another")))
+        runCurrent()
+        assertEquals(before, source.calls.size)
+        model.favorites(false)
+        model.refresh()
+        runCurrent()
+        assertEquals(listOf("markets", "products"), source.calls.drop(before))
+        assertNull(state.dismissedLimit)
+        assertNull(state.draft)
+    }
+
     private inner class Catalog : ShopSource {
         override var mode = "offline"
         override var enabled = true

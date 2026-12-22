@@ -167,7 +167,9 @@ internal fun SavedList(
         }.collect { model.visibleFavorites(it) }
     }
     Column {
-        state.favoriteFailure?.let { ShopNotice(state, model::retryFavorites, it) }
+        val limit = state.dismissedLimit
+        if (limit != null) ShopNotice(state, model::refresh, limit)
+        else state.favoriteFailure?.let { ShopNotice(state, model::retryFavorites, it) }
         LazyColumn(
             state = list,
             modifier = Modifier.testTag("shop-saved"),
@@ -249,7 +251,7 @@ internal fun LazyListScope.favoriteItems(
                     }
                     Button(
                         onClick = { compare(product.select(option)) },
-                        enabled = !state.busy && state.favoriteFailure?.retryAfterSeconds == null,
+                        enabled = !state.busy && !state.waiting,
                         modifier = Modifier.fillMaxWidth().testTag("shop-saved-${item.key}")
                     ) {
                         Text(stringResource(R.string.shop_compare))

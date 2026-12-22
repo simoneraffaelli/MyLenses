@@ -61,7 +61,9 @@ internal fun CatalogList(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-        state.pageFailure?.let { ShopNotice(state, model::retryPage, it) }
+        val limit = state.dismissedLimit
+        if (limit != null) ShopNotice(state, model::refresh, limit)
+        else state.pageFailure?.let { ShopNotice(state, model::retryPage, it) }
         if (state.adding || state.renewing) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(
             state = list,
@@ -77,7 +79,7 @@ internal fun CatalogList(
                         state.invalidQuery -> Unit
                         products.isEmpty() && (state.busy || state.context == null || state.renewing) -> ShopLoading()
                         products.isEmpty() -> Text(stringResource(R.string.shop_no_matches))
-                        state.offset > 0 && !state.adding && state.pageFailure == null -> {
+                        state.offset > 0 && !state.adding && state.pageFailure == null && limit == null -> {
                             TextButton(onClick = {
                                 val first = products.first().id
                                 model.visible(first, 0, first, true)
@@ -98,7 +100,7 @@ internal fun CatalogList(
                             style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    ProductCard(product, state.filters.drops, favorites,
+                    ProductCard(product, state.filters.drops, favorites, canCompare = !state.waiting,
                         onSave = { onSave(product.id) }, compare = model::compare)
                 }
             }
@@ -113,7 +115,7 @@ internal fun CatalogList(
                             model.visible(products.getOrNull(first)?.id ?: products.first().id,
                                 list.firstVisibleItemScrollOffset, last, true)
                         },
-                        enabled = !state.adding && state.pageFailure == null,
+                        enabled = !state.adding && state.pageFailure == null && limit == null,
                         modifier = Modifier.testTag("shop-next")
                     ) { Text(stringResource(R.string.catalog_next)) }
                 }

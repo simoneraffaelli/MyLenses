@@ -37,6 +37,7 @@ internal data class ShopState(
     val filters: CatalogSelection = CatalogSelection(),
     val draft: CatalogSelection? = null,
     val facets: StoreFilters? = null,
+    val countedDraft: CatalogSelection? = null,
     val counting: Boolean = false,
     val filterFailure: StoreResult.Failure? = null,
     val adding: Boolean = false,
@@ -48,6 +49,16 @@ internal data class ShopState(
     val missingIds: Set<String> = emptySet(),
     val targeted: List<StoreProduct> = emptyList()
 ) {
+    // Options can remain selectable while the count for a new draft is pending.
+    val draftTotal get() = facets?.total?.takeIf {
+        draft != null && countedDraft == draft && !counting && !renewing && filterFailure == null
+    }
+
+    val filterLimit get() = filterFailure?.takeIf { it.reason == StoreError.RATE_LIMITED }
+    val dismissedLimit get() = filterLimit?.takeIf { draft == null }
+    val waiting get() = failure?.retryAfterSeconds != null || pageFailure?.retryAfterSeconds != null ||
+        filterFailure?.retryAfterSeconds != null || favoriteFailure?.retryAfterSeconds != null
+
     fun product(id: String) = products.firstOrNull { it.id == id } ?: targeted.firstOrNull { it.id == id }
 
     fun idle() = copy(busy = false, adding = false, renewing = false, favoriteLoading = false, counting = false)

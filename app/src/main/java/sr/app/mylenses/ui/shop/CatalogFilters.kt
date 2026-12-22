@@ -89,7 +89,7 @@ internal fun QuickFilters(
     filters: CatalogSelection,
     enabled: Boolean,
     open: (FilterGroup) -> Unit,
-    reset: () -> Unit
+    reset: (() -> Unit)?
 ) {
     Column {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,7 +112,7 @@ internal fun QuickFilters(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val brands = filters.brands.map { filters.brandLabels[it] ?: stringResource(R.string.catalog_brand) }
                 Caption((brands + ids.map { stringResource(it) }).joinToString(" · "), Modifier.weight(1f))
-                TextButton(onClick = reset) { Text(stringResource(R.string.catalog_reset)) }
+                TextButton(onClick = { reset?.invoke() }, enabled = reset != null) { Text(stringResource(R.string.catalog_reset)) }
             }
         }
     }
@@ -122,15 +122,15 @@ internal fun QuickFilters(
 internal fun FilterSheet(group: FilterGroup, state: ShopState, model: ShopViewModel) {
     val draft = state.draft ?: return
     val options = state.facets
-    val count = options?.total?.takeIf { !state.counting && state.filterFailure == null }
+    val count = state.draftTotal
     ShopSheet(stringResource(group.label), model::cancelFilters) {
         for (facet in facets) {
             if (group != FilterGroup.ALL && facet != group) continue
             if (group == FilterGroup.ALL) SheetHeading(stringResource(facet.label))
-            FilterChoices(facet, draft, options, model::preview)
+            FilterChoices(facet, draft, options, !state.waiting, model::preview)
         }
         if (group == FilterGroup.ALL) {
-            val enabled = draft.drops || options?.hasDrops == true
+            val enabled = !state.waiting && (draft.drops || options?.hasDrops == true)
             Row(
                 Modifier.fillMaxWidth().toggleable(draft.drops, enabled = enabled, role = Role.Switch) {
                     model.preview(draft.copy(drops = it))
@@ -148,7 +148,7 @@ internal fun FilterSheet(group: FilterGroup, state: ShopState, model: ShopViewMo
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = model::cancelFilters) { Text(stringResource(R.string.editor_cancel)) }
-            TextButton(onClick = { model.preview(draft.replace(group, emptySet())) }) {
+            TextButton(onClick = { model.preview(draft.replace(group, emptySet())) }, enabled = !state.waiting) {
                 Text(stringResource(R.string.catalog_reset))
             }
         }
@@ -167,6 +167,7 @@ private fun FilterChoices(
     facet: FilterGroup,
     draft: CatalogSelection,
     options: StoreFilters?,
+    enabled: Boolean,
     preview: (CatalogSelection) -> Unit
 ) {
     val selected = draft.selected(facet)
@@ -198,7 +199,7 @@ private fun FilterChoices(
             val picked = key in selected
             FilterChip(
                 selected = picked,
-                enabled = picked || !atLimit,
+                enabled = enabled && (picked || !atLimit),
                 colors = chipColors(),
                 onClick = {
                     val updated = if (picked) selected - key else selected + key

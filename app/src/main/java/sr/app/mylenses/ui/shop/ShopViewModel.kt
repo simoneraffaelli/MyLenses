@@ -104,7 +104,8 @@ internal class ShopViewModel(
         returnToSeller = null
         if (renew) {
             if (!current()) return
-            if (!state.compareAndSet(shown, shown.idle().copy(renewing = true))) return
+            val renewing = shown.idle().copy(renewing = true, counting = shown.draft != null, countedDraft = null)
+            if (!state.compareAndSet(shown, renewing)) return
         } else {
             catalogView = Any()
             retire(empty().copy(busy = true))
@@ -133,8 +134,10 @@ internal class ShopViewModel(
         val shown = state.value
         val supplement = action == Action.PAGE || action == Action.PREVIEW || action == Action.FAVORITES
         val validation = restart ?: StoreValidation(retainOnNetwork = supplement) {
-            if (generation == requestId && shown.context != null) {
-                state.compareAndSet(shown, empty(shown).copy(busy = true))
+            // A draft may be edited or dismissed while this renewal is in flight.
+            val latest = state.value
+            if (generation == requestId && latest.context != null) {
+                state.compareAndSet(latest, empty(latest).copy(busy = true))
             }
         }
         val fresh = action == Action.OPEN || action == Action.RENEW
@@ -156,7 +159,7 @@ internal class ShopViewModel(
                 if (fresh || action == Action.PAGE) index.remember(result.state.offset, result.state.products)
                 val updated = if (fresh) restore(result.state.copy(
                     filters = shown.filters, query = shown.query, invalidQuery = shown.invalidQuery,
-                    savedOnly = shown.savedOnly, draft = shown.draft
+                    savedOnly = shown.savedOnly, draft = state.value.draft
                 )) else result.state
                 display(result.copy(state = updated))
                 if (fresh && updated.draft != null) count(updated.draft, debounce = false)
@@ -203,7 +206,8 @@ internal class ShopViewModel(
         val previous = point
         val position = CatalogPoint(firstId, shown.offset + first, scroll)
         point = position
-        if (shown.busy || shown.adding || shown.renewing || shown.pageFailure != null || shown.draft != null) return
+        if (shown.busy || shown.adding || shown.renewing || shown.pageFailure != null ||
+            shown.draft != null || shown.dismissedLimit != null) return
         val bottom = shown.offset + shown.products.size
         val more = bottom < shown.total && shown.products.lastIndex - last <= PREFETCH_ROWS
         val back = shown.offset > 0 && first <= PREFETCH_ROWS
@@ -266,22 +270,26 @@ internal class ShopViewModel(
 
     private fun count(value: CatalogSelection, debounce: Boolean) {
         val shown = state.value
-        val pending = shown.idle().copy(draft = value, counting = true, filterFailure = null)
-        if (!state.compareAndSet(shown, pending)) return
+        // A renewal already owns the foreground read. Count the latest draft on its new snapshot.
+        val pending = shown.idle().copy(draft = value, counting = true, countedDraft = null,
+            filterFailure = null, renewing = shown.renewing)
+        if (!state.compareAndSet(shown, pending) || shown.renewing) return
         runRead(Action.PREVIEW, debounce = debounce) { it.preview(value.search(shown.query)) }
     }
 
     fun cancelFilters() {
         val shown = state.value
         if (shown.draft == null) return
-        if (!state.compareAndSet(shown, shown.copy(draft = null, counting = false, filterFailure = null))) return
-        if (shown.counting) cancelReading()
+        val closed = shown.copy(draft = null, counting = false, countedDraft = null,
+            filterFailure = shown.filterLimit)
+        if (!state.compareAndSet(shown, closed)) return
+        if (shown.counting && !shown.renewing) cancelReading()
     }
 
     fun applyFilters() {
         val shown = state.value
         val draft = shown.draft ?: return
-        if (shown.counting || shown.filterFailure != null || shown.facets == null) return
+        if (shown.draftTotal == null || !current() || blocked()) return
         if (draft == shown.filters) cancelFilters() else changeCriteria(shown.query, draft)
     }
 
@@ -294,8 +302,9 @@ internal class ShopViewModel(
         val shown = state.value
         if (!active || shown.savedOnly == enabled) return
         val tab = shown.idle().copy(
-            savedOnly = enabled, comparison = null, offers = emptyList(), draft = null, filterFailure = null,
-            targeted = emptyList(), missingIds = emptySet(), favoriteFailure = cooldown?.takeIf { enabled && blocked() }
+            savedOnly = enabled, comparison = null, offers = emptyList(), draft = null, countedDraft = null,
+            filterFailure = shown.filterLimit, targeted = emptyList(), missingIds = emptySet(),
+            favoriteFailure = cooldown?.takeIf { enabled && blocked() && shown.context != null && shown.filterLimit == null }
         )
         if (!state.compareAndSet(shown, tab)) return
         cancelReading()
@@ -315,7 +324,7 @@ internal class ShopViewModel(
         val requested = ids.distinct()
         if (requested == visibleIds && (shown.favoriteLoading || shown.favoriteFailure != null)) return
         visibleIds = requested
-        if (!current() || blocked() || shown.busy || shown.renewing) return
+        if (!current() || blocked() || shown.busy || shown.renewing || shown.dismissedLimit != null) return
         if (requested.all { it in shown.missingIds || shown.product(it) != null }) {
             val resolved = shown.copy(
                 favoriteLoading = false, favoriteFailure = null,
@@ -425,7 +434,7 @@ internal class ShopViewModel(
         returnToSeller = null
         val shown = state.value
         if (shown.comparison == null) return
-        val catalog = shown.copy(comparison = null, offers = emptyList(), busy = false,
+        val catalog = shown.idle().copy(comparison = null, offers = emptyList(),
             targeted = if (shown.savedOnly) shown.targeted else emptyList())
         if (!state.compareAndSet(shown, catalog)) return
         cancelReading()
