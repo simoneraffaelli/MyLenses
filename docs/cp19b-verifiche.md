@@ -124,6 +124,51 @@ e il rapporto `android-r4b-wire02/serve-500-serve-0.json` concordano.
 Il secondo rapporto `android-r4b-prev02/serve-500-serve-0.json` conferma
 il rifiuto del servizio precedente dopo due sole richieste.
 
+## Correzione dei tre rilievi della PR Android 56
+
+La prima revisione indipendente di `6fcd469` ha confermato 86 test su 86
+e rilevato cinque insuccessi su nove sequenze aggiuntive, riconducibili a
+tre problemi. La tabella indica come riprodurli con orologio e trasporto
+controllati e quale comportamento verificare dopo la correzione.
+
+| Sequenza | Risultato da verificare |
+| --- | --- |
+| Con 500 risultati, cambiare il tipo ottico a 19.900 ms e sospendere il rinnovo del mercato a 20.000 ms | Il conteggio resta in attesa, senza mostrare il totale precedente. Solo il conteggio dell'ultima bozza abilita **Applica**. Annullando durante il rinnovo, il foglio rimane chiuso anche dopo la risposta |
+| Chiudere il confronto a 20.001 ms con rinnovo sospeso e liberare la richiesta | La chiusura sblocca subito l'elenco. Il risultato tardivo non ripristina il confronto e non proroga la scadenza. Due tocchi su **Aggiorna** durante la stessa lettura producono un solo controllo del mercato e una sola richiesta di pagina |
+| Restituire 429 con attesa di 60 secondi al conteggio dei filtri, chiudere il foglio e passare ai preferiti | L'avviso rimane visibile tra le schede. I prezzi scadono anche durante l'attesa. Alla fine del blocco si abilita **Riprova** senza avviare richieste automatiche |
+
+Il commit `35b8103e4f803220f144a3991f24de3266dc90e3` contiene l’albero
+`app/` con impronta `94969ece9801a920be3e01d69ca002d7672ea9e7`.
+Aggiunge sette prove di regressione
+in `ShopViewModelTest` e la prova strumentale
+`ShopPagingTest#closingRateLimitedFiltersKeepsTheWaitVisibleAcrossTabs`.
+
+| Artefatto su `35b8103` | Impronta SHA-256 |
+| --- | --- |
+| APK debug | `fddd18d3a0e1169befc075e2c6b9f47b09435ea11cb9218b460902b6b851334e` |
+| APK di test | `6089ef8347e36c766418cc515c94907fb362460eb6cf345ed3ddb4b56150165a` |
+| Bundle privo di firma | `90fc38c5e12fc2d77daca6d2a357cbbe9a9ea45208f73a4b8cfe6fe33fea9a22` |
+
+- JVM, 204 prove superate su 204. Il primo tentativo di rieseguire le nove
+  sequenze del revisore si è fermato per un errore di sintassi nel file
+  locale del classpath. Corretto il file, il coordinatore ha riprodotto
+  tutte le nove sequenze con esito positivo.
+- Le 17 prove mirate di `ShopPagingTest`, `ShopNavigationTest` e
+  `ShopAccessTest`, incluso il caso 429, sono passate tutte su API 37
+  in 66,638 secondi e su API 28 in 103,481 secondi. L'avviso Kotlin per
+  l'operatore `?.` superfluo è ora alla riga 248 di `ShopPagingTest.kt`.
+- Lint ha restituito zero errori e zero avvisi, un suggerimento e cinque
+  voci filtrate dalla baseline. Il banco ha verificato il bundle senza
+  firme e i CRC di tutti i 971 elementi.
+
+Sulla coppia con CP19a la ripetizione ha confermato 11 richieste,
+117.714 byte e cinque venditori. Nessuna seconda pagina prima del gesto.
+Il riscontro è nel rapporto `android-r4b-wirep07/serve-500-serve-0.json`
+e nella registrazione delle 12:59:36.721 in `p07measure.log`.
+Per il servizio precedente resta valida la prova diretta di `c276faa`
+perché la validazione del protocollo è invariata. Su `35b8103` è stato
+ripetuto `ShopPagingTest#previousService` con sorgente sintetica interna.
+
 ## Casi riproducibili
 
 Le prove strumentali con sorgente interna e i test JVM completano la
