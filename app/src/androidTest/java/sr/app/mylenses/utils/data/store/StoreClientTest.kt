@@ -103,6 +103,24 @@ class StoreClientTest {
     }
 
     @Test
+    fun a503CannotRequestAnImmediateOkHttpReplayBelowRetrofit() {
+        val request = Request.Builder().url(STORE_BASE_URL + "markets").build()
+        fun response(vararg values: String): Response {
+            val builder = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(503).message("Unavailable").body("{}".toResponseBody())
+            values.forEach { builder.addHeader("Retry-After", it) }
+            return builder.build().preventStoreRetry()
+        }
+        assertEquals(1, storeHttpClient().networkInterceptors.size)
+        response().use { assertNull(it.header("Retry-After")) }
+        response("0").use { assertNull(it.header("Retry-After")) }
+        response("0000").use { assertNull(it.header("Retry-After")) }
+        response("2", "0").use { assertNull(it.header("Retry-After")) }
+        response("60").use { assertEquals("60", it.header("Retry-After")) }
+        response("2147483648").use { assertEquals(Int.MAX_VALUE.toString(), it.header("Retry-After")) }
+    }
+
+    @Test
     fun waitIntervalMustBeSingleAndPositiveForRateLimitsAndUnavailableResponses() = runBlocking {
         val values = listOf(listOf("21"), listOf("0"), listOf("+1"), listOf("5", "6"), listOf("1.5"))
         for (status in listOf(429, 503)) {

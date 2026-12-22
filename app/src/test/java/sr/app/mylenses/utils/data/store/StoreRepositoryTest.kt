@@ -354,6 +354,20 @@ class StoreRepositoryTest {
     }
 
     @Test
+    fun aRateLimitWithoutAPositiveWaitDoesNotAuthorizeKeepingPrices() = runTest {
+        var withdrawals = 0
+        for (invalid in listOf(null, 0L, -1L)) {
+            replies += StoreReply("1", 429, retryAfter = invalid)
+            val result = withContext(StoreValidation(retainOnNetwork = true) { withdrawals++ }) {
+                repository.load(products)
+            }
+            assertEquals(StoreResult.Failure(StoreError.INVALID_RESPONSE), result)
+        }
+        assertEquals(3, withdrawals)
+        assertEquals(3, requests.size)
+    }
+
+    @Test
     fun supplementalReadsCanKeepValidRowsOnlyOnTransportFailureOrRateLimit() = runTest {
         var withdrawals = 0
         suspend fun supplemental(store: StoreRepository = repository) =

@@ -39,7 +39,7 @@ internal object StoreDecoder {
             401 -> StoreError.UNAUTHORIZED
             404 -> StoreError.NOT_FOUND
             409 -> StoreError.CATALOG_CHANGED
-            429 -> StoreError.RATE_LIMITED
+            429 -> if ((reply.retryAfter ?: 0L) > 0L) StoreError.RATE_LIMITED else StoreError.INVALID_RESPONSE
             503 -> when (errorCode(reply)) {
                 "android_unavailable" -> StoreError.ANDROID_UNAVAILABLE
                 "attestation_unavailable" -> StoreError.ATTESTATION_UNAVAILABLE
@@ -47,7 +47,8 @@ internal object StoreDecoder {
             }
             else -> StoreError.HTTP
         }
-        return StoreResult.Failure(reason, reply.retryAfter?.takeIf { reply.code == 429 || reply.code == 503 })
+        val wait = reply.retryAfter?.takeIf { it > 0L && (reply.code == 429 || reply.code == 503) }
+        return StoreResult.Failure(reason, wait)
     }
 
     fun errorCode(reply: StoreReply): String? = try {

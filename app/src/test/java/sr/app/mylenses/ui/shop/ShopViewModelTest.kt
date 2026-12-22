@@ -31,6 +31,7 @@ import sr.app.mylenses.utils.data.store.StoreTokenSource
 import sr.app.mylenses.utils.data.store.StoreExamples
 import sr.app.mylenses.utils.data.store.StoreDetail
 import sr.app.mylenses.utils.data.store.StoreError
+import sr.app.mylenses.utils.data.store.StoreFilters
 import sr.app.mylenses.utils.data.store.StoreFormat
 import sr.app.mylenses.utils.data.store.StoreMarket
 import sr.app.mylenses.utils.data.store.StoreMarkets
@@ -950,6 +951,249 @@ class ShopViewModelTest {
         assertEquals(other.formatId, state.offers.single().formatId)
     }
 
+    @Test
+    fun firstPageAndEndOfListCoverZeroOneTwentyFiveTwentySixAndFiveHundred() = runShopTest {
+        source.enableLive()
+        model.start()
+        for (total in listOf(0, 1, 25, 26, 500)) {
+            source.productRequests.clear()
+            source.loadProducts = { source.page(it.key.params["offset"]?.toInt() ?: 0, total) }
+            if (total > 0) model.refresh()
+            runCurrent()
+            assertEquals(1, source.productRequests.size)
+            assertEquals(minOf(25, total), state.products.size)
+            assertEquals(total, state.total)
+            val identities = mutableListOf<String>()
+            for (offset in 0 until total step 25) {
+                if (offset > 0) {
+                    nextPage()
+                    runCurrent()
+                }
+                assertEquals(minOf(total, offset + 25), state.offset + state.products.size)
+                assertTrue(state.products.size <= 125)
+                identities += state.products.drop(offset - state.offset).map { it.id }
+            }
+            if (total > 0) {
+                nextPage()
+                runCurrent()
+            }
+            assertEquals(total, identities.distinct().size)
+            assertEquals(maxOf(1, (total + 24) / 25), source.productRequests.size)
+            while (state.offset > 0) {
+                val before = state.offset
+                val first = state.products.first().id
+                model.visible(first, 9, first, true)
+                runCurrent()
+                assertEquals(before - 25, state.offset)
+                assertEquals(identities.drop(state.offset).take(125), state.products.map { it.id })
+            }
+            state.products.firstOrNull()?.let { model.visible(it.id, 0, it.id, false) }
+        }
+    }
+
+    @Test
+    fun staleSearchCannotReplaceTheNextQueryOrTargetedFavoritesEvenOnTheSameRevision() = runShopTest {
+        source.enableLive()
+        val late = CompletableDeferred<Unit>()
+        var completed = false
+        source.loadProducts = { request ->
+            when {
+                "ids" in request.key.params -> source.batch(request)
+                request.key.params["q"] == "Prima" -> {
+                    withContext(NonCancellable) {
+                        late.await()
+                        completed = true
+                    }
+                    source.page(0, 0)
+                }
+                else -> source.page(0, 25).let { it.copy(data = it.data.copy(
+                    items = it.data.items.dropLast(1) + source.page(25, 27).data.items.first()
+                )) }
+            }
+        }
+        model.start()
+        runCurrent()
+        model.query("Prima")
+        advanceTimeBy(300)
+        runCurrent()
+        assertTrue(state.busy && state.products.isEmpty())
+        model.query("Seconda")
+        model.submit()
+        runCurrent()
+        assertEquals(25, state.products.size)
+        assertNull(state.product(selection.id))
+        model.favorites(true)
+        val missing = (1..52).map { StoreExamples.id("assente-$it") }
+        val visible = missing + listOf(selection.id, selection.id)
+        model.visibleFavorites(visible)
+        runCurrent()
+        assertEquals(missing.toSet(), state.missingIds)
+        assertEquals(selection.id, state.targeted.single().id)
+        assertEquals(listOf(25, 25, 3), source.productRequests.filter { "ids" in it }.map {
+            assertTrue("q" !in it && "brands" !in it)
+            it.getValue("ids").split(",").size
+        })
+        val before = source.productRequests.size
+        model.visibleFavorites(visible)
+        late.complete(Unit)
+        runCurrent()
+        assertTrue(completed && state.savedOnly && state.query == "Seconda")
+        assertEquals(before, source.productRequests.size)
+        assertEquals(selection.id, state.targeted.single().id)
+        assertEquals(25, state.products.size)
+    }
+
+    @Test
+    fun revisionUsesTheAnchorAcrossPriceChangeInsertionRemovalAndRotationWithoutWalkingEarlierPages() = runShopTest {
+        source.enableLive()
+        var catalog = (0 until 500 step 25).flatMap { source.page(it, 500).data.items }
+        source.loadProducts = { request -> source.forRows(request, catalog) }
+        model.start()
+        runCurrent()
+        model.query("Test")
+        model.submit()
+        runCurrent()
+        model.editFilters()
+        runCurrent()
+        val applied = CatalogSelection(periods = setOf("monthly"))
+        model.preview(applied)
+        advanceTimeBy(301)
+        model.applyFilters()
+        runCurrent()
+        repeat(6) {
+            nextPage()
+            runCurrent()
+        }
+        val selected = catalog[174]
+        model.visible(selected.id, 17, selected.id, false)
+        val before = source.productRequests.size
+        val firstPrice = checkNotNull(selected.options.first().best)
+        val discounted = firstPrice.copy(amountCents = firstPrice.amountCents - 10,
+            totalCents = checkNotNull(firstPrice.totalCents) - 10)
+        catalog = catalog.toMutableList().apply {
+            set(174, selected.copy(options = listOf(selected.options.first().copy(best = discounted))))
+        }
+        source.revision = "b".repeat(64)
+        model.refresh()
+        runCurrent()
+        assertEquals(discounted, state.product(selected.id)?.options?.first()?.best)
+        assertEquals(174, state.restore?.index)
+        assertEquals(17, state.restore?.scroll)
+        val added = source.page(0, 2, revision = "f".repeat(64)).data.items.first()
+        catalog = listOf(added) + catalog
+        source.revision = "c".repeat(64)
+        model.refresh()
+        runCurrent()
+        assertEquals(175, state.restore?.index)
+        assertEquals(175, state.offset)
+        assertFalse(state.updated)
+        model.stop()
+        assertTrue(state.products.isEmpty())
+        model.start()
+        runCurrent()
+        assertEquals(selected.id, state.products.first().id)
+        assertEquals(17, state.restore?.scroll)
+        catalog = catalog.filterNot { it.id == selected.id }
+        source.revision = "d".repeat(64)
+        model.refresh()
+        runCurrent()
+        assertTrue(state.updated)
+        assertEquals(catalog[175].id, state.products.first().id)
+        val requests = source.productRequests.drop(before)
+        assertEquals(listOf("150", "150", "175", "175"), requests.map { it["offset"] })
+        assertTrue(requests.all {
+            it["q"] == "Test" && it["frequencies"] == "monthly" && it["anchor"] == selected.id
+        })
+        model.query("")
+        runCurrent()
+        assertNull(source.productRequests.last()["anchor"])
+        assertEquals(0, state.offset)
+    }
+
+    @Test
+    fun expiredWindowIsHiddenDuringBlockedNetworkAndRetryAfterSurvivesTabsAndRestart() = runShopTest {
+        source.enableLive()
+        val late = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            if ("offset" in request.key.params) withContext(NonCancellable) { late.await() }
+            source.page(request.key.params["offset"]?.toInt() ?: 0, 500)
+        }
+        model.start()
+        runCurrent()
+        nextPage()
+        runCurrent()
+        source.marketBlock = late
+        advanceTimeBy(30_001)
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
+        late.complete(Unit)
+        source.marketBlock = null
+        source.loadProducts = { request ->
+            if ("offset" in request.key.params) StoreResult.Failure(StoreError.RATE_LIMITED, 45)
+            else source.page(0, 500).copy(next = request.next(25, source.revision))
+        }
+        model.query("Alba")
+        model.submit()
+        runCurrent()
+        nextPage()
+        runCurrent()
+        assertEquals(45L, state.pageFailure?.retryAfterSeconds)
+        assertTrue(state.products.isNotEmpty())
+        val count = source.calls.size
+        model.retryPage()
+        model.favorites(true)
+        model.visibleFavorites(listOf(selection.id))
+        model.favorites(false)
+        model.query("")
+        model.stop()
+        model.start()
+        advanceTimeBy(44_999)
+        model.refresh()
+        runCurrent()
+        assertEquals(count, source.calls.size)
+        assertTrue(state.products.isEmpty())
+        advanceTimeBy(1)
+        runCurrent()
+        assertNull(state.failure?.retryAfterSeconds)
+        assertEquals(count, source.calls.size)
+        model.refresh()
+        runCurrent()
+        assertEquals(25, state.products.size)
+    }
+
+    @Test
+    fun draftCountIgnoresLateResultsAndCancelPreservesGlobalSelections() = runShopTest {
+        source.enableLive()
+        val pending = CompletableDeferred<Unit>()
+        source.readFilters = { request ->
+            if ("drops" in request.key.params) withContext(NonCancellable) { pending.await() }
+            val total = if ("types" in request.key.params) 0 else 500
+            StoreResult.Loaded(StoreFilters(emptyList(), emptyList(), emptyList(), total = total),
+                StoreExamples.context.copy(revision = source.revision), null, 30_000)
+        }
+        model.start()
+        runCurrent()
+        model.editFilters()
+        runCurrent()
+        assertEquals(500, state.facets?.total)
+        model.preview(CatalogSelection(drops = true))
+        advanceTimeBy(301)
+        assertTrue(state.counting)
+        val newest = CatalogSelection(types = setOf("toric", "multifocal"))
+        model.preview(newest)
+        advanceTimeBy(301)
+        assertFalse(state.counting)
+        assertEquals(0, state.facets?.total)
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(newest, state.draft)
+        assertEquals(0, state.facets?.total)
+        model.cancelFilters()
+        assertNull(state.draft)
+        assertFalse(state.filters.active)
+        assertEquals(1, source.productRequests.size)
+    }
+
     private inner class Catalog : ShopSource {
         override var mode = "offline"
         override var enabled = true
@@ -1025,6 +1269,27 @@ class ShopViewModelTest {
             val rows = listOf(item).filter { it.id in ids }
             val data = StorePage(rows, rows.size, rows.size, 25, 0, null, missingIds = ids - rows.map { it.id }.toSet())
             return StoreResult.Loaded(data, context(), null, 30_000)
+        }
+
+        var readFilters: (suspend (StoreRequest<StoreFilters>) -> StoreResult<StoreFilters>)? = null
+
+        override suspend fun filters(request: StoreRequest<StoreFilters>): StoreResult<StoreFilters> =
+            readFilters?.invoke(request) ?: StoreResult.Loaded(
+                StoreFilters(emptyList(), emptyList(), emptyList(), total = 500), context(), null, 30_000
+            )
+
+        fun forRows(
+            request: StoreRequest<StorePage<StoreProduct>>,
+            catalog: List<StoreProduct>
+        ): StoreResult.Loaded<StorePage<StoreProduct>> {
+            val params = request.key.params
+            val index = catalog.indexOfFirst { it.id == params["anchor"] }
+            val position = if (index >= 0) index else params["offset"]?.toInt() ?: 0
+            val offset = minOf(position, catalog.lastIndex.coerceAtLeast(0)) / 25 * 25
+            val rows = catalog.drop(offset).take(25)
+            val next = (offset + rows.size).takeIf { it < catalog.size }
+            val data = StorePage(rows, rows.size, catalog.size, 25, offset, next)
+            return StoreResult.Loaded(data, context(), next?.let { request.next(it, revision) }, 30_000)
         }
 
         override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {
