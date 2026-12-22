@@ -957,6 +957,11 @@ class ShopViewModelTest {
         model.start()
         for (total in listOf(0, 1, 25, 26, 500)) {
             source.productRequests.clear()
+            source.readFilters = {
+                assertEquals(0, total)
+                StoreResult.Loaded(StoreFilters(emptyList(), emptyList(), emptyList(), total = 0),
+                    StoreExamples.context.copy(revision = source.revision), null, 30_000)
+            }
             source.loadProducts = { source.page(it.key.params["offset"]?.toInt() ?: 0, total) }
             if (total > 0) model.refresh()
             runCurrent()

@@ -10,7 +10,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sr.app.mylenses.utils.data.store.CatalogExamples
+import sr.app.mylenses.utils.data.store.StoreFilters
 import sr.app.mylenses.utils.data.store.StoreDetail
+import sr.app.mylenses.utils.data.store.StoreSearch
 import sr.app.mylenses.utils.data.store.StoreError
 import sr.app.mylenses.utils.data.store.StoreExamples
 import sr.app.mylenses.utils.data.store.StoreExamples.body
@@ -28,8 +31,10 @@ class ShopContractTest {
     private val clock = Clock.fixed(StoreExamples.now, ZoneOffset.UTC)
     private val replies = ArrayDeque<StoreReply>()
     private val validators = mutableListOf<String?>()
+    private val views = mutableListOf<String?>()
     private val store = StoreRepository(
-        transport = { _, _, validator ->
+        transport = { key, _, validator ->
+            views += key.params["view"]
             validators += validator
             replies.removeFirst()
         },
@@ -41,6 +46,7 @@ class ShopContractTest {
         override val mode = "catalog"
         override suspend fun markets(revision: String?) = store.load(StoreRequest.markets(revision))
         override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = store.load(request)
+        override suspend fun filters(request: StoreRequest<StoreFilters>) = store.load(request)
         override suspend fun detail(request: StoreRequest<StoreDetail>) = store.load(request)
         override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>) = store.load(request)
     }
@@ -48,6 +54,41 @@ class ShopContractTest {
     private fun ok(text: String, tag: String? = null) = StoreReply("1", 200, text, tag, ttlMillis = 30_000)
     private fun renewed(tag: String) = StoreReply("1", 304, etag = tag, ttlMillis = 9_000)
     private fun read() = ShopRead(source, clock, { 1_000L })
+
+    @Test
+    fun previousServiceCannotAuthorizeFilteredResultsEvenWithAnEmptySuccessfulReply() = runTest {
+        val market = ok(body("markets"))
+        val first = data.getValue("first").jsonObject
+        fun oldPage(empty: Boolean) = ok(JsonObject(first.toMutableMap().apply {
+            put("limit", JsonPrimitive(25))
+            put("total", JsonPrimitive(if (empty) 0 else 1))
+            put("count", JsonPrimitive(if (empty) 0 else 1))
+            put("next_offset", kotlinx.serialization.json.JsonNull)
+            if (empty) put("items", JsonArray(emptyList()))
+        }).toString())
+        val criteria = StoreSearch(drops = true)
+        suspend fun rejected(reason: StoreError, vararg responses: StoreReply) {
+            views.clear()
+            replies += market
+            replies.addAll(responses.toList())
+            try {
+                read().load(null, criteria)
+                throw AssertionError("Previous service accepted as catalog")
+            } catch (failure: ReadFailure) {
+                assertEquals(reason, failure.failure.reason)
+            }
+            assertTrue(replies.isEmpty())
+            assertEquals(listOf(null) + List(responses.size) { "catalog" }, views)
+        }
+        rejected(StoreError.INVALID_PARAMETERS, StoreReply("1", 400, """{"error":"invalid_parameters"}"""))
+        rejected(StoreError.INVALID_RESPONSE, oldPage(false))
+        rejected(StoreError.INVALID_RESPONSE, oldPage(true), ok(body("filters")))
+        rejected(StoreError.INVALID_RESPONSE, oldPage(true), ok(CatalogExamples.body("filters")))
+        replies.addAll(listOf(market, oldPage(true), ok(CatalogExamples.body("zero"))))
+        val current = read().load(null, criteria)
+        assertTrue(current.state.products.isEmpty() && current.state.context != null)
+        assertTrue(replies.isEmpty())
+    }
 
     @Test
     fun fullReadCanOnlyRenewMatchingPagesAndWithdrawsLinksAfterAnOfferConflict() = runTest {

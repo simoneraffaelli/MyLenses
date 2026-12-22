@@ -195,6 +195,12 @@ internal class ShopRead(
             checkMarket()
             catalog = if (saved == null) {
                 val result = page(search, point?.offset ?: 0, point?.id)
+                // Empty responses have no product carrying brand_key. Confirm the opted-in
+                // schema and count before interpreting a zero as the result of this search.
+                if (result.total == 0) {
+                    val counts = read { source.filters(StoreRequest.filters(SHOP_MARKET, search, revision)) }
+                    valid(counts.next == null && counts.data.total == 0)
+                }
                 ShopState(products = result.items, offset = result.offset, total = result.total)
             } else {
                 targeted(ShopState(savedOnly = true), saved)

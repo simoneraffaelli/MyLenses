@@ -32,6 +32,7 @@ import sr.app.mylenses.utils.data.store.StoreProbeWire
 import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRepository
 import sr.app.mylenses.utils.data.store.StoreRequest
+import sr.app.mylenses.utils.data.store.StoreResult
 import sr.app.mylenses.utils.data.store.StoreTokenSource
 import sr.app.mylenses.utils.data.store.storeHttpClient
 import java.time.Clock
@@ -97,6 +98,39 @@ class ShopPagingTest {
     private fun checkLocal(saved: FavoriteFormat) {
         check(favorites.value.entries == listOf(saved))
         check(favorites.value.linked == saved && favorites.value.lowStock(stock) == saved)
+    }
+
+    @Test
+    fun previousService() {
+        val args = InstrumentationRegistry.getArguments()
+        val mode = args.getString("cp19bWire")
+        require(mode == null || mode == "previous")
+        val simulated = object : ShopSource by fixture {
+            override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>> {
+                check(request.key.params["view"] == "catalog")
+                fixture.reads++
+                return StoreResult.Failure(StoreError.INVALID_PARAMETERS)
+            }
+        }
+        val channel = if (mode == "previous") StoreProbeWire() else null
+        channel.use { wire ->
+            val clock = if (wire == null) Clock.fixed(fixture.now, ZoneOffset.UTC) else Clock.systemUTC()
+            val source = if (wire == null) simulated else WireShop(wire, clock)
+            model = ShopViewModel(source, clock)
+            compose.setContent {
+                IndacoScreen {
+                    ShopRoute(model) {
+                        FavoriteControls(favorites.value, stock, { _, _ -> error("write") }, { _, _ -> error("link") })
+                    }
+                }
+            }
+            waitFor { it.failure?.reason == StoreError.INVALID_PARAMETERS }
+            check(state.context == null && state.products.isEmpty() && state.offers.isEmpty())
+            check((wire?.pages ?: fixture.reads) == 1)
+            if (wire != null) check(wire.codes == listOf(200, 400) && wire.markets == 1)
+            Log.i("CP19B", "previous source=${mode ?: "fixture"} rejected=true productRequests=1 fallback=0")
+            compose.runOnIdle { model.stop() }
+        }
     }
 
     @Test
