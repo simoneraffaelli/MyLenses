@@ -250,6 +250,244 @@ di fase e lasciare il Negozio disabilitato. La versione precedente presenta
 il ritardo documentato sopra. Richiedere una nuova prova del ritiro prima
 di abilitare la funzione. Nessun dato locale da migrare o ripristinare.
 
+## Correttiva di Retry-After durante la ricerca
+
+La prova intensa `r4c-intense-v40` ha fermato la campagna CP19c prima
+della matrice a 500. Il backend era `38daba2341c8aa864865602b9bdbfe10c44aecb0`,
+il banco `946aa96aba964028ed17a06afd4285fd34a1297b`, l'app b09 coincideva
+con `5b043576dc2f126236fe8cd369ab88104a581cf6`. Si è usata c13, la sonda
+per la sola prova intensa. Le altre otto sessioni sulla stessa coppia
+avevano superato i controlli.
+
+### Prima evidenza e causa
+
+Dopo 12 cambi di filtro e 12 digitazioni iniziate, il server ha restituito
+19 risposte 200, 11 risposte 304 e due 429 su `markets`. Gli ingressi
+dei due rifiuti erano a 914,182485025 s e 914,486238179 s sullo stesso
+orologio monotono del server, distanti **303,753 ms**. Entrambe le risposte
+confermavano il contratto v1 e indicavano 60 secondi di attesa. Il dispositivo
+ha registrato 32 richieste, quattro cancellazioni e infine `RATE_LIMITED`.
+La verifica del singolo 429 è fallita in `CatalogProbe.kt` alla riga 1062.
+I due dinieghi erano già presenti prima del controllo di cambio scheda.
+
+L'ultimo intervallo fra due caratteri era di 427,679 ms, superiore
+all'attesa di ricerca di 300 ms. L'inserimento successivo può annullare una
+lettura già partita. Il canale registra l'arrivo della risposta anche
+quando Retrofit ne annulla la consegna. Per un trasporto che restituisce
+comunque una risposta, il precedente `ensureActive` nel repository poteva
+interrompere la lettura prima di registrare il blocco. Le tracce del
+dispositivo non distinguono i due punti. Il laboratorio ha riprodotto
+il difetto in entrambi.
+
+| File della prova negativa | SHA-256 |
+| --- | --- |
+| Server | `9f93eab723479a3b9f29a4bfbc010d422a1f03c3aaafe15f4f537a133d336934` |
+| Dispositivo | `157b06bbc7b8d27f684bb8023d519594d8fcf0952edd07f6110ee13a4a6aee7f` |
+| Log della sonda | `924d397b0bcc97baf818b45129ed8ab5f185904fbe2380f1458f63792bb23da2` |
+
+### Perimetro e controlli
+
+Il ramo `catalogo-v2/cp-19b-retry` interviene su `StoreClient`,
+`StoreRepository` e `StoreRetry`. L'attesa appartiene alla sessione
+del repository. Il primo controllo avviene al ritorno della chiamata
+OkHttp, prima della consegna a Retrofit. Il secondo precede la verifica
+di cancellazione sul risultato diretto. Solo il contratto confermato
+con codice 429 o 503 e un intervallo positivo autorizza il blocco.
+L'istante di ricezione è locale e monotono. La risposta completa riusa
+quell'istante. Si espone il residuo in secondi, arrotondato per eccesso,
+oppure nessuna attesa se è già scaduta. Il diniego rimane tale.
+
+Per un 503 si riconosce il motivo specifico anche a chiamata annullata
+se il corpo completo, di lunghezza nota entro 1.024 byte, è già nel buffer.
+In caso contrario si conserva il diniego di servizio e si precisa il motivo
+alla consegna del corpo. L'osservatore non attende nuovi byte. La cache si
+invalida sotto il mutex esistente. Svuotarla non rimuove il blocco.
+L'annullamento effettivo della chiamata resta attivo. Le risposte superate
+non aggiungono prezzi, validatori o risultati alla vista corrente.
+
+Il primo codice `8ae6ca7` era ancora esposto alla ripartenza dell'intervallo
+in interfaccia se il corpo arrivava oltre la scadenza. La correzione è
+inclusa nel candidato con test `e1e8054c60dd529b150100b884bacd5bbf10d1d1`.
+Il profilo R4, le cadenze, la sonda intensa e i 18 campioni per classe
+rimangono invariati. Nessun cambio a filtri, prezzi, preferiti, backend,
+schema, timeout o impostazioni remote.
+
+### Prove riproducibili
+
+La classe JVM `StoreRetryTest` contiene sette regressioni. I due trasporti
+controllati riportano 429 e 503 durante la cancellazione. Il test Retrofit
+osserva la chiamata effettivamente annullata e il rilascio del mutex
+prima di restituire la risposta. Si verificano anche contratto mancante
+o errato, intervallo non valido, codice diverso, azzeramento della cache,
+corpo a 1.100 ms e a 2.000 ms su un'attesa di due secondi.
+
+Un laboratorio separato ha usato il medesimo bytecode di prova con i
+due candidati e rete bloccata. La prima lettura del classpath con
+`javap` non accettava il file di argomenti. La prima compilazione della
+classe diagnostica con `javac` non è partita per un classpath suddiviso
+su tre righe. Sono conservati tentativo e correzione. La classe è stata
+compilata una sola volta sui bytecode b09. L'inizializzazione JVM di
+OkHttp ha segnalato in entrambe le esecuzioni che `Log.isLoggable` non
+era simulato. Tutti e quattro i casi sono arrivati alle asserzioni.
+
+| Prova su risposta 429 con attesa di 60 s | b09 | b10 |
+| --- | --- | --- |
+| Risposta diretta senza annullamento | 1 invio | 1 invio |
+| Risposta diretta con annullamento | 2 invii, fallita | 1 invio |
+| Retrofit senza annullamento | 1 invio | 1 invio |
+| Retrofit con annullamento | 2 invii, fallita | 1 invio |
+
+A +304 ms si contano invii e acquisizioni del token. Nei casi positivi
+anche a +59.999 ms l'invio resta uno. Una richiesta esplicita a +60.000 ms
+raggiunge il trasporto. Esito b09 di 2/4 in 0,757 s con due fallimenti,
+b10 di 4/4 in 0,941 s, senza salti. SHA-256 della classe
+`20d8cf019e2bc84594d740de526c8157c05447d03849edeaf6ed8fe4900026d4`.
+
+| Candidato b10 | Riscontro |
+| --- | --- |
+| Albero `app/` | `850b15dc204c07d8d7edb59ef926fe39a2c4a2e3` |
+| APK applicativo | `41464ef07c268efd9bab64f845170171ef6c5b8ac0763afac90642ef1631c6c8` |
+| APK strumentale originale | `5605904105812d968bd2f0c17bec1a7e850c212d5e4d9adfd96c1fded7210d93`, invariato |
+| JVM | 218/218 |
+| API 37 | 26/26 in 60,777 s, `p10scope` |
+| API 28 | 26/26 in 100,152 s, `p10lscope` |
+| Lint debug | 0 errori, 0 avvisi, 1 suggerimento e 5 esclusi dalla baseline esistente |
+| Bundle R8 non firmato | 971 voci con CRC verificati, SHA-256 `5a9238b41e2ebb787d80ce59bb14964b7a00c35370524fb20a0d323974f9203f` |
+
+Il coordinatore ha eseguito Gradle offline con Crashlytics escluso e
+nessun invio. Nel grafo debug 96 attività, 84 eseguite. Nel grafo di
+qualità 95 attività, 88 eseguite. Rimane il precedente avviso Kotlin
+in `ShopPagingTest.kt` alla riga 248. Le due verifiche mirate su
+emulatore hanno eseguito `ShopPagingTest`, `ShopNavigationTest`,
+`ShopAccessTest` e `StoreClientTest`, senza errori, fallimenti o salti.
+
+### Riesame bloccante della PR 58 e correzione b11
+
+Il riesame della testa `6bbe52ee74280ce2f8cb72f2b77a1232848ac5f1`
+ha introdotto 17 casi concorrenti. Su b10 ne sono passati otto e nove
+sono falliti, sia nelle esecuzioni per classe che nella ripetizione
+complessiva in 0,798 s. Restano distinti dai quattro casi originali.
+
+| Caso | b10 | b11 |
+| --- | --- | --- |
+| `Race58`, filtri e blocco Android | 3/6 | 6/6 |
+| `RaceCatalog`, pagina con prezzi e blocco di attestazione | 3/7 | 7/7 |
+| `RaceCache`, convalida 304 e nuovo tentativo a scadenza | 2/4 | 4/4 |
+| `RetryB09`, primo riproduttore | 4/4 | 4/4 |
+
+1. Annullata la prima chiamata, una seconda lettura poteva arrivare al
+   controllo dell'orologio dopo la decodifica. Un 429 o 503 della prima
+   chiamata, ricevuto in quel momento, lasciava passare prezzi nuovi o
+   riconvalidati. Ora la decisione finale sulla cache verifica i dinieghi
+   intervenuti durante la lettura, nella stessa sezione sincronizzata che
+   ne registra l'arrivo. La consegna ricontrolla anche il tempo trascorso
+   nel rientro dalla continuazione I/O. Decodifica, rete e lettura
+   dell'orologio civile restano fuori dalla sezione sincronizzata.
+2. Un 429 sovrapposto a un 503 poteva consentire il mantenimento dei
+   prezzi e nascondere la causa del ritiro. Ora il termine del blocco è
+   il maggiore dei due. Per la causa prevale il diniego che impone il
+   ritiro. La disattivazione Android ha precedenza sul diniego di
+   attestazione, poi sull'indisponibilità generica del catalogo. Il
+   solo 429 può mantenere esclusivamente dati precedenti ancora validi
+   nelle letture supplementari. Nessun caso aggiunge una nuova pagina.
+
+Il candidato `5e81bf3f1f72829c3333503255733cca416752cb` aggiunge tre test
+a `StoreRetryTest` con 18 combinazioni di stato, esito e durata, inclusi
+gli intervalli uguali e i due ordini di arrivo. La ripetizione separata
+sui bytecode JVM, con le quattro classi originali senza ricompilarle, ha
+superato 21 casi in 1,180 s con codice di uscita zero. Si è ripresentato
+l'avviso di OkHttp su `Log.isLoggable`. Le risposte 503 hanno ritirato
+la vista una volta, i soli 429 non hanno ritirato le righe valide. Nessuna
+trasmissione aggiuntiva durante l'attesa e nessun riuso del validatore
+dopo il ritiro.
+
+| Riscontro b11 | Valore |
+| --- | --- |
+| Albero `app/` | `529b5287f226f10a06edaac396962749a08f33ee` |
+| APK applicativo | `bfb4d08e0c23e2306775fa0c537b973a578bb8f8d81e4413112776495b5bb3cb` |
+| APK strumentale | Identico a b10 |
+| JVM | 221/221 |
+| `ShopPagingTest` e `StoreClientTest` su API 37 | 13/13 in 25,567 s |
+| Stesse due classi su API 28 | 13/13 in 38,457 s |
+| Log del riesame su b10 | `d9a477891c8c18af2b06a66a2cf4f595ab9d42e54a0e6a95e5b4c79025f53af5` |
+| Log dei 21 casi su b11 | `85fa50f6e8ff4f805ba7272a7fb607e03f14fa6ec75d351ee89e9713ca8dca87` |
+
+Le verifiche mirate sui due emulatori non hanno avuto salti, errori o
+fallimenti. Lint b11 ha rilevato zero errori e zero avvisi, un suggerimento
+e cinque esclusioni dalla baseline. Il bundle R8 non firmato ha 971 voci
+con CRC verificati e SHA-256
+`11561e8bd2966db9a0ce2a88d4c972431ea75c5bad212f7e52e9ca00631497b8`.
+
+### Secondo riesame e correzione della consegna b12
+
+Su `63cea604c7efdcbc28808349cf266ff1b735dc08` il revisore ha confermato
+i 21 casi precedenti e chiuso il rilievo su cache e prezzi. Tre dei sette nuovi casi
+sono falliti e il secondo rilievo è rimasto aperto. Il controllo finale
+consultava il blocco aggiornato, ma restituiva il 503 già pronto con il
+tempo e il motivo precedenti. I casi sospendono la consegna al chiamante
+dopo il ritiro. Nel frattempo arriva la risposta della chiamata annullata.
+
+| Esito già pronto | Diniego sopraggiunto | Errore b11 | Consegna b12 |
+| --- | --- | --- | --- |
+| Attestazione 503 di 2 s | 429 di 60 s | Attestazione per 2 s | Attestazione per 60 s |
+| Attestazione 503 di 2 s | Sospensione Android 503 di 60 s | Attestazione per 2 s | Sospensione Android per 60 s |
+| Attestazione 503 di 2 s | 429 di 2 s, entrambi scaduti | Altri 2 s | Attestazione senza ulteriore attesa |
+
+La correzione in `StoreRepository.load` mantiene il motivo prevalente e
+legge il residuo alla consegna. Per un 503 già elaborato non ripete il
+ritiro. Un 503 senza attesa propria mantiene la sua gravità se nel
+frattempo arriva un diniego meno restrittivo con un nuovo termine. Se
+un blocco preesistente scade prima della consegna, senza altre risposte,
+il risultato conserva il rifiuto e non riavvia l'attesa.
+
+Tre test in `StoreRetryTest` coprono otto combinazioni, compresa la
+consegna a 1.100 ms con 59 s residui su 60. Il laboratorio ha ripetuto
+i 28 casi separati sul bytecode di b12 con rete bloccata e senza
+ricompilare le sei classi di prova. Esito 28/28 in 1,500 s, codice di
+uscita zero. Rimane il precedente messaggio OkHttp su `Log.isLoggable`.
+
+| Casi | b11 | b12 |
+| --- | --- | --- |
+| `RetryB09` | 4/4 | 4/4 |
+| `Race58`, `RaceCatalog`, `RaceCache` | 17/17 | 17/17 |
+| `RaceDelivery` | 3/4 | 4/4 |
+| `RaceDeliveryExtra` | 1/3 | 3/3 |
+
+| Riscontro b12 | Valore |
+| --- | --- |
+| Commit del codice | `62d76c975e399109de98956461d629f5695c163d` |
+| Albero `app/` | `31ea87f6eed47432610ba54104bf608c5c3aacd0` |
+| APK applicativo | `7133bd28857dd45a1d5e5168ada60e4f7fd79ff6e6902cbcde51b342418f45ac` |
+| APK strumentale | Identico a b11 |
+| JVM | 224/224 |
+| Log `RaceDelivery` su b11 | `f04a03e316501b395620cc9732277ba3ad401f8bf00506cc48be3e215cf9a252` |
+| Log `RaceDeliveryExtra` su b11 | `9cec61cde1424a6b6990335f6b8593fe24048e56d70cb009cf2912966fb7ced7` |
+| Log dei 28 casi su b12 | `59e8aaa31f193c7eac65153c49d64a5e93ffabed43d8aba3e24319a89fe48744` |
+| Verifica mirata API 37 | 5/5 in 17,476 s, `p12scope-37-test.log` |
+| Verifica mirata API 28 | 5/5 in 22,549 s, `p12l2scope-28-test.log` |
+
+Su API 28 il primo controllo preliminare ha rilevato una porta locale
+occupata prima della creazione dell'emulatore e dell'avvio dei test.
+Dopo la verifica della disponibilità della porta si è svolta una sola
+esecuzione. Entrambe le prove mirate sono terminate senza salti, errori
+o fallimenti. Lint e R8 di b12 erano in corso alla chiusura del rapporto.
+Il coordinatore registra i risultati definitivi nella PR e nel registro.
+
+### Limiti e ritorno
+
+Una richiesta già trasmessa prima della ricezione del diniego può essere
+in volo. L'app non può applicare un intervallo che il trasporto non ha
+ricevuto. Il blocco è in memoria per la sessione. Le prove locali
+documentano il comportamento del client con dati sintetici. La qualifica
+della coppia richiede le prove dipendenti dalla nuova app in CP19c dopo
+l'integrazione. Il servizio resta disabilitato fuori dal laboratorio.
+
+In caso di regressione lasciare il Negozio disabilitato e ritirare
+la modifica tramite PR verso la fase Android. Il ripristino del client
+precedente reintroduce il caso negativo sopra descritto. Non occorre
+migrare dati o cambiare il servizio. Mantenere separata la segnalazione
+storica di CP16 senza ripetere alcun invio.
+
 ## Casi riproducibili
 
 Le prove strumentali con sorgente interna e i test JVM completano la

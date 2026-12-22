@@ -23,19 +23,32 @@ internal class StoreReply(
     val noStore: Boolean = false,
     val retryAfter: Long? = null,
     val ttlMillis: Long? = null
-)
+) {
+    // Local monotonic receipt only. Never read a timestamp from the response headers.
+    var receivedAt: StoreRetry.Receipt? = null
+}
 
 internal const val STORE_BASE_URL = "https://api.mylenses.app/v1/store/"
 internal const val STORE_CONTRACT_HEADER = "X-Store-Contract"
 internal const val STORE_CONTRACT = "1"
 
 // No shared interceptors, disk cache, arbitrary URLs or redirects carrying the App Check header.
-internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTransport {
-    private val api = Retrofit.Builder()
-        .baseUrl(STORE_BASE_URL)
-        .callFactory(factory)
-        .build()
-        .create(StoreApi::class.java)
+internal class StoreClient(private val factory: Call.Factory = storeHttpClient()) : StoreTransport {
+    private val api by lazy {
+        Retrofit.Builder()
+            .baseUrl(STORE_BASE_URL)
+            .callFactory(factory)
+            .build()
+            .create(StoreApi::class.java)
+    }
+
+    fun observing(retry: StoreRetry): StoreClient {
+        if (factory !is OkHttpClient) return this
+        // Observe the response before OkHttp can drop a cancelled call on its way back to Retrofit.
+        val builder = factory.newBuilder()
+        builder.interceptors().add(0, retry)
+        return StoreClient(builder.build())
+    }
 
     override suspend fun get(key: StoreKey, token: String, validator: String?): StoreReply {
         val headers = buildMap {
@@ -62,11 +75,11 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
             ttlMillis = response.headers().values("X-Store-Ttl-Ms").singleOrNull()
                 ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toLongOrNull(),
             retryAfter = response.headers().waitSeconds()
-        )
+        ).also { it.receivedAt = response.raw().request.tag(StoreRetry.Receipt::class.java) }
     }
 }
 
-private fun okhttp3.Headers.waitSeconds(): Long? = values("Retry-After").singleOrNull()
+internal fun okhttp3.Headers.waitSeconds(): Long? = values("Retry-After").singleOrNull()
     ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
     ?.toLongOrNull()?.takeIf { it > 0 }
 
