@@ -15,7 +15,6 @@ import sr.app.mylenses.utils.data.store.StoreResult
 import sr.app.mylenses.utils.data.store.StoreSearch
 import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
-import java.time.Duration
 
 private enum class Action { OPEN, RENEW, COMPARE, PAGE, PREVIEW, FAVORITES }
 
@@ -44,10 +43,15 @@ internal class ShopViewModel(
     private var pendingSearch = false
     @Volatile private var generation = 0L
 
-    private fun current(): Boolean {
-        val context = state.value.context ?: return false
-        return active && source.enabled && elapsedMillis() < deadline && clock.instant() < context.expiresAt
+    private fun displayTimeLeft(): Long {
+        val context = state.value.context ?: return 0L
+        if (!active || !source.enabled) return 0L
+        return context.displayMillis(clock, elapsedMillis(), deadline)
     }
+
+    private fun current() = displayTimeLeft() > 0L
+
+    private fun expiredView() = state.value.context != null && !current()
 
     private fun blocked() = cooldown != null && elapsedMillis() < blockedUntil
 
@@ -151,7 +155,7 @@ internal class ShopViewModel(
             try {
                 val result = fetch(reader)
                 if (generation != requestId || !active) return@launch
-                if (state.value.context != null && !current()) throw ReadFailure(StoreError.EXPIRED)
+                if (expiredView()) throw ReadFailure(StoreError.EXPIRED)
                 if (fresh) {
                     index = CatalogIndex()
                     catalogView = Any()
@@ -161,14 +165,14 @@ internal class ShopViewModel(
                     filters = shown.filters, query = shown.query, invalidQuery = shown.invalidQuery,
                     savedOnly = shown.savedOnly, draft = state.value.draft
                 )) else result.state
-                display(result.copy(state = updated))
+                if (!display(result.copy(state = updated))) return@launch
                 if (fresh && updated.draft != null) count(updated.draft, debounce = false)
             } catch (closed: ClosedMarket) {
                 if (generation == requestId) retire(empty().copy(status = closed.status))
             } catch (error: ReadFailure) {
                 if (generation != requestId || !active) return@launch
                 val failure = error.failure
-                if (failure.reason == StoreError.CATALOG_CHANGED && restart == null && source.enabled) {
+                if (failure.reason == StoreError.CATALOG_CHANGED && restart == null && source.enabled && !expiredView()) {
                     shown.context?.revision?.let { revision ->
                         retire(empty().copy(busy = true))
                         source.discardRevision(revision)
@@ -399,7 +403,7 @@ internal class ShopViewModel(
                 return@launch
             } catch (error: ReadFailure) {
                 if (requestId != generation) return@launch
-                if (error.failure.reason == StoreError.CATALOG_CHANGED && source.enabled) {
+                if (error.failure.reason == StoreError.CATALOG_CHANGED && source.enabled && !expiredView()) {
                     load(shown.comparison, restart = validation)
                 } else {
                     fail(error.failure)
@@ -441,14 +445,20 @@ internal class ShopViewModel(
         scheduleRenewal()
     }
 
-    private fun display(snapshot: ShopSnapshot) {
+    private fun display(snapshot: ShopSnapshot): Boolean {
+        val context = checkNotNull(snapshot.state.context)
+        if (context.displayMillis(clock, elapsedMillis(), snapshot.deadline) <= 0L) {
+            fail(StoreResult.Failure(StoreError.EXPIRED))
+            return false
+        }
         deadline = snapshot.deadline
         state.value = snapshot.state
         expiry?.cancel()
         expiry = viewModelScope.launch {
-            while (current()) {
-                val wall = Duration.between(clock.instant(), checkNotNull(snapshot.state.context).expiresAt).toMillis()
-                delay(minOf(wall, deadline - elapsedMillis(), 1_000L).coerceAtLeast(1L))
+            while (true) {
+                val left = displayTimeLeft()
+                if (left <= 0L) break
+                delay(minOf(left, 1_000L))
             }
             val shown = state.value
             if (shown.context == null || !active) return@launch
@@ -457,11 +467,12 @@ internal class ShopViewModel(
                 !source.enabled -> fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
                 blocked() -> fail(checkNotNull(cooldown))
                 interruption != null -> fail(interruption)
-                reading?.isActive == true -> fail(StoreResult.Failure(StoreError.EXPIRED))
+                source.live || reading?.isActive == true -> fail(StoreResult.Failure(StoreError.EXPIRED))
                 else -> load(shown.comparison)
             }
         }
         scheduleRenewal()
+        return true
     }
 
     private fun scheduleRenewal() {

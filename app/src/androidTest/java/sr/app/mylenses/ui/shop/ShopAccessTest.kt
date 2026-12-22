@@ -183,13 +183,18 @@ class ShopAccessTest {
         compose.waitUntil(8_000) { source.marketsRead == 2 }
         compose.runOnIdle {
             check(model.uiState.value.offers.isNotEmpty())
-            // The refresh is blocked. Advance the monotonic clock to the first deadline.
-            elapsed = 11_000
+            // Hold the clock one second before the 11 s deadline, including while drawing.
+            elapsed = 10_000
         }
         compose.waitUntil(8_000) { model.uiState.value.failure?.reason == StoreError.EXPIRED }
         gate.complete(Unit)
         compose.onNodeWithText("Aria Daily").assertDoesNotExist()
         compose.onNodeWithText("Iris").assertDoesNotExist()
+        compose.runOnIdle {
+            check(source.marketsRead == 2)
+            elapsed = 11_000
+            check(model.uiState.value.context == null)
+        }
         compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_changed)).performScrollTo().assertIsDisplayed()
     }
 
