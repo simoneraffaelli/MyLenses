@@ -23,6 +23,15 @@ internal class ClosedMarket(val status: MarketStatus) : Exception()
 
 internal data class ShopSnapshot(val state: ShopState, val deadline: Long)
 
+// Reserve one expiry polling interval for dispatch, recomposition and drawing.
+// Keep the original deadline for subsequent reads and the scheduled renewal.
+private const val DRAW_MARGIN_MS = 1_000L
+
+internal fun StoreContext.displayMillis(clock: Clock, elapsed: Long, deadline: Long): Long {
+    val wall = Duration.between(clock.instant(), expiresAt).coerceIn(Duration.ZERO, Duration.ofDays(1))
+    return minOf(deadline - elapsed, wall.toMillis()) - if (publishable) DRAW_MARGIN_MS else 0L
+}
+
 // A single attempt owns every partial page and comparison. Its result is published all at once.
 internal class ShopRead(
     private val source: ShopSource,
@@ -36,7 +45,8 @@ internal class ShopRead(
 
     private fun checkAccess() {
         if (!source.enabled) throw ReadFailure(StoreError.ANDROID_UNAVAILABLE)
-        if (elapsed() >= deadline || context?.expiresAt?.let { clock.instant() >= it } == true) {
+        val current = context ?: return
+        if (current.displayMillis(clock, elapsed(), deadline) <= 0L) {
             throw ReadFailure(StoreError.EXPIRED)
         }
     }
@@ -58,6 +68,8 @@ internal class ShopRead(
         if (response is StoreResult.Loaded && context != null &&
             hadFreshCredentials == false && validation.refreshed
         ) throw ReadFailure(StoreError.CATALOG_CHANGED)
+        // A refusal at the display boundary still imposes its own retry interval.
+        if (response is StoreResult.Failure && response.reason == StoreError.RATE_LIMITED) throw ReadFailure(response)
         checkAccess()
         when (response) {
             is StoreResult.Failure -> throw ReadFailure(response)

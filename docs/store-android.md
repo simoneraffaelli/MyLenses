@@ -158,9 +158,14 @@ Il client non tenta una seconda lettura con il vecchio formato.
   o chiudere un formato non estende la vita dell'elenco.
 - Con oltre 10 secondi residui il rinnovo inizia 10 secondi prima del
   limite e verifica nuovamente tutti i dati in uso, compresi dettaglio
-  e venditori. Il mercato da solo non rinnova i prezzi. Un timer indipendente
-  toglie la schermata se un controllo rimane sospeso. Alla scadenza senza un
-  controllo in corso si chiude la vista e si effettua una nuova lettura.
+  e venditori. Il mercato da solo non rinnova i prezzi.
+- La vista commerciale riserva l'ultimo secondo della validità al ritiro
+  dei prezzi e dei link. Vale il termine più vicino tra orologio monotono
+  e scadenza UTC, incluso il limite delle singole offerte. Se rimane al
+  massimo un secondo, l'app scarta la risposta. Un timer indipendente
+  svuota la vista anche con una lettura sospesa. Se manca un rinnovo
+  valido, per riaprire serve un'azione esplicita. Un 429 conserva per
+  intero il suo tempo di attesa anche dopo il ritiro.
   In pausa si annullano le letture e si eliminano i dati mostrati.
   Il ritorno in primo piano richiede una nuova lettura anche dal sito esterno.
 - La scadenza UTC della revisione e i limiti di verde, offerta e promozione

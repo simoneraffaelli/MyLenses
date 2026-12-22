@@ -169,6 +169,87 @@ Per il servizio precedente resta valida la prova diretta di `c276faa`
 perché la validazione del protocollo è invariata. Su `35b8103` è stato
 ripetuto `ShopPagingTest#previousService` con sorgente sintetica interna.
 
+## Correttiva di scadenza dopo la prima prova del limite per utente
+
+Su `e9f37ae`, il caso `r4c-limitstoken-v01` ha esaurito il limite con
+28 richieste preparatorie, mercato e prima pagina. Il conteggio dei filtri
+ha ricevuto 429 con attesa di 60 secondi. Dopo la chiusura del foglio
+e il cambio di scheda, nessuna trasmissione durante il blocco e due
+risposte 200 alla ripresa manuale. La prova è fallita sul ritiro dei prezzi.
+Dall'inizio della richiesta del mercato, lo stato è diventato vuoto
+a 30.002,687 ms e il disegno si è concluso a 30.069,414 ms.
+Il limite era 30.000 ms. Il timer aspettava la scadenza per avviare il
+ritiro e il disegno ha richiesto ulteriori 66,727 ms.
+
+La correzione riserva al ritiro dei dati commerciali un intervallo del
+controllo di scadenza, pari a 1.000 ms. Il rinnovo ordinario resta a
+10 secondi dal termine. Il margine riduce la durata di visualizzazione
+e può richiedere **Riprova** dopo una risposta lenta. Un blocco prolungato
+del thread principale può comunque ritardare il disegno. La verifica
+misura anche il disegno, con il limite originario e senza tolleranza.
+
+- In `ShopViewModelTest` verificare prezzi presenti a 28.999 ms e assenti a
+  29.000 ms su 30.000, blocco delle richieste fino a 60.000 ms e nessuna
+  ripresa automatica. Verificare anche la scadenza assoluta, il rientro
+  tardivo con o senza cambio di revisione e un 429 al confine del ritiro.
+  Una prova chiama `StoreValidation.rejected` prima di consegnare il 409.
+  La decisione sul riavvio deve usare la scadenza della vista iniziale,
+  anche se il livello dati ha già cancellato i prezzi.
+- Con validità residua di 1.000 ms il mercato si ferma prima dei prodotti.
+  Con 1.001 ms la vista si ritira dopo 1 ms. Il controllo venditore con
+  soli 500 ms residui impedisce l'apertura del link.
+- In `ShopAccessTest#liveRenewalStallRemovesAnOpenComparisonAtTheFirstDeadline`
+  sospendere il rinnovo e fermare l'orologio a 10 s su 11 s. Verificare
+  che il confronto sparisca prima di avanzare all'undicesimo secondo.
+
+Le prove JVM sono passate su entrambi i commit, 210 su 210 per `e631a2d`
+e 211 su 211 dopo l'aggiunta del caso con 409 e vista già ritirata.
+
+Il candidato `0f580c99bc3c6881603f2a6b4f9615ed6c318d0f` ha la cartella
+`app/` con impronta Git `3c17bdc47cae4da64f99cf971a93051c8cd36d4a`.
+Le impronte SHA-256 dell'APK di prova e di quello strumentale sono
+`e0fac4f0e3409101687077360842ef1a9215b8df0666ebdfb2c4785be3cec6c6`
+e `5605904105812d968bd2f0c17bec1a7e850c212d5e4d9adfd96c1fded7210d93`.
+
+Le 17 prove di `ShopPagingTest`, `ShopNavigationTest` e `ShopAccessTest`
+sono passate su API 37 in 63,285 s e su API 28 in 133,497 s.
+Nessuna prova saltata. Rimane il precedente avviso Kotlin in
+`ShopPagingTest.kt` alla riga 248. Lint ha restituito zero errori,
+zero avvisi e un suggerimento. La baseline invariata esclude cinque
+rilievi. Il bundle privo di firma ha 971 voci,
+CRC validi e impronta SHA-256
+`ac3c0b55c0c51eb0fe06b4975152e7d826818695758c29281c1e9852f23e7ab7`.
+
+La prima ripetizione diagnostica `r4c-e09a-limitstoken-v01` ha registrato
+il ritiro a 29.000,993 ms e il disegno a 29.039,320 ms, un'attesa di
+60.089,873 ms e una ripresa in 332,647 ms. **Prova fallita**.
+La regola JUnit di Compose ha segnalato
+`AndroidComposeUiTestTimeoutException` dopo il segnale interno di completamento.
+Il contenitore dell'intera prova aveva una durata massima di 60 s,
+già richiesta dalla sola attesa obbligatoria di `Retry-After`.
+
+La seconda ripetizione diagnostica, `e09b`, è riuscita sullo stesso APK.
+Alla durata di esecuzione ammessa da Compose, 60 s, si sono sommati
+i soli 60 s di attesa prescritti dal servizio. Restano invariati i timeout
+dell'app, delle richieste e delle singole azioni. L'intero processo
+ha richiesto 65.192,302 ms, di cui 5.192,302 ms oltre i 60 s obbligatori.
+
+- Protocollo diagnostico `3a6fd2f8987f32964b804df9e44e2d1816ab8abb2d61b01562d6a9b68f411185`.
+  La sonda `d09` deriva da `c02` con il solo adeguamento della durata
+  della prova. SHA-256 `b582c998fad4f4c361921726a12abb816c9a6e7bbc83a1067687036f416de0ff`.
+- Il limitatore ha effettuato 33 verifiche. Ha accettato le prime 30
+  letture, respinto la successiva con 429 e accettato le due di recupero.
+  L'app ha ricevuto nell'ordine 200, 200, 429, 200, 200. Attesa 60.087,125 ms,
+  intervallo fra le trasmissioni 60.278,134 ms, recupero in 352,404 ms.
+- Ritiro dello stato a 29.000,533 ms e disegno concluso a 29.038,554 ms
+  su 30.000 ms. Ripetere la verifica sulla coppia integrata in CP19c
+  prima di qualsiasi giudizio di capacità.
+
+Se la correzione causa una regressione, ritirarla tramite PR verso il ramo
+di fase e lasciare il Negozio disabilitato. La versione precedente presenta
+il ritardo documentato sopra. Richiedere una nuova prova del ritiro prima
+di abilitare la funzione. Nessun dato locale da migrare o ripristinare.
+
 ## Casi riproducibili
 
 Le prove strumentali con sorgente interna e i test JVM completano la

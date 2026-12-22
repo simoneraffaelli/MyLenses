@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -41,6 +42,7 @@ import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
 import sr.app.mylenses.utils.data.store.StoreSearch
+import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
 import java.time.ZoneOffset
 
@@ -341,7 +343,7 @@ class ShopViewModelTest {
     @Test
     fun aShorterMarketLeaseAlsoWithdrawsPricesWhenTheBrowserDeclines() = runShopTest {
         val offer = selectLiveOffer()
-        source.marketTtlMillis = 500
+        source.marketTtlMillis = 1_500
         val opened = mutableListOf<String>()
         model.openSeller(offer) {
             opened.add(it)
@@ -349,13 +351,26 @@ class ShopViewModelTest {
         }
         runCurrent()
         assertEquals(listOf(offer.url), opened)
-        source.failure = StoreResult.Failure(StoreError.NETWORK)
+        val before = source.calls.size
         advanceTimeBy(499)
         assertEquals(offer.url, model.sellerUrl(offer))
         advanceTimeBy(1)
         runCurrent()
         assertNull(state.context)
-        assertEquals(StoreError.NETWORK, state.failure?.reason)
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        advanceTimeBy(30_000)
+        assertEquals(before, source.calls.size)
+    }
+
+    @Test
+    fun aLinkCheckWithOnlyHalfASecondLeftNeverOpensTheSeller() = runShopTest {
+        val offer = selectLiveOffer()
+        source.marketTtlMillis = 500
+        model.openSeller(offer) { error("Insufficient time to display this price") }
+        runCurrent()
+        assertNull(state.context)
+        assertNull(model.sellerUrl(offer))
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
     }
 
     @Test
@@ -612,7 +627,9 @@ class ShopViewModelTest {
         val offer = state.offers.first()
         val pending = CompletableDeferred<Unit>()
         source.marketBlock = pending
-        advanceTimeBy(30_000)
+        advanceTimeBy(28_999)
+        assertEquals(offer.url, model.sellerUrl(offer))
+        advanceTimeBy(1)
         assertEquals(selection, state.comparison)
         assertNull(model.sellerUrl(offer))
         runCurrent()
@@ -624,6 +641,60 @@ class ShopViewModelTest {
         runCurrent()
         assertNull(state.context)
         assertNull(model.sellerUrl(offer))
+    }
+
+    @Test
+    fun renewalArrivingInsideTheDrawingMarginCannotReopenPricesOrRestartOnConflict() = runShopTest {
+        source.enableLive()
+        for (conflict in listOf(false, true)) {
+            model.start()
+            runCurrent()
+            val gate = CompletableDeferred<Unit>()
+            source.marketBlock = gate
+            advanceTimeBy(20_000)
+            runCurrent()
+            assertTrue(state.renewing)
+            val before = source.marketRevisions.size
+            offsetMillis += 9_000
+            if (conflict) source.revision = "b".repeat(64)
+            gate.complete(Unit)
+            runCurrent()
+            assertNull(state.context)
+            assertTrue(state.products.isEmpty())
+            assertEquals(if (conflict) StoreError.CATALOG_CHANGED else StoreError.EXPIRED, state.failure?.reason)
+            advanceTimeBy(20_000)
+            assertEquals(before, source.marketRevisions.size)
+            model.stop()
+        }
+    }
+
+    @Test
+    fun aWorkerWithdrawalBeforeDeliveringALateConflictCannotReopenTheView() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        var attempts = 0
+        source.loadProducts = {
+            attempts++
+            gate.await()
+            val conflict = StoreResult.Failure(StoreError.CATALOG_CHANGED)
+            checkNotNull(currentCoroutineContext()[StoreValidation]).rejected(conflict)
+            assertNull(state.context)
+            conflict
+        }
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertTrue(state.renewing)
+        offsetMillis = 9_000
+        gate.complete(Unit)
+        runCurrent()
+        assertNull(state.context)
+        assertTrue(state.products.isEmpty())
+        assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
+        advanceTimeBy(30_000)
+        assertEquals(1, attempts)
+        assertEquals(2, source.marketRevisions.size)
     }
 
     @Test
@@ -871,9 +942,11 @@ class ShopViewModelTest {
         model.compare(large)
         runCurrent()
         assertEquals(now.plusSeconds(5), state.context?.expiresAt)
-        source.failure = StoreResult.Failure(StoreError.NETWORK)
-        advanceTimeBy(5000)
+        advanceTimeBy(3_999)
+        assertEquals(large, state.comparison)
+        advanceTimeBy(1)
         runCurrent()
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
         assertNull(state.context)
         assertNull(state.comparison)
         assertTrue(state.products.isEmpty() && state.offers.isEmpty())
@@ -926,15 +999,85 @@ class ShopViewModelTest {
         model.compare(selection)
         runCurrent()
         val offer = state.offers.single()
-        advanceTimeBy(1_999)
+        advanceTimeBy(999)
         assertEquals(offer.url, model.sellerUrl(offer))
         model.dismiss()
-        source.failure = StoreResult.Failure(StoreError.NETWORK)
         advanceTimeBy(1)
         runCurrent()
         assertNull(model.sellerUrl(offer))
         assertTrue(state.products.isEmpty() && state.offers.isEmpty())
-        assertEquals(StoreError.NETWORK, state.failure?.reason)
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+    }
+
+    @Test
+    fun aMarketMustLeaveMoreThanTheDrawingMarginAndNeverPollsAtExpiry() = runShopTest {
+        source.enableLive()
+        source.marketTtlMillis = 1_000
+        model.start()
+        runCurrent()
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        assertTrue(state.products.isEmpty())
+        advanceTimeBy(60_000)
+        assertEquals(listOf("markets"), source.calls)
+        source.marketTtlMillis = 1_001
+        model.refresh()
+        runCurrent()
+        assertEquals(1, state.products.size)
+        advanceTimeBy(1)
+        runCurrent()
+        assertTrue(state.products.isEmpty())
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        advanceTimeBy(60_000)
+        assertEquals(listOf("markets", "markets", "products"), source.calls)
+    }
+
+    @Test
+    fun aSlowPageArrivingAtTheDrawingBoundaryIsNeverPublished() = runShopTest {
+        source.enableLive()
+        val pending = CompletableDeferred<Unit>()
+        source.loadProducts = {
+            pending.await()
+            source.page(0, total = 1).copy(ttlMillis = 2_000)
+        }
+        model.start()
+        runCurrent()
+        advanceTimeBy(1_000)
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        assertNull(state.context)
+        assertTrue(state.products.isEmpty())
+        advanceTimeBy(30_000)
+        assertEquals(listOf("markets", "products"), source.calls)
+    }
+
+    @Test
+    fun aForwardWallClockChangeAlsoReservesTimeToDrawTheEmptyView() = runShopTest {
+        source.enableLive()
+        var wall = now
+        val moving = object : Clock() {
+            override fun getZone() = ZoneOffset.UTC
+            override fun withZone(zone: java.time.ZoneId): Clock = Clock.fixed(wall, zone)
+            override fun instant() = wall
+        }
+        val catalog = ShopViewModel(source, moving) { dispatcher.scheduler.currentTime }
+        try {
+            catalog.start()
+            runCurrent()
+            wall = now.plusMillis(598_999)
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(1, catalog.uiState.value.products.size)
+            wall = now.plusMillis(599_000)
+            advanceTimeBy(1)
+            runCurrent()
+            assertNull(catalog.uiState.value.context)
+            assertEquals(StoreError.EXPIRED, catalog.uiState.value.failure?.reason)
+            assertEquals(listOf("markets", "products"), source.calls)
+        } finally {
+            catalog.stop()
+            catalog.viewModelScope.cancel()
+        }
     }
 
     @Test
@@ -1415,13 +1558,17 @@ class ShopViewModelTest {
         model.visibleFavorites(listOf(selection.id))
         assertEquals(60L, state.dismissedLimit?.retryAfterSeconds)
         model.favorites(false)
-        advanceTimeBy(29_999)
+        advanceTimeBy(28_999)
         assertTrue(state.waiting && state.products.isNotEmpty())
         assertEquals(60L, state.dismissedLimit?.retryAfterSeconds)
-        advanceTimeBy(2)
-        assertTrue(state.products.isEmpty())
+        advanceTimeBy(1)
+        runCurrent()
+        assertTrue(state.waiting && state.products.isEmpty())
         assertNull(state.context)
         assertEquals(StoreError.RATE_LIMITED, state.failure?.reason)
+        advanceTimeBy(1_001)
+        assertTrue(state.waiting && state.products.isEmpty())
+        assertEquals(before, source.calls.size)
         model.stop()
         model.start()
         advanceTimeBy(29_998)
@@ -1441,6 +1588,33 @@ class ShopViewModelTest {
         assertEquals(listOf("markets", "products"), source.calls.drop(before))
         assertEquals(1, counts)
         assertNull(state.failure)
+    }
+
+    @Test
+    fun aRefusalAtTheDrawingBoundaryStillBlocksRequestsForTheEntireWait() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        source.readFilters = {
+            gate.await()
+            StoreResult.Failure(StoreError.RATE_LIMITED, 60)
+        }
+        model.editFilters()
+        runCurrent()
+        offsetMillis = 29_000
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(state.waiting && state.products.isEmpty())
+        assertEquals(60L, state.failure?.retryAfterSeconds)
+        advanceTimeBy(59_999)
+        model.refresh()
+        runCurrent()
+        assertTrue(state.waiting)
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(state.waiting)
+        assertEquals(listOf("markets", "products"), source.calls)
     }
 
     @Test
