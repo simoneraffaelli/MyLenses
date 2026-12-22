@@ -35,4 +35,13 @@
     <string name="catalog_stores">Porovnat obchody</string>
     <string name="catalog_save">Oblíbená velikost balení</string>
     <string name="catalog_done">Hotovo</string>
+    <string name="catalog_search_privacy">Platné dotazy dostává pouze MyLenses. Nezadávejte dioptrie.</string>
+    <string name="catalog_invalid_query">Dotaz nebyl odeslán. Zadejte značku nebo model bez dioptrií, nejvýše 80 znaků.</string>
+    <string name="catalog_position_updated">Tato čočka již není v seznamu. Zobrazujeme nejbližší výsledek.</string>
+    <string name="catalog_previous">Zobrazit předchozí čočky</string>
+    <string name="catalog_next">Zobrazit další čočky</string>
+    <string name="catalog_format_withdrawn">Toto balení již není v katalogu.</string>
+    <string name="catalog_counting">Počítání výsledků…</string>
+    <string name="catalog_brand_limit">Můžete vybrat až %1$d značek. Chcete-li přidat další, jednu odeberte.</string>
+    <string name="catalog_results">Výsledky (%1$d)</string>
 </resources>

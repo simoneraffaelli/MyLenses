@@ -23,6 +23,23 @@ class FavoriteFormatsTest {
         variant, "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51", "daily", "spherical")
 
     @Test
+    fun aWindowMissNeverChangesLocalStocksAndAVisibleBatchCanResolveTheExactUuid() {
+        val data = FavoriteList(listOf(saved), saved)
+        val window = ShopState(products = listOf(current.copy(id = third, variantId = third)))
+        assertNull(window.product(saved.id))
+        assertEquals(emptySet<String>(), window.missingIds)
+        val other = option.copy(formatId = new)
+        val found = window.copy(targeted = listOf(current.copy(options = listOf(other, option))))
+        assertEquals(option, saved.match(checkNotNull(found.product(saved.id))))
+        val retired = found.copy(targeted = listOf(current.copy(options = listOf(other))))
+        assertNull(saved.match(checkNotNull(retired.product(saved.id))))
+        val absent = window.copy(missingIds = setOf(saved.id))
+        assertEquals(setOf(saved.id), absent.missingIds)
+        assertEquals(saved, data.lowStock(2))
+        assertEquals(saved, data.linked)
+    }
+
+    @Test
     fun onlyTheSameVariantFormatAndBoxCountCanOpenAComparison() {
         assertEquals(Comparison(variant, current.name, saved.format), saved.resolve(listOf(current)))
         assertNull(saved.resolve(emptyList()))

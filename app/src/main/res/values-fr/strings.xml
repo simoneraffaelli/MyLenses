@@ -132,7 +132,7 @@
     <string name="shop_search">Marque ou modèle</string>
     <string name="shop_clear">Effacer la recherche</string>
     <string name="shop_loading">Vérification des prix…</string>
-    <string name="shop_no_matches">Aucune correspondance parmi les résultats chargés.</string>
+    <string name="shop_no_matches">Aucune lentille du catalogue ne correspond à la recherche.</string>
     <string name="shop_compare">Comparer les prix</string>
     <string name="shop_format">%1$s de %2$s</string>
     <string name="shop_unknown">Total à vérifier</string>

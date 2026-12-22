@@ -141,7 +141,7 @@
     <string name="shop_search">Merk of model</string>
     <string name="shop_clear">Zoekopdracht wissen</string>
     <string name="shop_loading">Prijzen controleren…</string>
-    <string name="shop_no_matches">Niets gevonden in de geladen resultaten.</string>
+    <string name="shop_no_matches">Geen passende lenzen in de catalogus.</string>
     <string name="shop_compare">Prijzen vergelijken</string>
     <string name="shop_format">%1$s van %2$s</string>
     <string name="shop_unknown">Totaalprijs onbekend</string>

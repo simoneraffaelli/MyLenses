@@ -11,6 +11,7 @@ import sr.app.mylenses.utils.data.store.StoreProduct
 import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
 import sr.app.mylenses.utils.data.store.StoreValidation
+import sr.app.mylenses.utils.data.store.StoreSearch
 import java.time.Clock
 import java.time.Duration
 
@@ -87,7 +88,7 @@ internal class ShopRead(
         }
     }
 
-    private suspend fun <T> pages(
+    private suspend fun <T> offers(
         first: StoreRequest<StorePage<T>>,
         fetch: suspend (StoreRequest<StorePage<T>>) -> StoreResult<StorePage<T>>
     ): List<T> {
@@ -126,19 +127,92 @@ internal class ShopRead(
         return ShopSnapshot(shown.copy(context = checkNotNull(context)), deadline)
     }
 
-    private suspend fun catalog(): List<StoreProduct> {
-        checkMarket()
-        val rows = pages(StoreRequest.products(SHOP_MARKET, limit = 100), source::products)
-        valid(rows.distinctBy { it.id }.size == rows.size)
-        return rows
+    private fun snapshot(state: ShopState): ShopSnapshot {
+        checkAccess()
+        return ShopSnapshot(state.idle().copy(context = checkNotNull(context)), deadline)
     }
 
-    suspend fun load(selection: Comparison?): ShopSnapshot {
-        val products = previous?.state?.products ?: catalog()
-        val product = selection?.let { chosen -> products.singleOrNull { it.id == chosen.id } }
-        val option = product?.options?.singleOrNull { it.format == selection.format }
+    private val revision get() = checkNotNull(context).revision
+
+    private suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StorePage<StoreProduct> {
+        val response = read { source.products(request) }
+        val page = response.data
+        valid(page.limit == PAGE_SIZE && page.productId == null && page.total <= 1_000_000)
+        valid(page.items.all { it.id == it.variantId && it.brandKey != null } &&
+            page.items.distinctBy { it.id }.size == page.count)
+        val next = page.nextOffset
+        valid(response.next?.key == next?.let { request.next(it, revision).key })
+        return page
+    }
+
+    private suspend fun page(search: StoreSearch, offset: Int, anchor: String? = null): StorePage<StoreProduct> {
+        val page = products(StoreRequest.catalog(SHOP_MARKET, search, revision, offset, anchor))
+        valid(page.missingIds == null && page.offset % PAGE_SIZE == 0)
+        val fallback = minOf(offset, (page.total - 1).coerceAtLeast(0) / PAGE_SIZE * PAGE_SIZE)
+        valid(if (anchor == null) page.offset == offset
+            else page.items.any { it.id == anchor } || page.offset == fallback)
+        return page
+    }
+
+    suspend fun more(search: StoreSearch, offset: Int): ShopSnapshot {
+        val shown = checkNotNull(previous).state
+        return snapshot(shown.append(page(search, offset)))
+    }
+
+    suspend fun preview(search: StoreSearch): ShopSnapshot {
+        val shown = checkNotNull(previous).state
+        val response = read { source.filters(StoreRequest.filters(SHOP_MARKET, search, revision)) }
+        valid(response.next == null && response.data.total >= 0)
+        return snapshot(shown.copy(facets = response.data, countedDraft = shown.draft, filterFailure = null))
+    }
+
+    private suspend fun targeted(shown: ShopState, ids: List<String>): ShopState {
+        val needed = ids.distinct()
+        val rows = shown.targeted.filter { it.id in needed }.toMutableList()
+        val absent = shown.missingIds.intersect(needed.toSet()).toMutableSet()
+        val unresolved = needed.filter { it !in absent && shown.product(it) == null }
+        for (batch in unresolved.chunked(PAGE_SIZE)) {
+            val result = products(StoreRequest.batch(SHOP_MARKET, batch, revision))
+            val found = result.items.map { it.id }
+            valid(result.offset == 0 && result.total == result.count && result.nextOffset == null &&
+                result.missingIds == batch.filterNot { it in found } && found == batch.filter { it in found })
+            absent += batch.filterNot { it in found }
+            rows += result.items
+        }
+        return shown.copy(targeted = rows, missingIds = absent, favoriteFailure = null)
+    }
+
+    suspend fun favorites(ids: List<String>) = snapshot(targeted(checkNotNull(previous).state, ids))
+
+    suspend fun load(
+        selection: Comparison?,
+        search: StoreSearch = StoreSearch(),
+        point: CatalogPoint? = null,
+        saved: List<String>? = null
+    ): ShopSnapshot {
+        var catalog = previous?.state
+        if (catalog == null) {
+            checkMarket()
+            catalog = if (saved == null) {
+                val result = page(search, point?.offset ?: 0, point?.id)
+                // Empty responses have no product carrying brand_key. Confirm the opted-in
+                // schema and count before interpreting a zero as the result of this search.
+                if (result.total == 0) {
+                    val counts = read { source.filters(StoreRequest.filters(SHOP_MARKET, search, revision)) }
+                    valid(counts.next == null && counts.data.total == 0)
+                }
+                ShopState(products = result.items, offset = result.offset, total = result.total)
+            } else {
+                targeted(ShopState(savedOnly = true), saved)
+            }
+        }
+        if (selection != null && catalog.product(selection.id) == null && selection.id !in catalog.missingIds) {
+            catalog = targeted(catalog, catalog.targeted.map { it.id } + selection.id)
+        }
+        val product = if (selection != null) catalog.product(selection.id) else null
+        val option = product?.options?.singleOrNull { it.format == selection?.format }
         val state = if (product == null || option == null) {
-            ShopState(products = products)
+            catalog.copy(comparison = null, offers = emptyList())
         } else {
             val revision = checkNotNull(context).revision
             val detail = read { source.detail(StoreRequest.product(SHOP_MARKET, product.id, revision)) }.data
@@ -146,7 +220,7 @@ internal class ShopRead(
             val request = StoreRequest.offers(SHOP_MARKET, product.id, option.format, limit = 100, revision = revision)
             // The wire filter selects pack and boxes. Distinct format UUIDs can share those quantities.
             val matching = product.options.filter { it.pack == option.pack && it.boxes == option.boxes }
-            val rows = pages(request, source::offers)
+            val rows = offers(request, source::offers)
             valid(rows.all { quote ->
                 quote.variantId == product.id && quote.pack == option.pack && quote.boxes == option.boxes &&
                     matching.any { it.formatId == quote.formatId }
@@ -155,9 +229,8 @@ internal class ShopRead(
             valid(offers.isNotEmpty() && offers.distinctBy { it.shopId }.size == offers.size)
             val winner = offers.filter { it.comparable }.minWithOrNull(compareBy({ it.totalCents }, { it.shopId }))
             valid(winner?.copy(historyData = null) == option.best?.copy(historyData = null))
-            ShopState(products = products, comparison = product.select(option), offers = offers)
+            catalog.copy(comparison = product.select(option), offers = offers)
         }
-        checkAccess()
-        return ShopSnapshot(state.copy(context = checkNotNull(context)), deadline)
+        return snapshot(state)
     }
 }

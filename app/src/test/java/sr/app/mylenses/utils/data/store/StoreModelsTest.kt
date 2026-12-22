@@ -15,6 +15,42 @@ import sr.app.mylenses.utils.data.store.StoreExamples.first
 
 class StoreModelsTest {
     @Test
+    fun newCatalogPagesNeedBrandAndPriceMetadataButStillCompareToAnUnpricedV1Detail() {
+        val pin = CatalogExamples.revision
+        val request = StoreRequest.catalog("IT", StoreSearch(), pin, limit = 1)
+        val current = CatalogExamples.body("first")
+        fun decode(body: String) = StoreDecoder.decode(request, body, StoreExamples.now, 30_000)
+        val loaded = decode(current) as StoreResult.Loaded
+        val row = loaded.data.items.single()
+        assertEquals("cw5Dm_m0QxSfS9FO4t_6Uw", row.brandKey)
+        assertEquals(alba.withoutPrices(), row.withoutPrices())
+        val historic = StoreExamples.body("first").replace(StoreExamples.context.revision, pin)
+        for (incompatible in listOf(
+            historic,
+            current.replace("\"brand_key\"", "\"old_brand_key\""),
+            current.replace("cw5Dm_m0QxSfS9FO4t_6Uw", "Test"),
+            current.replace("\"best\"", "\"old_best\""),
+            current.replace("\"usual_cents\"", "\"old_usual_cents\"")
+        )) {
+            assertEquals(StoreResult.Failure(StoreError.INVALID_RESPONSE), decode(incompatible))
+        }
+        val changed = current.replace(pin, "0".repeat(64)).replace("\"ready\"", "\"disabled\"")
+        assertEquals(StoreResult.Failure(StoreError.CATALOG_CHANGED), decode(changed))
+    }
+
+    @Test
+    fun equalQuantitiesDoNotCollapseDistinctFormatsOrMakeTheirWinnersInterchangeable() {
+        val small = StoreExamples.small
+        val id = StoreExamples.id("same size another format")
+        val alternate = small.copy(formatId = id, best = best.copy(formatId = id))
+        val product = alba.copy(options = listOf(small, alternate))
+        assertEquals(listOf(small.formatId, id), product.options.map { it.best?.formatId })
+        assertEquals(listOf(small.formatId, id), product.withoutPrices().options.map { it.formatId })
+        assertThrows(IllegalArgumentException::class.java) { alternate.copy(best = best) }
+        assertThrows(IllegalArgumentException::class.java) { alba.copy(options = listOf(small, small)) }
+    }
+
+    @Test
     fun variantIdentityAndOpticsAreRequiredEvenWhenOneSellerIsEnough() {
         assertEquals(alba.id, alba.variantId)
         assertEquals(listOf("spherical"), alba.lensTypes)

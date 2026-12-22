@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,7 +69,7 @@ internal fun ProductDetail(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         IndacoScreen(darkTheme = dark) {
-            Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 18.dp)) {
+            Column(Modifier.testTag("shop-detail").widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 18.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = model::dismiss) {
                         Icon(painterResource(R.drawable.ic_indaco_back), stringResource(R.string.reminder_back))
@@ -201,7 +202,9 @@ private fun PriceSummary(
                         }
                     }
                     if (hasFormats) {
-                        TextButton(onClick = compare) { Text(stringResource(R.string.catalog_formats)) }
+                        TextButton(onClick = compare, modifier = Modifier.testTag("shop-compare")) {
+                            Text(stringResource(R.string.catalog_formats))
+                        }
                     }
                 }
             }

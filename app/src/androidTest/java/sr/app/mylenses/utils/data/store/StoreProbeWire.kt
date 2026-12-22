@@ -27,6 +27,14 @@ internal class StoreProbeWire : Interceptor, AutoCloseable {
     var pages = 0
     var conditional = 0
     val codes = mutableListOf<Int>()
+    var markets = 0
+    var filters = 0
+    var searches = 0
+    var batches = 0
+    var anchors = 0
+    var details = 0
+    var comparisons = 0
+    val offsets = mutableListOf<Int>()
 
     override fun close() = socket.close()
 
@@ -36,6 +44,7 @@ internal class StoreProbeWire : Interceptor, AutoCloseable {
         return ByteArray(n).also { input.readFully(it) }
     }
 
+    @Synchronized
     override fun intercept(chain: Interceptor.Chain): Response {
         val req = chain.request()
         val path = req.url.encodedPath
@@ -53,7 +62,24 @@ internal class StoreProbeWire : Interceptor, AutoCloseable {
         output.flush()
         val meta = JSONObject(String(field(), Charsets.UTF_8))
         val data = field()
-        if (path == "/v1/store/products") pages++
+        // Never keep query text, catalog IDs, URLs or validator values in the report.
+        when {
+            path == "/v1/store/markets" -> markets++
+            path == "/v1/store/filters" -> filters++
+            path.endsWith("/offers") -> comparisons++
+            path == "/v1/store/products" -> {
+                pages++
+                val keys = req.url.queryParameterNames
+                when {
+                    "ids" in keys -> batches++
+                    "anchor" in keys -> anchors++
+                    "q" in keys -> searches++
+                    else -> offsets += req.url.queryParameter("offset")?.toInt() ?: 0
+                }
+            }
+            path.startsWith("/v1/store/products/") -> details++
+            else -> throw IOException("unexpected operation")
+        }
         bytes += data.size
         roundTrip += SystemClock.elapsedRealtimeNanos() - start
         val code = meta.getInt("code")

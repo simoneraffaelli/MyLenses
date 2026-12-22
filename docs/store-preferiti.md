@@ -42,13 +42,23 @@ usa le chiavi `formats-v3-IT` e `linked-v3-IT`. Il numero identifica lo schema l
 dal contratto Store v1. Oltre alle identità e alle
 quantità commerciali, conserva il nome e la marca per riconoscere una scelta
 anche offline. Il promemoria conserva solo la chiave del preferito. Prezzi,
-URL, quantità personali e prescrizioni restano fuori dal file. La ricerca
-nei preferiti e il promemoria restano sul dispositivo.
+URL, quantità personali e prescrizioni restano fuori dal file. Il promemoria
+resta sul dispositivo. Per verificare i prezzi delle sole righe visibili,
+il Negozio riusa le schede valide della revisione corrente e invia a MyLenses
+gli UUID mancanti in gruppi di massimo 25. Le richieste restano separate
+dalla ricerca nel catalogo e dai suoi filtri. Non contengono il totale delle
+scorte, il collegamento al promemoria o il nome locale del preferito.
 
-La nuova build ignora il file precedente `shop-favorites.preferences_pb`
-e le chiavi `formats-IT` e `linked-IT`. Al primo aggiornamento la lista
-parte vuota e il promemoria è disattivato. Lo schema Room e le scorte
-esistenti restano invariati. Il [contratto del Negozio](store-android.md)
+Le scelte salvate restano leggibili durante il caricamento. Un errore permette
+di riprovare. Una risposta che segnala esplicitamente l’assenza della variante
+si distingue da una scheda in cui è stato ritirato solo il formato. In entrambi
+i casi il preferito e il suo collegamento restano invariati.
+
+CP19b conserva le scelte già salvate nel file v3 di Store v1. Come in CP16,
+il vecchio file beta `shop-favorites.preferences_pb` e le chiavi `formats-IT`
+e `linked-IT` rimangono separati. Al primo passaggio dalla beta a Store v1
+la lista parte vuota e il promemoria è disattivato. Lo schema Room e le
+scorte esistenti restano invariati. Il [contratto del Negozio](store-android.md)
 descrive le altre verifiche di accesso, revisione e scadenza.
 
 ## Prova di aggiornamento su dispositivo isolato

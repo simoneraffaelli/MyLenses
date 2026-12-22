@@ -41,7 +41,8 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
         val headers = buildMap {
             put(STORE_CONTRACT_HEADER, STORE_CONTRACT)
             put("X-Firebase-AppCheck", token)
-            validator?.let { put("If-None-Match", it) }
+            if (key.privateLookup) put("Cache-Control", "no-store")
+            else validator?.let { put("If-None-Match", it) }
         }
         val response = when (key.endpoint) {
             StoreEndpoint.MARKETS -> api.markets(headers, key.params)
@@ -60,15 +61,31 @@ internal class StoreClient(factory: Call.Factory = storeHttpClient()) : StoreTra
             noStore = response.raw().cacheControl.noStore,
             ttlMillis = response.headers().values("X-Store-Ttl-Ms").singleOrNull()
                 ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toLongOrNull(),
-            retryAfter = response.headers()["Retry-After"]?.toLongOrNull()?.takeIf { it > 0 }
+            retryAfter = response.headers().waitSeconds()
         )
     }
+}
+
+private fun okhttp3.Headers.waitSeconds(): Long? = values("Retry-After").singleOrNull()
+    ?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
+    ?.toLongOrNull()?.takeIf { it > 0 }
+
+// OkHttp can replay 503 + Retry-After: 0 before Retrofit sees the response.
+// Store accepts only positive intervals. Discard invalid values at the network boundary.
+internal fun okhttp3.Response.preventStoreRetry(): okhttp3.Response {
+    if (code != 503 || header("Retry-After") == null) return this
+    val seconds = headers.waitSeconds()
+    if (seconds != null && seconds <= Int.MAX_VALUE) return this
+    val builder = newBuilder().removeHeader("Retry-After")
+    if (seconds != null) builder.header("Retry-After", Int.MAX_VALUE.toString())
+    return builder.build()
 }
 
 internal fun storeHttpClient() = OkHttpClient.Builder()
     .followRedirects(false)
     .followSslRedirects(false)
     .retryOnConnectionFailure(false)
+    .addNetworkInterceptor { chain -> chain.proceed(chain.request()).preventStoreRetry() }
     .callTimeout(20, TimeUnit.SECONDS)
     .build()
 

@@ -1,10 +1,15 @@
-# Negozio Android v1 · CP16
+# Negozio Android v1 · CP19b
 
 La build di prova usa Store v1 e Catalogo v1, OpenAPI 1.0.0.
 Gli [esempi condivisi](../app/src/test/resources/store/store-v1.examples.json)
 corrispondono a `docs/store-v1.examples.json` nel backend. Le date sono
 fisse, con un orologio coerente nelle prove. Il manifesto di passaggio
-del backend identifica la coppia verificata.
+del backend resta riferito al client precedente fino alla qualifica CP19c.
+La base Android è `57652cd9`. Il servizio integrato è `1f4255cf` di
+[CP19a](https://github.com/simoneraffaelli/my-lenses-backend/pull/78).
+I [nuovi esempi](../app/src/test/resources/store/store-v1.catalog.examples.json)
+hanno SHA-256 `c33df5c97ffd3e9c6b2fb77918481f5b592a03a186a364ad9d0b2730949368fb`.
+Contengono 40 richieste di esempio e 65 vettori di ricerca.
 
 ## Disponibilità e isolamento
 
@@ -29,7 +34,7 @@ La release usa Play Integrity. Al primo 401 il client ritira subito prezzi
 e collegamenti e svuota la cache. Consente un solo rinnovo forzato
 dell'attestazione per l'intero caricamento. Se il diniego riguarda una
 lettura successiva al mercato, dopo il rinnovo si verificano nuovamente
-anche le pagine precedenti. Un diniego ricevuto durante il confronto
+la pagina visibile e i dati puntuali ancora necessari. Un diniego ricevuto durante il confronto
 resta vincolante anche se si chiude la scheda o si cambia formato.
 Il catalogo richiede
 `mode=catalog` e `publishable=true`. La sospensione lato server prevale
@@ -57,32 +62,87 @@ non può completare una lista parziale.
 | Lettura | Verifica |
 | --- | --- |
 | `markets` | Stato, revisione, mercato e valuta della vista. Prima di aprire un link specifica anche `revision` |
-| `products?market=IT&include=prices&limit=100` | Prima pagina senza revisione richiesta. Caricamento completo delle successive con `offset` e `revision` restituiti dal server |
+| `products?market=IT&view=catalog&include=prices&limit=25&revision=…` | Prima pagina vincolata al mercato. Altre pagine solo in risposta alla navigazione o al recupero del punto di lettura |
+| `products` con `ids` | Fino a 25 UUID distinti, stesso ordine, assenze esplicite in `missing_ids`, nessun criterio di ricerca |
+| `products` con `anchor` e `offset` | Pagina allineata contenente la variante oppure pagina valida più vicina all’offset richiesto se manca |
+| `filters` con `view=catalog` e `revision` | Scelte globali, marchi per chiave opaca e conteggio della bozza |
 | `products/{id}` | Stessa revisione e anagrafica, senza prezzi |
 | `products/{id}/offers` | Stessa revisione, confezione e quantità. Tutte le pagine prima di scegliere il formato per UUID |
-| `filters` e `deals` | Supporto nel client dati. I confronti richiedono `revision` fin dalla prima richiesta |
+| `deals` | Supporto nel client dati, con revisione obbligatoria |
 
 L'identità è l'UUID della variante, identico a `id`. Il modello ha un
 UUID distinto nella struttura del contratto. Una scelta conserva
 `format_id`, lenti per scatola e numero di scatole. Le opzioni di pari
 misura restano separate. La mancanza di un punto vendita o di una
 combinazione non modifica le scorte o le preferenze.
-I filtri esistenti operano sui dati completi. Marche e modelli sono
-ricercati soltanto in memoria. Durate trimestrali e annuali rientrano
-in **Altro** con la cadenza esatta indicata sulla scheda.
+Al primo ingresso ordinario la schermata chiede il mercato e una sola pagina.
+Durante lo scorrimento anticipa al massimo una richiesta quando restano cinque
+righe. I preferiti e il conteggio della bozza vengono richiesti separatamente
+su azione dell'utente. Solo un elenco con totale zero richiede una verifica
+di compatibilità sui filtri prima di mostrare l'assenza di risultati.
+La finestra contiene al massimo cinque pagine, ossia 125 schede.
+Un indice in memoria conserva le corrispondenze tra posizioni e UUID per
+rilevare duplicati e spostamenti illegittimi anche dopo l'espulsione.
+Tornando indietro l'app richiede solo la pagina precedente. La revisione,
+il totale, il limite, l'offset, le identità e la continuazione sono vincolanti.
+
+Il primo prodotto visibile identifica il punto di lettura. Il suo UUID,
+l'indice e lo scostamento in pixel restano nella memoria del ViewModel.
+Un nuovo insieme di criteri riparte dall'inizio. Al rinnovo la schermata
+ricostruisce la finestra dalla pagina ancorata e riprende dalla lente
+verificata. Se la variante è sparita segnala il ripiego. La rotazione
+mantiene i criteri e il punto mentre rimane attivo lo stesso ViewModel.
+Un nuovo processo riparte senza ricerca né prezzi salvati.
 
 Un 409 o una revisione discordante interrompono il tentativo. L'app
-rimuove la vista e riparte una sola volta dal mercato e dalla prima
-pagina, anche se il conflitto nasce sul dettaglio o sul confronto.
+rimuove la vista e riparte una sola volta dal mercato e dalla pagina
+ancorata, anche se il conflitto nasce sul dettaglio o sul confronto.
 Una selezione viene ripresa solo se i suoi identificatori e la quantità
 coincidono ancora. Un secondo conflitto lascia la schermata senza prezzi
 e consente **Riprova**. I codici 429 e 503 non generano nuove letture
 automatiche. L'eventuale `Retry-After` vale anche svuotando la cache.
 
+## Ricerca, filtri e dati trasmessi
+
+La ricerca riguarda l'intero catalogo pubblicabile nel mercato. Dopo 300 ms
+senza modifiche, oppure subito con Invio, il client manda il testo valido
+solo a MyLenses. Il campo accetta al massimo 80 punti di codice. Con testo
+vuoto o di soli spazi omette `q`. Un valore non ammesso ritira i risultati e
+mostra un errore locale prima di creare `StoreSearch`. Nessun invio di una
+richiesta sostitutiva. Le sigle ottiche sono riconosciute anche accanto alle
+cifre e sono esclusi anche i decimali con segno e zero omesso. Il client
+mantiene inoltre le esclusioni storiche `axis`, `occhio`, `diopter` e
+`diopters` già presenti in Android, ora anche a contatto con le cifre.
+I controlli riducono la raccolta involontaria di gradazioni. Nel campo
+inserire soltanto marchi e nomi commerciali.
+
+Il client evita cronologia e stato salvato del campo, log delle richieste,
+eventi di telemetria, segnalazioni di errore contenenti il testo e cache
+delle ricerche. Anche `ids` e `anchor` richiedono `no-store`. Prima di un
+eventuale uso reale va confermata separatamente la politica dei log dei
+servizi a monte. I dati dei [preferiti e delle scorte](store-preferiti.md)
+restano distinti dai criteri della ricerca.
+
+Le chiavi dei marchi sono quelle di `brand_options` con massimo 28 scelte.
+La corrispondenza accetta una delle marche, una delle frequenze e tutti i
+tipi ottici selezionati. Le durate trimestrali e annuali rientrano in
+**Altro**. Il foglio distingue attesa, errore e zero risultati, conserva
+le scelte rimovibili e mostra il totale globale della bozza più recente.
+Annulla lascia invariati i criteri applicati. La cancellazione del lavoro
+di rete e un numero progressivo bloccano le risposte delle richieste superate.
+
+Un server precedente che rifiuta `view=catalog` chiude la vista commerciale.
+Un 200 non vuoto senza `brand_key`, un lotto senza `missing_ids` o filtri
+senza metadati globali vengono rifiutati. Una pagina vuota priva di righe
+ha la stessa struttura nelle due modalità. Per questo caso il client richiede
+`filters` sulla stessa revisione con gli stessi criteri e verifica il formato
+globale e il totale zero. Il servizio precedente rifiuta il parametro esplicito.
+Il client non tenta una seconda lettura con il vecchio formato.
+
 ## Cache, scadenze e sospensione
 
 - La cache privata in RAM contiene al massimo 12 corpi con ETag.
-  Mercato, dettaglio, ricerche testuali e risposte `no-store` ne sono
+  Mercato, dettaglio, ricerche, lotti, ancoraggi e risposte `no-store` ne sono
   esclusi. Le risposte sono sempre riconvalidate. Un 304 richiede lo
   stesso ETag inviato per la stessa richiesta e un corpo ancora valido.
   Il validatore deve essere un singolo valore esplicito tra virgolette,
@@ -112,6 +172,12 @@ automatiche. L'eventuale `Retry-After` vale anche svuotando la cache.
   Lo storico mostra ultimo importo merce e minimo giornaliero nei 30 giorni
   UTC della vista. I giorni assenti interrompono la linea.
 
+- Se una continuazione incontra un errore di trasporto, rimangono soltanto
+  le righe già autorizzate fino alla loro scadenza con riprova puntuale.
+  Un rifiuto 429 richiede un intervallo positivo. Un 503 non autorizza il
+  trasporto a ripetere autonomamente la chiamata. Il tempo di attesa usa
+  l'orologio monotono e resiste allo svuotamento della cache.
+
 ## Siti dei venditori
 
 Al tocco la release invia `GET markets?revision=<revisione visibile>`.
@@ -132,8 +198,18 @@ Nessuna prescrizione viene richiesta o inviata.
 
 ## Collaudo ripetibile e ritorno
 
-1. Eseguire `./gradlew --offline :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
-   e compilare la variante release con `:app:compileReleaseKotlin`. Per
+Il [rapporto di CP19b](cp19b-verifiche.md) riporta i commit, le impronte
+degli APK e gli esiti delle prove sul banco isolato.
+
+1. Solo in ambiente isolato, bloccare la rete esterna anche per i processi
+   figli, verificare il grafo dei task e usare le sole dipendenze in cache.
+   Nel precedente CP16 era stato segnalato un probabile invio della mappa
+   R8 a Crashlytics. Nessuna verifica remota è parte di questo collaudo.
+   Oltre allo script di isolamento verificato per la revisione, usare
+   `--offline --no-daemon --no-scan --no-configuration-cache` e
+   `-x :app:uploadCrashlyticsMappingFileRelease`. I controlli debug sono
+   `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:lintDebug` e
+   `:app:assembleDebugAndroidTest`. Per
    le sole prove del Negozio selezionare `sr.app.mylenses.utils.data.store.*`
    e `sr.app.mylenses.ui.shop.*`. I test simulano anche rete lenta,
    scadenza durante la lettura, 304, diniego e conflitti ripetuti.
@@ -155,7 +231,29 @@ Nessuna prescrizione viene richiesta o inviata.
    che il confronto precedente sia stato rimosso. `ShopAccessTest`
    ripete il ritorno con diniego, il recupero dopo il secondo conflitto e
    la rimozione delle schede durante un rinnovo bloccato.
-4. Per il ritorno fermare il Negozio di prova. Ripristinare la build
+4. Eseguire `sr.app.mylenses.ui.shop.ShopPagingTest` senza argomenti per
+   il campione sintetico interno. Il test copre 500 varianti, due marchi,
+   due tipi ottici, la lettura inversa, un prezzo modificato, l'interruzione
+   della rete e la revoca durante la continuazione. I controlli locali su
+   preferito e scorta usano oggetti di prova senza scritture.
+5. Con il servizio CP19a e il solo relay di laboratorio su 18431 eseguire
+   `ShopPagingTest#catalogJourney` aggiungendo `-e cp19bWire local500`.
+   Senza l'argomento il test rimane sul campione interno. L'orologio è
+   quello di sistema, salvo `-e cp19bEpoch` in millisecondi UTC. Con
+   `tools.catalog_seed` su 500 modelli, due confezioni e cinque venditori,
+   controllare la prima pagina di 25, la continuazione dopo il gesto, le
+   scelte globali e una ricerca della variante oltre la riga 475. Verificare
+   la stessa variante come preferita fuori elenco e il confronto con cinque
+   negozi. La riga `CP19B` riporta tempi, conteggi, offset e codici senza
+   testo o identificativi. È una prova di compatibilità. La qualifica
+   prestazionale richiede la campagna separata di CP19c.
+6. Con un profilo sintetico distinto sulla base backend `894a31f`, eseguire
+   `ShopPagingTest#previousService` con `-e cp19bWire previous`. Sono attesi
+   il mercato 200 e un solo rifiuto 400 sui prodotti. La schermata deve
+   restare priva di prezzi. Il test JVM `ShopContractTest` simula anche
+   una risposta 200 con formato precedente e una pagina vuota ambigua.
+7. Per il ritorno ritirare la modifica CP19b tramite la PR di fase e
+   verificare il client `57652cd9` con il backend CP19a. Ripristinare la build
    precedente compatibile con il suo spazio dati senza cancellare i dati
    globali. Controllare i vecchi preferiti collegati e le quantità personali.
    Lasciare `store_v1_enabled` disabilitato. Nessuna pubblicazione o attivazione reale
