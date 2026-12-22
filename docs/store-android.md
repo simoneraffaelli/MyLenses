@@ -198,6 +198,9 @@ Nessuna prescrizione viene richiesta o inviata.
 
 ## Collaudo ripetibile e ritorno
 
+Il [rapporto di CP19b](cp19b-verifiche.md) riporta i commit, le impronte
+degli APK e gli esiti delle prove sul banco isolato.
+
 1. Solo in ambiente isolato, bloccare la rete esterna anche per i processi
    figli, verificare il grafo dei task e usare le sole dipendenze in cache.
    Nel precedente CP16 era stato segnalato un probabile invio della mappa
