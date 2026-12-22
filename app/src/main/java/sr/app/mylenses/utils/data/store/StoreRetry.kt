@@ -30,11 +30,11 @@ internal class StoreRetry(private val elapsedMillis: () -> Long) : Interceptor {
 
     // A real response can be seen twice. Reuse its first receipt time even if decoding is delayed.
     // The full 503 body can refine the reason, but a shorter wait cannot reduce an existing one.
-    fun observe(reply: StoreReply): Receipt? {
+    fun observe(reply: StoreReply): StoreResult.Failure? {
         if (reply.contract != STORE_CONTRACT || (reply.code != 429 && reply.code != 503)) return null
+        val receipt = reply.receivedAt ?: Receipt(elapsedMillis())
         val error = StoreDecoder.error(reply)
         val seconds = error.retryAfterSeconds ?: return null
-        val receipt = reply.receivedAt ?: Receipt(elapsedMillis())
         val end = receipt.elapsed + seconds.coerceAtMost(Int.MAX_VALUE.toLong()) * 1_000L
         synchronized(this) {
             invalidate = true
@@ -43,7 +43,7 @@ internal class StoreRetry(private val elapsedMillis: () -> Long) : Interceptor {
                 reason = error.reason
             }
         }
-        return receipt
+        return error
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -52,9 +52,23 @@ internal class StoreRetry(private val elapsedMillis: () -> Long) : Interceptor {
         val response = chain.proceed(chain.request())
         if (response.code != 429 && response.code != 503) return response
         val contract = response.headers.values(STORE_CONTRACT_HEADER).singleOrNull()
-        val reply = StoreReply(contract, response.code, retryAfter = response.headers.waitSeconds())
-        val receipt = observe(reply) ?: return response
+        val seconds = response.headers.waitSeconds() ?: return response
+        if (contract != STORE_CONTRACT) return response
+        val receipt = Receipt(elapsedMillis())
+        val reply = StoreReply(contract, response.code, response.bufferedError(), retryAfter = seconds)
+        reply.receivedAt = receipt
+        observe(reply)
         val tagged = response.request.newBuilder().tag(Receipt::class.java, receipt).build()
         return response.newBuilder().request(tagged).build()
+    }
+
+    private fun Response.bufferedError(): String {
+        if (code != 503) return ""
+        // Never read from the network here. A complete small buffered error can identify the
+        // specific 503 even if Retrofit is cancelled. Otherwise retain a generic service refusal.
+        val size = body.contentLength()
+        if (size !in 1L..1024L) return ""
+        val buffer = body.source().buffer
+        return if (buffer.size == size) buffer.clone().readUtf8() else ""
     }
 }

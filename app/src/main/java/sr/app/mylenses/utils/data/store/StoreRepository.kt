@@ -83,9 +83,10 @@ internal class StoreRepository(
                 fetch(request, validation, start)
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
-                val denied = blocked() ?: fail(StoreResult.Failure(StoreError.NETWORK))
+                val waiting = blocked()
+                val denied = waiting ?: fail(StoreResult.Failure(StoreError.NETWORK))
                 validation?.rejected(denied)
-                w(LogEvent.STORE_NETWORK, failure)
+                if (waiting == null) w(LogEvent.STORE_NETWORK, failure)
                 return@withLock denied
             }
             if (result !is StoreResult.Loaded) validation?.rejected(result)
@@ -117,12 +118,16 @@ internal class StoreRepository(
             val saved = cache[key]?.takeIf { !unconditional && it.valid(clock.instant(), elapsedMillis()) }
             val reply = calls.get(key, token, saved?.etag)
             // A superseded response cannot publish data, but its valid server wait still applies.
-            retry.observe(reply)
+            val refusal = retry.observe(reply)
             currentCoroutineContext().ensureActive()
             if (!enabled()) return fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
             // The original pilot used this same URL. Even a matching ETag cannot identify the contract.
             if (reply.contract != STORE_CONTRACT) return fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-            blocked()?.let { return it }
+            if (refusal != null) {
+                // A slow body can outlive Retry-After. Preserve the refusal, never restart its timer.
+                return fail(refusal.copy(retryAfterSeconds = blocked()?.retryAfterSeconds))
+            }
+            if (reply.code == 200 || reply.code == 304) blocked()?.let { return it }
             val now = clock.instant()
             when {
                 reply.code == 401 && !refreshed && validation?.beginRefresh() != false -> {
