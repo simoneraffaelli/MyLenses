@@ -1049,6 +1049,37 @@ class ShopViewModelTest {
     }
 
     @Test
+    fun anEvictedVariantCanOpenByIdentityButCannotReappearInAnotherPosition() = runShopTest {
+        source.enableLive()
+        val all = (0 until 500 step 25).flatMap { source.page(it, 500).data.items }
+        val ordered = listOf(all.last()) + all.dropLast(1)
+        source.loadProducts = { request ->
+            if ("ids" in request.key.params) source.batch(request) else source.forRows(request, ordered)
+        }
+        model.start()
+        runCurrent()
+        repeat(5) {
+            nextPage()
+            runCurrent()
+        }
+        assertEquals(25, state.offset)
+        assertNull(state.product(selection.id))
+        model.compare(selection)
+        runCurrent()
+        assertEquals(selection.id, source.productRequests.last()["ids"])
+        assertEquals(selection, state.comparison)
+        assertEquals(1, state.offers.size)
+        model.dismiss()
+        assertNull(state.product(selection.id))
+        val inconsistent = ordered.toMutableList().apply { set(150, first()) }
+        source.loadProducts = { request -> source.forRows(request, inconsistent) }
+        nextPage()
+        runCurrent()
+        assertEquals(StoreError.INVALID_RESPONSE, state.failure?.reason)
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
+    }
+
+    @Test
     fun revisionUsesTheAnchorAcrossPriceChangeInsertionRemovalAndRotationWithoutWalkingEarlierPages() = runShopTest {
         source.enableLive()
         var catalog = (0 until 500 step 25).flatMap { source.page(it, 500).data.items }

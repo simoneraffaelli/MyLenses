@@ -17,7 +17,7 @@ import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
 import java.time.Duration
 
-private enum class Action { OPEN, RENEW, COMPARE, PAGE, PREVIEW, FAVORITES, LINK }
+private enum class Action { OPEN, RENEW, COMPARE, PAGE, PREVIEW, FAVORITES }
 
 internal class ShopViewModel(
     private val source: ShopSource,
@@ -79,7 +79,8 @@ internal class ShopViewModel(
     fun stop() {
         active = false
         cancelReading()
-        retire(empty())
+        val local = empty()
+        retire(if (local.invalidQuery) local.copy(query = "", invalidQuery = false) else local)
     }
 
     fun refresh() {
@@ -103,7 +104,7 @@ internal class ShopViewModel(
         returnToSeller = null
         if (renew) {
             if (!current()) return
-            state.value = shown.idle().copy(renewing = true)
+            if (!state.compareAndSet(shown, shown.idle().copy(renewing = true))) return
         } else {
             catalogView = Any()
             retire(empty().copy(busy = true))
@@ -220,7 +221,7 @@ internal class ShopViewModel(
         val shown = state.value
         if (!current() || blocked() || shown.adding || shown.savedOnly || shown.comparison != null) return
         attemptedOffset = offset
-        state.value = shown.copy(adding = true, pageFailure = null)
+        if (!state.compareAndSet(shown, shown.copy(adding = true, pageFailure = null))) return
         runRead(Action.PAGE) { it.more(shown.filters.search(shown.query), offset) }
     }
 
@@ -233,10 +234,7 @@ internal class ShopViewModel(
         if (!active || shown.savedOnly || shown.query == text) return
         val valid = StoreSearch.validQuery(text)
         val same = text.isBlank() && shown.query.isBlank() && !shown.invalidQuery
-        if (valid && same) {
-            state.value = shown.copy(query = text)
-            return
-        }
+        if (valid && same) return
         changeCriteria(text, shown.filters, debounce = valid && text.isNotBlank())
     }
 
@@ -268,15 +266,16 @@ internal class ShopViewModel(
 
     private fun count(value: CatalogSelection, debounce: Boolean) {
         val shown = state.value
-        state.value = shown.idle().copy(draft = value, counting = true, filterFailure = null)
+        val pending = shown.idle().copy(draft = value, counting = true, filterFailure = null)
+        if (!state.compareAndSet(shown, pending)) return
         runRead(Action.PREVIEW, debounce = debounce) { it.preview(value.search(shown.query)) }
     }
 
     fun cancelFilters() {
         val shown = state.value
         if (shown.draft == null) return
+        if (!state.compareAndSet(shown, shown.copy(draft = null, counting = false, filterFailure = null))) return
         if (shown.counting) cancelReading()
-        state.value = shown.copy(draft = null, counting = false, filterFailure = null)
     }
 
     fun applyFilters() {
@@ -294,13 +293,13 @@ internal class ShopViewModel(
     fun favorites(enabled: Boolean) {
         val shown = state.value
         if (!active || shown.savedOnly == enabled) return
-        cancelReading()
-        visibleIds = emptyList()
         val tab = shown.idle().copy(
             savedOnly = enabled, comparison = null, offers = emptyList(), draft = null, filterFailure = null,
-            targeted = emptyList(), missingIds = emptySet(), favoriteFailure = null
+            targeted = emptyList(), missingIds = emptySet(), favoriteFailure = cooldown?.takeIf { enabled && blocked() }
         )
-        state.value = tab
+        if (!state.compareAndSet(shown, tab)) return
+        cancelReading()
+        visibleIds = emptyList()
         if (enabled) {
             if (shown.context == null && shown.failure == null && shown.status == null) load(null)
         } else if (shown.products.isNotEmpty() && current()) {
@@ -318,12 +317,12 @@ internal class ShopViewModel(
         visibleIds = requested
         if (!current() || blocked() || shown.busy || shown.renewing) return
         if (requested.all { it in shown.missingIds || shown.product(it) != null }) {
-            if (shown.favoriteLoading) cancelReading()
-            state.value = shown.copy(
+            val resolved = shown.copy(
                 favoriteLoading = false, favoriteFailure = null,
                 targeted = shown.targeted.filter { it.id in requested },
                 missingIds = shown.missingIds.intersect(requested.toSet())
             )
+            if (state.compareAndSet(shown, resolved) && shown.favoriteLoading) cancelReading()
             return
         }
         requestFavorites()
@@ -332,7 +331,8 @@ internal class ShopViewModel(
     private fun requestFavorites() {
         if (!current() || blocked() || !state.value.savedOnly || visibleIds.isEmpty()) return
         val targets = visibleIds
-        state.value = state.value.copy(favoriteLoading = true, favoriteFailure = null)
+        val shown = state.value
+        if (!state.compareAndSet(shown, shown.copy(favoriteLoading = true, favoriteFailure = null))) return
         runRead(Action.FAVORITES) { it.favorites(targets) }
     }
 
@@ -345,9 +345,15 @@ internal class ShopViewModel(
         val shown = state.value
         val open = shown.comparison
         if (open != null && (open.id != selection.id || open.format == selection.format)) return
-        val product = shown.product(selection.id) ?: return
-        val option = product.options.singleOrNull { it.format == selection.format } ?: return
-        val selected = product.select(option)
+        val product = shown.product(selection.id)
+        val selected = if (product == null) {
+            // The tapped row can have left the window while the gesture was in progress.
+            if (selection.id !in index || selection.id in shown.missingIds) return
+            selection
+        } else {
+            val option = product.options.singleOrNull { it.format == selection.format } ?: return
+            product.select(option)
+        }
         val pending = shown.idle().copy(busy = true, comparison = selected, offers = emptyList())
         if (!state.compareAndSet(shown, pending)) return
         returnToSeller = null
@@ -419,7 +425,8 @@ internal class ShopViewModel(
         returnToSeller = null
         val shown = state.value
         if (shown.comparison == null) return
-        val catalog = shown.copy(comparison = null, offers = emptyList(), busy = false)
+        val catalog = shown.copy(comparison = null, offers = emptyList(), busy = false,
+            targeted = if (shown.savedOnly) shown.targeted else emptyList())
         if (!state.compareAndSet(shown, catalog)) return
         cancelReading()
         scheduleRenewal()
@@ -439,6 +446,7 @@ internal class ShopViewModel(
             val interruption = shown.pageFailure ?: shown.filterFailure ?: shown.favoriteFailure
             when {
                 !source.enabled -> fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+                blocked() -> fail(checkNotNull(cooldown))
                 interruption != null -> fail(interruption)
                 reading?.isActive == true -> fail(StoreResult.Failure(StoreError.EXPIRED))
                 else -> load(shown.comparison)

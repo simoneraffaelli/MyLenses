@@ -61,6 +61,8 @@ internal class CatalogIndex {
     private val byId = mutableMapOf<String, Int>()
     private val byPosition = mutableMapOf<Int, String>()
 
+    operator fun contains(id: String) = id in byId
+
     fun remember(offset: Int, rows: List<StoreProduct>) {
         rows.forEachIndexed { index, product ->
             val position = offset + index
