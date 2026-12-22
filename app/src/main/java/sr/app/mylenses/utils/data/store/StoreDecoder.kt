@@ -60,6 +60,16 @@ internal object StoreDecoder {
         now: Instant,
         ttlMillis: Long?,
         revalidated: Boolean = false
+    ): StoreResult<T> = storeTimes.scoped {
+        decodeResponse(request, body, now, ttlMillis, revalidated)
+    }
+
+    private fun <T> decodeResponse(
+        request: StoreRequest<T>,
+        body: String,
+        now: Instant,
+        ttlMillis: Long?,
+        revalidated: Boolean
     ): StoreResult<T> {
         try {
             require(ttlMillis != null && ttlMillis in 0..MAX_STORE_TTL_MS)

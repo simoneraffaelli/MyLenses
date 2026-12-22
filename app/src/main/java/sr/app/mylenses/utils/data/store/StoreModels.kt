@@ -37,7 +37,32 @@ internal data class StoreContext(
     val expiresAt: Instant get() = instant(validUntil)
 }
 
-internal fun instant(value: String): Instant = OffsetDateTime.parse(value).toInstant()
+// A decoder runs synchronously. Share only exact timestamp parses within its
+// response, never clock decisions, prices, or validity across requests.
+internal class StoreTimes(private val parse: (String) -> Instant = { OffsetDateTime.parse(it).toInstant() }) {
+    private val current = ThreadLocal<MutableMap<String, Instant>>()
+
+    fun <T> scoped(decode: () -> T): T {
+        val outer = current.get()
+        current.set(HashMap())
+        try {
+            return decode()
+        } finally {
+            if (outer == null) current.remove() else current.set(outer)
+        }
+    }
+
+    fun read(text: String): Instant {
+        val times = current.get() ?: return parse(text)
+        times[text]?.let { return it }
+        val value = parse(text)
+        if (times.size < 64) times[text] = value
+        return value
+    }
+}
+
+internal val storeTimes = StoreTimes()
+internal fun instant(value: String): Instant = storeTimes.read(value)
 
 @Serializable
 internal data class StoreFormat(val pack: Int, val boxes: Int, @SerialName("format_id") val formatId: String) {
