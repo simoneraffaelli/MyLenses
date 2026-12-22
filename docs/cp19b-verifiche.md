@@ -361,6 +361,62 @@ in `ShopPagingTest.kt` alla riga 248. Le due verifiche mirate su
 emulatore hanno eseguito `ShopPagingTest`, `ShopNavigationTest`,
 `ShopAccessTest` e `StoreClientTest`, senza errori, fallimenti o salti.
 
+### Riesame bloccante della PR 58 e correzione b11
+
+Il riesame della testa `6bbe52ee74280ce2f8cb72f2b77a1232848ac5f1`
+ha introdotto 17 casi concorrenti. Su b10 ne sono passati otto e nove
+sono falliti, sia nelle esecuzioni per classe che nella ripetizione
+complessiva in 0,798 s. Restano distinti dai quattro casi originali.
+
+| Caso | b10 | b11 |
+| --- | --- | --- |
+| `Race58`, filtri e blocco Android | 3/6 | 6/6 |
+| `RaceCatalog`, pagina con prezzi e blocco di attestazione | 3/7 | 7/7 |
+| `RaceCache`, convalida 304 e nuovo tentativo a scadenza | 2/4 | 4/4 |
+| `RetryB09`, primo riproduttore | 4/4 | 4/4 |
+
+1. Annullata la prima chiamata, una seconda lettura poteva arrivare al
+   controllo dell'orologio dopo la decodifica. Un 429 o 503 della prima
+   chiamata, ricevuto in quel momento, lasciava passare prezzi nuovi o
+   riconvalidati. Ora la decisione finale sulla cache verifica i dinieghi
+   intervenuti durante la lettura, nella stessa sezione sincronizzata che
+   ne registra l'arrivo. La consegna ricontrolla anche il tempo trascorso
+   nel rientro dalla continuazione I/O. Decodifica, rete e lettura
+   dell'orologio civile restano fuori dalla sezione sincronizzata.
+2. Un 429 sovrapposto a un 503 poteva consentire il mantenimento dei
+   prezzi e nascondere la causa del ritiro. Ora il termine del blocco è
+   il maggiore dei due. Per la causa prevale il diniego che impone il
+   ritiro. La disattivazione Android ha precedenza sul diniego di
+   attestazione, poi sull'indisponibilità generica del catalogo. Il
+   solo 429 può mantenere esclusivamente dati precedenti ancora validi
+   nelle letture supplementari. Nessun caso aggiunge una nuova pagina.
+
+Il candidato `5e81bf3f1f72829c3333503255733cca416752cb` aggiunge tre test
+a `StoreRetryTest` con 18 combinazioni di stato, esito e durata, inclusi
+gli intervalli uguali e i due ordini di arrivo. La ripetizione separata
+sui bytecode JVM, con le quattro classi originali senza ricompilarle, ha
+superato 21 casi in 1,180 s con codice di uscita zero. Si è ripresentato
+l'avviso di OkHttp su `Log.isLoggable`. Le risposte 503 hanno ritirato
+la vista una volta, i soli 429 non hanno ritirato le righe valide. Nessuna
+trasmissione aggiuntiva durante l'attesa e nessun riuso del validatore
+dopo il ritiro.
+
+| Riscontro b11 | Valore |
+| --- | --- |
+| Albero `app/` | `529b5287f226f10a06edaac396962749a08f33ee` |
+| APK applicativo | `bfb4d08e0c23e2306775fa0c537b973a578bb8f8d81e4413112776495b5bb3cb` |
+| APK strumentale | Identico a b10 |
+| JVM | 221/221 |
+| `ShopPagingTest` e `StoreClientTest` su API 37 | 13/13 in 25,567 s |
+| Stesse due classi su API 28 | 13/13 in 38,457 s |
+| Log del riesame su b10 | `d9a477891c8c18af2b06a66a2cf4f595ab9d42e54a0e6a95e5b4c79025f53af5` |
+| Log dei 21 casi su b11 | `85fa50f6e8ff4f805ba7272a7fb607e03f14fa6ec75d351ee89e9713ca8dca87` |
+
+Le verifiche mirate sui due emulatori non hanno avuto salti, errori o
+fallimenti. Lint e R8 di b11 erano ancora in corso alla chiusura del
+documento. Il coordinatore registra gli esiti definitivi nel registro
+e nella PR. La campagna CP19c resta separata.
+
 ### Limiti e ritorno
 
 Una richiesta già trasmessa prima della ricezione del diniego può essere
