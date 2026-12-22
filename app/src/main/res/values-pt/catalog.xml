@@ -44,5 +44,4 @@
     <string name="catalog_counting">A contar os resultados…</string>
     <string name="catalog_brand_limit">Podes escolher até %1$d marcas. Remove uma para adicionares outra.</string>
     <string name="catalog_results">Resultados (%1$d)</string>
-    <string name="shop_no_matches">Nenhuma lente do catálogo corresponde à pesquisa.</string>
 </resources>

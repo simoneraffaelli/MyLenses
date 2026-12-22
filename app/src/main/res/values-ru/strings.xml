@@ -144,7 +144,7 @@
     <string name="shop_search">Бренд или модель</string>
     <string name="shop_clear">Очистить поиск</string>
     <string name="shop_loading">Проверяем цены…</string>
-    <string name="shop_no_matches">Среди загруженных результатов совпадений нет.</string>
+    <string name="shop_no_matches">В каталоге нет линз, соответствующих запросу.</string>
     <string name="shop_compare">Сравнить цены</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Итоговая сумма неизвестна</string>

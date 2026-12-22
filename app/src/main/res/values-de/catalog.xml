@@ -44,5 +44,4 @@
     <string name="catalog_counting">Treffer werden gezählt…</string>
     <string name="catalog_brand_limit">Du kannst bis zu %1$d Marken auswählen. Entferne eine, um eine andere hinzuzufügen.</string>
     <string name="catalog_results">Treffer (%1$d)</string>
-    <string name="shop_no_matches">Keine passende Linse im Katalog.</string>
 </resources>

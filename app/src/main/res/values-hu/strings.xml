@@ -134,7 +134,7 @@
     <string name="shop_search">Márka vagy modell</string>
     <string name="shop_clear">Keresés törlése</string>
     <string name="shop_loading">Árak ellenőrzése…</string>
-    <string name="shop_no_matches">A betöltött találatok között nincs egyezés.</string>
+    <string name="shop_no_matches">Nincs megfelelő lencse a katalógusban.</string>
     <string name="shop_compare">Árak összehasonlítása</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">A végösszeg nem ismert</string>

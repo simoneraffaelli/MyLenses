@@ -189,7 +189,7 @@ internal class ShopViewModel(
         if (!shown.savedOnly && previous != null) {
             point = shown.products.getOrNull(relative)?.let { CatalogPoint(it.id, row, scroll) }
         }
-        val target = CatalogRestore(++restoreToken, row, scroll, previous == null || (row == 0 && scroll <= 0))
+        val target = CatalogRestore(++restoreToken, row, scroll, previous == null || (row == 0 && scroll < 0))
         return shown.copy(restore = target, updated = previous != null && found < 0 && !shown.savedOnly)
     }
 

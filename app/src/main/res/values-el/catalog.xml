@@ -44,5 +44,4 @@
     <string name="catalog_counting">Καταμέτρηση αποτελεσμάτων…</string>
     <string name="catalog_brand_limit">Μπορείς να επιλέξεις έως %1$d μάρκες. Αφαίρεσε μία για να προσθέσεις άλλη.</string>
     <string name="catalog_results">Αποτελέσματα (%1$d)</string>
-    <string name="shop_no_matches">Δεν βρέθηκαν φακοί που να ταιριάζουν στην αναζήτηση.</string>
 </resources>

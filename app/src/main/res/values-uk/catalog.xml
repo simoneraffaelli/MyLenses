@@ -44,5 +44,4 @@
     <string name="catalog_counting">Підрахунок результатів…</string>
     <string name="catalog_brand_limit">Можна вибрати до %1$d марок. Приберіть одну, щоб додати іншу.</string>
     <string name="catalog_results">Результати (%1$d)</string>
-    <string name="shop_no_matches">У каталозі немає лінз, які відповідають запиту.</string>
 </resources>

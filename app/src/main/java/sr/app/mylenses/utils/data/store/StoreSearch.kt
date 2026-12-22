@@ -36,8 +36,9 @@ internal data class StoreSearch(
         private val marks = Regex("""\p{M}+""")
         private val words = Regex("""[\p{L}\p{N}]+""")
         private val labels = Regex("""[\p{L}\p{Nl}\p{No}]+""")
+        // Keep the existing Android exclusions for standalone occhio, axis and diopter(s).
         private val prescription = Regex(
-            """(?:^| )(?:diottri[ae]|pwr|sph|cyl|asse|addizione|occhio (?:destro|sinistro)|diopters?)(?: |$)"""
+            """(?:^| )(?:diottri[ae]|pwr|sph|cyl|asse|addizione|occhio|axis|diopters?)(?: |$)"""
         )
         private val power = Regex(
             """[\p{Nd}+-] *[.,] *\p{Nd}|(?:^|[^\p{L}\p{N}_])[.,+-] *\p{Nd}"""

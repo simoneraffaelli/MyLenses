@@ -44,5 +44,4 @@
     <string name="catalog_counting">Találatok számlálása…</string>
     <string name="catalog_brand_limit">Legfeljebb %1$d márkát választhatsz. Új márkához törölj egy kijelölést.</string>
     <string name="catalog_results">Találatok (%1$d)</string>
-    <string name="shop_no_matches">Nincs megfelelő lencse a katalógusban.</string>
 </resources>

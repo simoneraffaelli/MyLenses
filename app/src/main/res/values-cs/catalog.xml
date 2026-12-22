@@ -44,5 +44,4 @@
     <string name="catalog_counting">Počítání výsledků…</string>
     <string name="catalog_brand_limit">Můžete vybrat až %1$d značek. Chcete-li přidat další, jednu odeberte.</string>
     <string name="catalog_results">Výsledky (%1$d)</string>
-    <string name="shop_no_matches">V katalogu nebyly nalezeny odpovídající čočky.</string>
 </resources>

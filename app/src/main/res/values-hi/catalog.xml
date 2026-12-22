@@ -44,5 +44,4 @@
     <string name="catalog_counting">नतीजे गिने जा रहे हैं…</string>
     <string name="catalog_brand_limit">आप अधिकतम %1$d ब्रैंड चुन सकते हैं। दूसरा ब्रैंड जोड़ने के लिए एक हटाएँ।</string>
     <string name="catalog_results">नतीजे (%1$d)</string>
-    <string name="shop_no_matches">कैटलॉग में कोई भी लेंस आपकी खोज से मेल नहीं खाता।</string>
 </resources>

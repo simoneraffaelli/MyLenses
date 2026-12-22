@@ -44,5 +44,4 @@
     <string name="catalog_counting">Liczenie wyników…</string>
     <string name="catalog_brand_limit">Możesz wybrać do %1$d marek. Usuń jedną, aby dodać inną.</string>
     <string name="catalog_results">Wyniki (%1$d)</string>
-    <string name="shop_no_matches">Brak pasujących soczewek w katalogu.</string>
 </resources>

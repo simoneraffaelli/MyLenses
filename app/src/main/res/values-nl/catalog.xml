@@ -44,5 +44,4 @@
     <string name="catalog_counting">Resultaten tellen…</string>
     <string name="catalog_brand_limit">Je kunt maximaal %1$d merken selecteren. Verwijder er een om een ander toe te voegen.</string>
     <string name="catalog_results">Resultaten (%1$d)</string>
-    <string name="shop_no_matches">Geen passende lenzen in de catalogus.</string>
 </resources>

@@ -141,7 +141,7 @@
     <string name="shop_search">Marke oder Modell</string>
     <string name="shop_clear">Suche löschen</string>
     <string name="shop_loading">Preise werden geprüft…</string>
-    <string name="shop_no_matches">Keine Treffer in den geladenen Ergebnissen.</string>
+    <string name="shop_no_matches">Keine passende Linse im Katalog.</string>
     <string name="shop_compare">Preise vergleichen</string>
     <string name="shop_format">%1$s mit je %2$s</string>
     <string name="shop_unknown">Gesamtpreis unbekannt</string>

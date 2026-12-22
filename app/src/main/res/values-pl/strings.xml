@@ -142,7 +142,7 @@
     <string name="shop_search">Marka lub model</string>
     <string name="shop_clear">Wyczyść wyszukiwanie</string>
     <string name="shop_loading">Sprawdzanie cen…</string>
-    <string name="shop_no_matches">Brak pasujących pozycji we wczytanych wynikach.</string>
+    <string name="shop_no_matches">Brak pasujących soczewek w katalogu.</string>
     <string name="shop_compare">Porównaj ceny</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Łączna cena nieznana</string>

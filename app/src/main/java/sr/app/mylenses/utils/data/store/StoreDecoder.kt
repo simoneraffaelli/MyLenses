@@ -154,8 +154,9 @@ internal object StoreDecoder {
             }
             StoreEndpoint.PRODUCTS -> {
                 val products = page.items.map { item ->
-                    require(item is StoreProduct && item.options.all { (it.best != null) == (it.deliveredSellers > 0) })
-                    item
+                    val product = requireNotNull(item as? StoreProduct)
+                    require(product.options.all { (it.best != null) == (it.deliveredSellers > 0) })
+                    product
                 }
                 require(products.distinctBy { it.id }.size == products.size)
                 if (params["view"] == "catalog") validateCatalog(page, products, key, root, requested)

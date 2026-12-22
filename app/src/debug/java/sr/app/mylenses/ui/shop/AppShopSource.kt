@@ -72,7 +72,7 @@ internal object AppShopSource : ShopSource {
             brandKey = id("brand/$brand").replace("-", "").take(21) + "A")
     }
 
-    private val rows get() = catalog.map { it.product() }.sortedWith(compareBy({ it.brand }, { it.name }))
+    private val rows get() = catalog.groupBy { it.brand }.values.flatten().map { it.product() }
 
     private fun selected(params: Map<String, String>): List<StoreProduct> {
         fun keys(name: String) = params[name]?.split(",")?.toSet().orEmpty()

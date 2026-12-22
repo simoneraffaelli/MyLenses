@@ -44,5 +44,4 @@
     <string name="catalog_counting">Подсчёт результатов…</string>
     <string name="catalog_brand_limit">Можно выбрать до %1$d марок. Уберите одну, чтобы добавить другую.</string>
     <string name="catalog_results">Результаты (%1$d)</string>
-    <string name="shop_no_matches">В каталоге нет линз, соответствующих запросу.</string>
 </resources>
