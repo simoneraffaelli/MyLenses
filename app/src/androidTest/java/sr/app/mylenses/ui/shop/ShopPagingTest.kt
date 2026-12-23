@@ -239,6 +239,54 @@ class ShopPagingTest {
     }
 
     @Test
+    fun filterCountKeepsChipUnderFinger() {
+        val counting = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        var calls = 0
+        val source = object : ShopSource by fixture {
+            override suspend fun filters(request: StoreRequest<StoreFilters>): StoreResult<StoreFilters> {
+                val result = fixture.filters(request)
+                check(result is StoreResult.Loaded)
+                calls++
+                if (calls == 2) {
+                    counting.complete(Unit)
+                    answer.await()
+                }
+                val brand = fixture.brands.first()
+                return result.copy(data = result.data.copy(
+                    brands = listOf(brand.label), brandOptions = listOf(brand), types = listOf("spherical")
+                ))
+            }
+        }
+        show(source, Clock.fixed(fixture.now, ZoneOffset.UTC))
+        node("shop-catalog").performScrollToIndex(0)
+        node("shop-filters").performScrollTo().performClick()
+        waitFor { it.draftTotal == 500 }
+        val chip = node("shop-filter-TYPE-spherical").performScrollTo().assertIsDisplayed()
+        val initial = chip.fetchSemanticsNode().boundsInRoot.center.y
+        chip.performClick()
+        waitFor { counting.isCompleted && it.draft?.types == setOf("spherical") && it.counting }
+        node("shop-apply").assertIsNotEnabled()
+        val pending = chip.fetchSemanticsNode().boundsInRoot
+        chip.performTouchInput { down(center) }
+        answer.complete(Unit)
+        waitFor { it.draftTotal == 500 }
+        val counted = chip.fetchSemanticsNode().boundsInRoot
+        chip.performTouchInput {
+            move()
+            up()
+        }
+        compose.waitForIdle()
+        check(state.draft == CatalogSelection())
+        check(initial == pending.center.y && pending == counted)
+        waitFor { it.draftTotal == 500 }
+        compose.runOnIdle {
+            check(calls == 3 && state.draft == CatalogSelection())
+            model.stop()
+        }
+    }
+
+    @Test
     fun scrollDuringRenewalKeepsTheLastVisibleVariant() {
         val anchors = mutableListOf<String>()
         val gate = CompletableDeferred<Unit>()
