@@ -122,8 +122,15 @@ internal class ShopViewModel(
 
     private suspend fun catalog(reader: ShopRead, selection: Comparison?): ShopSnapshot {
         val shown = state.value
-        return if (shown.savedOnly) reader.load(selection, saved = visibleIds)
-        else reader.load(selection, shown.filters.search(shown.query), point)
+        if (shown.savedOnly) return reader.load(selection, saved = visibleIds)
+        val search = shown.filters.search(shown.query)
+        val requested = point
+        val initial = reader.load(selection, search, requested)
+        if (!shown.renewing || selection != null || point?.id == requested?.id) return initial
+        return reader.followViewport(initial, search, requested) {
+            if (expiredView(shown)) throw ReadFailure(StoreError.EXPIRED)
+            point
+        }
     }
 
     // One foreground operation. A new command supersedes previous IO, including a non-cooperative source.
