@@ -3,6 +3,7 @@ package sr.app.mylenses.ui.shop
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -234,6 +236,44 @@ class ShopPagingTest {
             check(attempts == 1 && fixture.reads == 1)
             model.stop()
         }
+    }
+
+    @Test
+    fun scrollDuringRenewalKeepsTheLastVisibleVariant() {
+        val anchors = mutableListOf<String>()
+        val gate = CompletableDeferred<Unit>()
+        val source = object : ShopSource by fixture {
+            override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>> {
+                request.key.params["anchor"]?.let { anchors += it }
+                return fixture.products(request)
+            }
+        }
+        show(source, Clock.fixed(fixture.now, ZoneOffset.UTC))
+        nextPage()
+        waitFor { it.products.size == 50 && !it.adding }
+        val original = state.products[22]
+        val focus = state.products[30]
+        val list = node("shop-catalog")
+        fun scrollTo(row: Int) {
+            list.performScrollToIndex(row + 1)
+            list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 20f) }
+            compose.waitForIdle()
+            node("shop-row-$row").assertIsDisplayed()
+        }
+        fun position() = node("shop-row-30").fetchSemanticsNode().boundsInRoot.top -
+            list.fetchSemanticsNode().boundsInRoot.top
+        scrollTo(22)
+        compose.runOnIdle { fixture.pending = gate }
+        waitFor { it.renewing && fixture.blocked }
+        scrollTo(30)
+        val before = position()
+        compose.runOnIdle { gate.complete(Unit) }
+        waitFor { !it.renewing && !it.busy }
+        check(anchors == listOf(original.id, focus.id))
+        check(state.restore?.index == 30 && !state.updated)
+        node("shop-product-${focus.id}").assertIsDisplayed()
+        check(position() == before)
+        compose.runOnIdle { model.stop() }
     }
 
     @Test

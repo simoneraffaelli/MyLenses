@@ -1,6 +1,7 @@
 package sr.app.mylenses.ui.shop
 
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import sr.app.mylenses.utils.data.store.MAX_STORE_TTL_MS
 import sr.app.mylenses.utils.data.store.MarketStatus
@@ -164,6 +165,40 @@ internal class ShopRead(
         valid(if (anchor == null) page.offset == offset
             else page.items.any { it.id == anchor } || page.offset == fallback)
         return page
+    }
+
+    // A renewal keeps the old list interactive. A late reply for the former
+    // anchor cannot determine whether a different visible variant disappeared.
+    suspend fun followViewport(
+        initial: ShopSnapshot,
+        search: StoreSearch,
+        original: CatalogPoint?,
+        visible: () -> CatalogPoint?
+    ): ShopSnapshot {
+        var window = initial.state
+        var requested = original?.id
+        while (true) {
+            val current = visible() ?: return snapshot(window)
+            if (current.id == requested || window.product(current.id) != null) return snapshot(window)
+            if (current.id == original?.id || initial.state.product(current.id) != null) {
+                // A later read may have shortened this same revision's lease.
+                return snapshot(initial.state)
+            }
+            if (window !== initial.state) {
+                // Coalesce further gestures while the first correction is in flight.
+                delay(300)
+                if (visible()?.id != current.id) continue
+            }
+            val fresh = page(search, current.offset, current.id)
+            valid(fresh.total == initial.state.total)
+            requested = current.id
+            window = if (fresh.offset + fresh.count == initial.state.offset) {
+                // A backward crossing to the last row needs the adjacent page to fill the viewport.
+                initial.state.append(fresh)
+            } else {
+                ShopState(products = fresh.items, offset = fresh.offset, total = fresh.total)
+            }
+        }
     }
 
     suspend fun more(search: StoreSearch, offset: Int): ShopSnapshot {

@@ -1222,6 +1222,234 @@ class ShopViewModelTest {
         assertTrue(state.products.isEmpty() && state.offers.isEmpty())
     }
 
+    private fun viewport(rows: List<StoreProduct>, first: Int, pixels: Int) {
+        model.visible(rows[first].id, pixels, rows[first + 2].id, true)
+        model.visible(rows[first].id, pixels, rows[first + 2].id, false)
+    }
+
+    private fun TestScope.pausedRenewal(
+        start: Int,
+        focus: Int,
+        pages: Int = 2,
+        filtered: Boolean = false
+    ): Pair<List<StoreProduct>, CompletableDeferred<Unit>> {
+        source.enableLive()
+        val rows = (0 until 101 step 25).flatMap { source.page(it).data.items }
+        source.loadProducts = { source.forRows(it, rows) }
+        model.start()
+        runCurrent()
+        if (filtered) {
+            model.query("Test")
+            model.submit()
+            runCurrent()
+            model.editFilters()
+            runCurrent()
+            model.preview(CatalogSelection(periods = setOf("monthly")))
+            advanceTimeBy(301)
+            model.applyFilters()
+            runCurrent()
+        }
+        repeat(pages - 1) {
+            nextPage()
+            runCurrent()
+        }
+        assertEquals(pages * 25, state.products.size)
+        model.visible(rows[start].id, 16, rows[start + 2].id, false)
+        source.productRequests.clear()
+        source.marketRevisions.clear()
+        val gate = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            val before = source.revision
+            gate.await()
+            if (source.revision == before) source.forRows(request, rows)
+            else StoreResult.Failure(StoreError.CATALOG_CHANGED)
+        }
+        advanceTimeBy(20_001)
+        runCurrent()
+        assertTrue(state.renewing)
+        assertEquals(rows[start].id, source.productRequests.single()["anchor"])
+        viewport(rows, focus, 37)
+        advanceTimeBy(600)
+        return rows to gate
+    }
+
+    private fun retained(start: Int, focus: Int, changed: Boolean) = runShopTest {
+        val (rows, gate) = pausedRenewal(start, focus)
+        if (changed) source.revision = "b".repeat(64)
+        source.loadProducts = { source.forRows(it, rows) }
+        gate.complete(Unit)
+        runCurrent()
+        val expected = mutableListOf(rows[start].id)
+        if (changed || start / 25 != focus / 25) expected += rows[focus].id
+        assertEquals(expected, source.productRequests.map { it["anchor"] })
+        assertEquals(if (changed) 2 else 1, source.marketRevisions.size)
+        assertEquals(if (changed) 1 else 0, source.discarded.size)
+        assertEquals(source.revision, state.context?.revision)
+        assertEquals(focus, state.restore?.index)
+        assertEquals(37, state.restore?.scroll)
+        assertEquals(rows[focus], state.products[focus - state.offset])
+        assertFalse(state.updated)
+        assertFalse(state.renewing)
+    }
+
+    @Test fun stationaryRenewalKeepsTheLatestPixels() = retained(22, 22, false)
+    @Test fun withinPageRenewalUsesTheLatestRowWithoutRereading() = retained(22, 18, false)
+    @Test fun forwardRenewalFollowsTheLatestRow() = retained(22, 30, false)
+    @Test fun crossingOneRowBackDuringRenewalKeepsTheLastRowOfThePage() = retained(26, 24, false)
+    @Test fun reverseRenewalFollowsTheLatestRow() = retained(32, 12, false)
+
+    @Test fun stationaryRestartKeepsTheLatestPixels() = retained(22, 22, true)
+    @Test fun withinPageRestartSeeksTheLatestRow() = retained(22, 18, true)
+    @Test fun forwardRestartSeeksTheLatestRow() = retained(22, 30, true)
+    @Test fun crossingOneRowBackDuringRestartSeeksTheLastRowOfThePage() = retained(26, 24, true)
+    @Test fun reverseRestartSeeksTheLatestRow() = retained(32, 12, true)
+
+    @Test
+    fun onlyAConfirmedRemovalOfTheNewAnchorReportsAChange() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30)
+        source.revision = "b".repeat(64)
+        source.loadProducts = { source.forRows(it, rows - rows[30]) }
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(rows[22].id, rows[30].id), source.productRequests.map { it["anchor"] })
+        assertTrue(state.updated)
+        assertNull(state.product(rows[30].id))
+        assertEquals(30, state.restore?.index)
+        assertEquals(rows[31], state.products[30 - state.offset])
+    }
+
+    @Test
+    fun furtherCrossingsOnlySeekTheSettledFilteredAnchorAndKeepTheOldLeaseUntilThen() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30, pages = 3, filtered = true)
+        val second = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            second.await()
+            source.forRows(request, rows)
+        }
+        gate.complete(Unit)
+        runCurrent()
+        viewport(rows, 58, 28)
+        second.complete(Unit)
+        runCurrent()
+        assertTrue(state.renewing)
+        assertEquals(75, state.products.size)
+        for (row in 59..63) {
+            advanceTimeBy(50)
+            viewport(rows, row, 31)
+        }
+        assertEquals(2, source.productRequests.size)
+        advanceTimeBy(601)
+        runCurrent()
+        assertEquals(listOf(22, 30, 63).map { rows[it].id }, source.productRequests.map { it["anchor"] })
+        assertTrue(source.productRequests.all { it["q"] == "Test" && it["frequencies"] == "monthly" })
+        assertEquals(63, state.restore?.index)
+        assertEquals(31, state.restore?.scroll)
+        assertFalse(state.updated)
+    }
+
+    @Test
+    fun movementBackWhileSeekingReusesTheAlreadyValidatedPage() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30)
+        val second = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            second.await()
+            source.forRows(request, rows)
+        }
+        gate.complete(Unit)
+        runCurrent()
+        viewport(rows, 12, 41)
+        second.complete(Unit)
+        runCurrent()
+        assertEquals(2, source.productRequests.size)
+        assertEquals(12, state.restore?.index)
+        assertEquals(41, state.restore?.scroll)
+        assertFalse(state.updated)
+    }
+
+    @Test
+    fun changedCriteriaCancelEvenANonCooperativeSecondAnchor() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30)
+        val second = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            withContext(NonCancellable) { second.await() }
+            source.forRows(request, rows)
+        }
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(2, source.productRequests.size)
+        source.loadProducts = { source.forRows(it, rows.take(1)) }
+        model.query("Test")
+        model.submit()
+        runCurrent()
+        second.complete(Unit)
+        runCurrent()
+        assertEquals(3, source.productRequests.size)
+        assertNull(source.productRequests.last()["anchor"])
+        assertEquals("Test", state.query)
+        assertEquals(rows.first(), state.products.single())
+        assertFalse(state.updated)
+    }
+
+    @Test
+    fun aSecondConflictAfterSeekingCannotRestartAgain() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30)
+        source.loadProducts = { StoreResult.Failure(StoreError.CATALOG_CHANGED) }
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(22, 30, 30).map { rows[it].id }, source.productRequests.map { it["anchor"] })
+        assertEquals(2, source.marketRevisions.size)
+        assertEquals(1, source.discarded.size)
+        assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
+        assertTrue(state.products.isEmpty())
+    }
+
+    @Test
+    fun seekingDuringRenewalCannotExtendTheOldDisplayDeadlineOrReopenExpiredPrices() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30)
+        val second = CompletableDeferred<Unit>()
+        source.loadProducts = { request ->
+            withContext(NonCancellable) { second.await() }
+            source.forRows(request, rows)
+        }
+        gate.complete(Unit)
+        runCurrent()
+        advanceTimeBy(8_398)
+        runCurrent()
+        assertTrue(state.renewing)
+        assertEquals(50, state.products.size)
+        advanceTimeBy(1)
+        runCurrent()
+        assertTrue(state.products.isEmpty())
+        second.complete(Unit)
+        runCurrent()
+        assertNull(state.context)
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        assertEquals(2, source.productRequests.size)
+    }
+
+    @Test
+    fun refusalOnTheNewAnchorRequiresExplicitRetryAfterTheFullWait() = runShopTest {
+        val (rows, gate) = pausedRenewal(22, 30)
+        source.loadProducts = { StoreResult.Failure(StoreError.RATE_LIMITED, 60) }
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(60L, state.failure?.retryAfterSeconds)
+        assertTrue(state.products.isEmpty())
+        source.loadProducts = { source.forRows(it, rows) }
+        advanceTimeBy(59_999)
+        model.refresh()
+        runCurrent()
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(2, source.productRequests.size)
+        assertEquals(1, source.marketRevisions.size)
+        model.refresh()
+        runCurrent()
+        assertEquals(rows[30].id, source.productRequests.last()["anchor"])
+        assertEquals(30, state.restore?.index)
+        assertFalse(state.updated)
+    }
+
     @Test
     fun revisionUsesTheAnchorAcrossPriceChangeInsertionRemovalAndRotationWithoutWalkingEarlierPages() = runShopTest {
         source.enableLive()
