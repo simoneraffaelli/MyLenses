@@ -2,6 +2,7 @@ package sr.app.mylenses.ui.shop
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -19,10 +21,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.utils.data.store.StoreFilters
@@ -118,6 +123,21 @@ internal fun QuickFilters(
     }
 }
 
+// The sheet is bottom aligned. A count arriving during a tap must not move the chips.
+// Measure both localized labels at the available width, composing only the visible text.
+@Composable
+private fun CountSlot(first: String, second: String, style: TextStyle, content: @Composable () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    Box(
+        Modifier.layout { measurable, constraints ->
+            fun height(text: String) = measurer.measure(text, style, constraints = constraints).size.height
+            val child = measurable.measure(constraints.copy(minHeight = maxOf(height(first), height(second))))
+            layout(child.width, child.height) { child.place(0, 0) }
+        },
+        contentAlignment = Alignment.CenterStart
+    ) { content() }
+}
+
 @Composable
 internal fun FilterSheet(group: FilterGroup, state: ShopState, model: ShopViewModel) {
     val draft = state.draft ?: return
@@ -141,10 +161,18 @@ internal fun FilterSheet(group: FilterGroup, state: ShopState, model: ShopViewMo
                 Switch(checked = draft.drops, onCheckedChange = null, enabled = enabled)
             }
         }
-        when {
-            state.filterFailure != null -> ShopNotice(state, { model.preview(draft) }, state.filterFailure)
-            count == null -> Caption(stringResource(R.string.catalog_counting))
-            count == 0 -> Caption(stringResource(R.string.shop_no_matches))
+        if (state.filterFailure != null) {
+            ShopNotice(state, { model.preview(draft) }, state.filterFailure)
+        } else {
+            val pending = stringResource(R.string.catalog_counting)
+            val empty = stringResource(R.string.shop_no_matches)
+            CountSlot(pending, empty, MaterialTheme.typography.bodyMedium) {
+                when (count) {
+                    null -> Caption(pending)
+                    0 -> Caption(empty)
+                    else -> Unit
+                }
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = model::cancelFilters) { Text(stringResource(R.string.editor_cancel)) }
@@ -156,8 +184,11 @@ internal fun FilterSheet(group: FilterGroup, state: ShopState, model: ShopViewMo
             onClick = model::applyFilters, enabled = count != null,
             modifier = Modifier.fillMaxWidth().testTag("shop-apply")
         ) {
-            Text(if (count != null) stringResource(R.string.catalog_apply, count)
-                else stringResource(R.string.catalog_done))
+            val done = stringResource(R.string.catalog_done)
+            val results = stringResource(R.string.catalog_apply, maxOf(state.total, options?.total ?: 0))
+            CountSlot(done, results, LocalTextStyle.current) {
+                Text(if (count != null) stringResource(R.string.catalog_apply, count) else done)
+            }
         }
     }
 }

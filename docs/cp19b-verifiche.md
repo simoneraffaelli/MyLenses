@@ -504,6 +504,22 @@ con 500 varianti e un unico marchio non produce da solo.
 | `ShopContractTest` e `StoreModelsTest` | Controllo delle risposte v1, compreso il caso ambiguo di un vecchio 200 senza righe. Le ricerche non ammesse si fermano prima di costruire la richiesta |
 | `FavoriteFormatsTest` e `ShopViewModelTest` | Selezione fuori finestra, due formati della stessa quantità distinti per UUID, un solo riavvio condiviso fra le letture in conflitto. Un secondo 409 ritira prezzi e link e richiede un'azione esplicita |
 
+## Conteggio durante un tocco nei filtri
+
+Con b13 su API 37 la sessione intensa s40h si è fermata sulla bozza dopo
+sette richieste di conteggio. Sul campione locale di 500 varianti la
+diagnostica `cdif1` ha misurato un controllo alto 84 px e il centro a
+1.227 → 1.138 → 1.227 px. Il secondo tocco alla posizione precedente si
+perdeva se il conteggio arrivava prima della pressione o tra pressione e
+rilascio. Con la risposta trattenuta fino al rilascio, il secondo tocco
+deselezionava il tipo e annullava la richiesta precedente.
+
+La modale riserva l'altezza dei testi localizzati alla larghezza disponibile.
+Solo il messaggio corrente viene mostrato e letto. La prova strumentale
+`ShopPagingTest#filterCountKeepsChipUnderFinger` consegna il conteggio fra
+`DOWN` e `UP` e richiede posizione stabile e deselezione con un solo gesto.
+La prova sulla correzione e la verifica della coppia restano da eseguire.
+
 ## Rischi e ritorno
 
 Il limite di cinque pagine riguarda le schede in memoria. L'indice
