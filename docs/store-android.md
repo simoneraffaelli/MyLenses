@@ -1,12 +1,9 @@
-# Negozio Android v1 · CP19b
+# Negozio Android v1
 
 La build di prova usa Store v1 e Catalogo v1, OpenAPI 1.0.0.
 Gli [esempi condivisi](../app/src/test/resources/store/store-v1.examples.json)
 corrispondono a `docs/store-v1.examples.json` nel backend. Le date sono
-fisse, con un orologio coerente nelle prove. Il manifesto di passaggio
-del backend resta riferito al client precedente fino alla qualifica CP19c.
-La base Android è `57652cd9`. Il servizio integrato è `1f4255cf` di
-[CP19a](https://github.com/simoneraffaelli/my-lenses-backend/pull/78).
+fisse, con un orologio coerente nelle prove.
 I [nuovi esempi](../app/src/test/resources/store/store-v1.catalog.examples.json)
 hanno SHA-256 `c33df5c97ffd3e9c6b2fb77918481f5b592a03a186a364ad9d0b2730949368fb`.
 Contengono 40 richieste di esempio e 65 vettori di ricerca.
@@ -159,6 +156,9 @@ Il client non tenta una seconda lettura con il vecchio formato.
 - Con oltre 10 secondi residui il rinnovo inizia 10 secondi prima del
   limite e verifica nuovamente tutti i dati in uso, compresi dettaglio
   e venditori. Il mercato da solo non rinnova i prezzi.
+  Se durante la richiesta si cambia scheda, si apre il confronto o lo si
+  chiude, la nuova vista ripete il rinnovo. La scadenza originaria resta
+  valida finché tutte le letture necessarie non sono confermate.
 - La vista commerciale riserva l'ultimo secondo della validità al ritiro
   dei prezzi e dei link. Vale il termine più vicino tra orologio monotono
   e scadenza UTC, incluso il limite delle singole offerte. Se rimane al
@@ -203,12 +203,9 @@ Nessuna prescrizione viene richiesta o inviata.
 
 ## Collaudo ripetibile e ritorno
 
-Il [rapporto di CP19b](cp19b-verifiche.md) riporta i commit, le impronte
-degli APK e gli esiti delle prove sul banco isolato.
-
 1. Solo in ambiente isolato, bloccare la rete esterna anche per i processi
    figli, verificare il grafo dei task e usare le sole dipendenze in cache.
-   Nel precedente CP16 era stato segnalato un probabile invio della mappa
+   In un collaudo precedente è stato segnalato un probabile invio della mappa
    R8 a Crashlytics. Nessuna verifica remota è parte di questo collaudo.
    Oltre allo script di isolamento verificato per la revisione, usare
    `--offline --no-daemon --no-scan --no-configuration-cache` e
@@ -241,24 +238,23 @@ degli APK e gli esiti delle prove sul banco isolato.
    due tipi ottici, la lettura inversa, un prezzo modificato, l'interruzione
    della rete e la revoca durante la continuazione. I controlli locali su
    preferito e scorta usano oggetti di prova senza scritture.
-5. Con il servizio CP19a e il solo relay di laboratorio su 18431 eseguire
-   `ShopPagingTest#catalogJourney` aggiungendo `-e cp19bWire local500`.
+5. Con il servizio paginato e il solo relay di laboratorio su 18431 eseguire
+   `ShopPagingTest#catalogJourney` aggiungendo `-e shopWire local500`.
    Senza l'argomento il test rimane sul campione interno. L'orologio è
-   quello di sistema, salvo `-e cp19bEpoch` in millisecondi UTC. Con
+   quello di sistema, salvo `-e shopEpoch` in millisecondi UTC. Con
    `tools.catalog_seed` su 500 modelli, due confezioni e cinque venditori,
    controllare la prima pagina di 25, la continuazione dopo il gesto, le
    scelte globali e una ricerca della variante oltre la riga 475. Verificare
    la stessa variante come preferita fuori elenco e il confronto con cinque
-   negozi. La riga `CP19B` riporta tempi, conteggi, offset e codici senza
+   negozi. La riga `ShopPaging` riporta tempi, conteggi, offset e codici senza
    testo o identificativi. È una prova di compatibilità. La qualifica
-   prestazionale richiede la campagna separata di CP19c.
+   prestazionale richiede un collaudo sotto carico con la stessa build.
 6. Con un profilo sintetico distinto sulla base backend `894a31f`, eseguire
-   `ShopPagingTest#previousService` con `-e cp19bWire previous`. Sono attesi
+   `ShopPagingTest#previousService` con `-e shopWire previous`. Sono attesi
    il mercato 200 e un solo rifiuto 400 sui prodotti. La schermata deve
    restare priva di prezzi. Il test JVM `ShopContractTest` simula anche
    una risposta 200 con formato precedente e una pagina vuota ambigua.
-7. Per il ritorno ritirare la modifica CP19b tramite la PR di fase e
-   verificare il client `57652cd9` con il backend CP19a. Ripristinare la build
+7. Per il ritorno disabilitare il negozio e ripristinare la build
    precedente compatibile con il suo spazio dati senza cancellare i dati
    globali. Controllare i vecchi preferiti collegati e le quantità personali.
    Lasciare `store_v1_enabled` disabilitato. Nessuna pubblicazione o attivazione reale

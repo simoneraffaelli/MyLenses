@@ -54,8 +54,8 @@ di riprovare. Una risposta che segnala esplicitamente l’assenza della variante
 si distingue da una scheda in cui è stato ritirato solo il formato. In entrambi
 i casi il preferito e il suo collegamento restano invariati.
 
-CP19b conserva le scelte già salvate nel file v3 di Store v1. Come in CP16,
-il vecchio file beta `shop-favorites.preferences_pb` e le chiavi `formats-IT`
+Il negozio conserva le scelte già salvate nel file v3 di Store v1.
+Il vecchio file beta `shop-favorites.preferences_pb` e le chiavi `formats-IT`
 e `linked-IT` rimangono separati. Al primo passaggio dalla beta a Store v1
 la lista parte vuota e il promemoria è disattivato. Lo schema Room e le
 scorte esistenti restano invariati. Il [contratto del Negozio](store-android.md)
@@ -73,16 +73,16 @@ aggiornato insieme all’app. Conservare i dati durante l’installazione.
 2. Aggiornare in sede alla build Store v1. Prima di ogni nuovo salvataggio
    verificare che la lista sia vuota e le scorte ancora pari a 2.
 3. Eseguire il test strumentale qui sotto in tre processi distinti.
-   Impostare `SERIALE` sul solo emulatore di prova. Per `FASE` usare
+   Impostare `SERIALE` sul solo emulatore di prova. Per `AZIONE` usare
    in ordine `verify`, `save` e `reopen`. La prima invocazione controlla
    l’isolamento. La seconda salva e collega l’esempio sintetico del nuovo catalogo.
    La terza controlla la persistenza del nuovo promemoria. Ogni sessione
    verifica che le scorte siano ancora 2 e che il file precedente rimanga
-   identico durante la prova. Senza il parametro `cp13Upgrade` JUnit
+   identico durante la prova. Senza il parametro `upgradeAction` JUnit
    salta questa prova riservata all’aggiornamento.
 
 ```sh
-adb -s SERIALE shell am instrument -w -e class sr.app.mylenses.ui.shop.FavoritePreferencesTest#verifyIsolatedUpgrade -e cp13Stocks 2 -e cp13Upgrade FASE sr.app.mylenses.test/androidx.test.runner.AndroidJUnitRunner
+adb -s SERIALE shell am instrument -w -e class sr.app.mylenses.ui.shop.FavoritePreferencesTest#verifyIsolatedUpgrade -e expectedStocks 2 -e upgradeAction AZIONE sr.app.mylenses.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 4. Aprire **Preferiti**, controllare il promemoria e aprire il confronto.

@@ -109,7 +109,10 @@ internal class ShopViewModel(
         returnToSeller = null
         if (renew) {
             if (!current()) return
-            val renewing = shown.idle().copy(renewing = true, counting = shown.draft != null, countedDraft = null)
+            val renewing = shown.idle().copy(
+                renewing = true, busy = selection != null && shown.busy,
+                counting = shown.draft != null, countedDraft = null
+            )
             if (!state.compareAndSet(shown, renewing)) return
         } else {
             catalogView = Any()
@@ -323,7 +326,11 @@ internal class ShopViewModel(
         if (!state.compareAndSet(shown, tab)) return
         cancelReading()
         visibleIds = emptyList()
-        if (enabled) {
+        // The interrupted read owned the only renewal for this window. Revalidate
+        // the new tab while the independent expiry still protects the old prices.
+        if (shown.renewing && current()) {
+            load(null, renew = true)
+        } else if (enabled) {
             if (shown.context == null && shown.failure == null && shown.status == null) load(null)
         } else if (shown.products.isNotEmpty() && current()) {
             state.value = restore(tab)
@@ -380,7 +387,9 @@ internal class ShopViewModel(
         val pending = shown.idle().copy(busy = true, comparison = selected, offers = emptyList())
         if (!state.compareAndSet(shown, pending)) return
         returnToSeller = null
-        runRead(Action.COMPARE, selected) { it.load(selected) }
+        // Detail alone cannot renew the catalog underneath the comparison.
+        if (shown.renewing) load(selected, renew = true)
+        else runRead(Action.COMPARE, selected) { it.load(selected) }
     }
 
     fun sellerUrl(offer: StoreOffer): String? {
@@ -452,7 +461,7 @@ internal class ShopViewModel(
             targeted = if (shown.savedOnly) shown.targeted else emptyList())
         if (!state.compareAndSet(shown, catalog)) return
         cancelReading()
-        scheduleRenewal()
+        if (shown.renewing) load(null, renew = true) else scheduleRenewal()
     }
 
     private fun display(snapshot: ShopSnapshot): Boolean {
