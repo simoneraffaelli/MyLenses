@@ -1704,7 +1704,72 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun dismissDuringRenewalUnlocksNavigationAndRefreshWithoutReopeningTheComparison() = runShopTest {
+    fun switchingTabsDuringRenewalRevalidatesOnlyTheFinalCatalog() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        source.marketBlock = gate
+        advanceTimeBy(20_301)
+        assertTrue(state.renewing)
+        model.favorites(true)
+        model.visibleFavorites(emptyList())
+        advanceTimeBy(1_200)
+        model.favorites(false)
+        gate.complete(Unit)
+        runCurrent()
+        assertFalse(state.savedOnly || state.renewing)
+        assertEquals(2, source.productRequests.size)
+        advanceTimeBy(10_000)
+        assertEquals(1, state.products.size)
+        assertNull(state.failure)
+    }
+
+    @Test
+    fun openingComparisonDuringRenewalRevalidatesItsPageAndOffersTogether() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        source.marketBlock = gate
+        advanceTimeBy(20_301)
+        model.compare(selection)
+        runCurrent()
+        assertTrue(state.busy && state.renewing)
+        gate.complete(Unit)
+        runCurrent()
+        advanceTimeBy(10_000)
+        assertEquals(listOf("markets", "products", "detail", "offers"), source.calls.takeLast(4))
+        assertEquals(2, source.productRequests.size)
+        assertEquals(selection.id, state.comparison?.id)
+        assertEquals(1, state.offers.size)
+        assertFalse(state.renewing || state.busy)
+        assertNull(state.failure)
+    }
+
+    @Test
+    fun interruptedRenewalCannotExtendTheDeadlineOrPublishALateResponse() = runShopTest {
+        source.enableLive()
+        model.start()
+        runCurrent()
+        val gate = CompletableDeferred<Unit>()
+        source.marketBlock = gate
+        advanceTimeBy(20_301)
+        model.compare(selection)
+        advanceTimeBy(1_200)
+        model.dismiss()
+        advanceTimeBy(7_500)
+        assertEquals(StoreError.EXPIRED, state.failure?.reason)
+        val before = source.calls.size
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(before, source.calls.size)
+        assertTrue(state.products.isEmpty() && state.offers.isEmpty())
+        assertNull(state.context)
+    }
+
+    @Test
+    fun dismissDuringRenewalRevalidatesOnceWithoutReopeningTheComparison() = runShopTest {
         source.enableLive()
         model.start()
         runCurrent()
@@ -1715,19 +1780,19 @@ class ShopViewModelTest {
         source.marketBlock = gate
         advanceTimeBy(20_001)
         assertTrue(state.renewing)
+        val before = source.calls.size
         model.dismiss()
-        assertFalse(state.renewing || state.busy)
+        assertTrue(state.renewing && !state.busy)
         assertNull(state.comparison)
         assertNull(model.sellerUrl(offer))
-        val before = source.calls.size
+        model.refresh()
+        model.refresh()
         gate.complete(Unit)
         runCurrent()
-        assertEquals(before, source.calls.size)
-        model.refresh()
-        model.refresh()
-        runCurrent()
-        advanceTimeBy(9_998)
+        advanceTimeBy(10_000)
         assertEquals(listOf("markets", "products"), source.calls.drop(before))
+        assertEquals(1, state.products.size)
+        assertNull(state.failure)
         assertFalse(state.renewing || state.busy)
         assertNull(state.comparison)
         assertTrue(state.offers.isEmpty())

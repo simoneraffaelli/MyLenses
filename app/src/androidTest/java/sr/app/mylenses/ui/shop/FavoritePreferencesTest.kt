@@ -35,9 +35,9 @@ class FavoritePreferencesTest {
     @Test
     fun verifyIsolatedUpgrade() = runBlocking<Unit> {
         val args = InstrumentationRegistry.getArguments()
-        val mode = args.getString("cp13Upgrade")
+        val mode = args.getString("upgradeAction")
         assumeTrue("Requires an isolated v2 installation", mode != null)
-        val expected = requireNotNull(args.getString("cp13Stocks")).toInt()
+        val expected = requireNotNull(args.getString("expectedStocks")).toInt()
         val root = InstrumentationRegistry.getInstrumentation().targetContext.noBackupFilesDir
         val old = root.resolve("shop-favorites.preferences_pb")
         val snapshot = old.readBytes()

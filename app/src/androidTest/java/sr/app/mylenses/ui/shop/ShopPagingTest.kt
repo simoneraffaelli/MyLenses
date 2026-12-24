@@ -106,7 +106,7 @@ class ShopPagingTest {
     @Test
     fun previousService() {
         val args = InstrumentationRegistry.getArguments()
-        val mode = args.getString("cp19bWire")
+        val mode = args.getString("shopWire")
         require(mode == null || mode == "previous")
         val simulated = object : ShopSource by fixture {
             override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>): StoreResult<StorePage<StoreProduct>> {
@@ -131,7 +131,7 @@ class ShopPagingTest {
             check(state.context == null && state.products.isEmpty() && state.offers.isEmpty())
             check((wire?.pages ?: fixture.reads) == 1)
             if (wire != null) check(wire.codes == listOf(200, 400) && wire.markets == 1)
-            Log.i("CP19B", "previous source=${mode ?: "fixture"} rejected=true productRequests=1 fallback=0")
+            Log.i("ShopPaging", "previous source=${mode ?: "fixture"} rejected=true productRequests=1 fallback=0")
             compose.runOnIdle { model.stop() }
         }
     }
@@ -139,9 +139,9 @@ class ShopPagingTest {
     @Test
     fun catalogJourney() {
         val args = InstrumentationRegistry.getArguments()
-        val mode = args.getString("cp19bWire")
+        val mode = args.getString("shopWire")
         require(mode == null || mode == "local500")
-        val epoch = args.getString("cp19bEpoch")?.toLong()?.let(Instant::ofEpochMilli)
+        val epoch = args.getString("shopEpoch")?.toLong()?.let(Instant::ofEpochMilli)
         val clock = when {
             mode == null -> Clock.fixed(fixture.now, ZoneOffset.UTC)
             epoch != null -> Clock.offset(Clock.systemUTC(), Duration.between(Instant.now(), epoch))
@@ -202,7 +202,7 @@ class ShopPagingTest {
             }
             measurements.put("productRequests", wire?.pages ?: fixture.reads)
                 .put("searches", wire?.searches ?: fixture.searches).put("batches", wire?.batches ?: fixture.batches)
-            Log.i("CP19B", measurements.toString())
+            Log.i("ShopPaging", measurements.toString())
             compose.runOnIdle { model.stop() }
         }
     }
@@ -381,6 +381,6 @@ class ShopPagingTest {
         waitFor { it.failure?.reason == StoreError.UNAUTHORIZED }
         check(state.products.isEmpty() && state.targeted.isEmpty() && state.offers.isEmpty())
         checkLocal(saved)
-        Log.i("CP19B", "fixture global=500 brands=2 types=2 window=5 reverse=true price=true interrupted=true withdrawn=true")
+        Log.i("ShopPaging", "fixture global=500 brands=2 types=2 window=5 reverse=true price=true interrupted=true withdrawn=true")
     }
 }
