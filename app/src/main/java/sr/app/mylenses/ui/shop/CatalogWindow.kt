@@ -21,6 +21,8 @@ internal data class CatalogPoint(val id: String, val index: Int, val scroll: Int
 }
 
 internal data class ShopState(
+    // Hide the controls even on the first frame, before the lifecycle starts the read.
+    val opening: Boolean = false,
     val busy: Boolean = false,
     val status: MarketStatus? = null,
     val failure: StoreResult.Failure? = null,
@@ -40,7 +42,7 @@ internal data class ShopState(
     val countedDraft: CatalogSelection? = null,
     val counting: Boolean = false,
     val filterFailure: StoreResult.Failure? = null,
-    val adding: Boolean = false,
+    val loadingPageOffset: Int? = null,
     val renewing: Boolean = false,
     val pageFailure: StoreResult.Failure? = null,
     val savedOnly: Boolean = false,
@@ -49,6 +51,9 @@ internal data class ShopState(
     val missingIds: Set<String> = emptySet(),
     val targeted: List<StoreProduct> = emptyList()
 ) {
+    val adding get() = loadingPageOffset != null
+    val paused get() = failure?.reason == StoreError.ANDROID_UNAVAILABLE
+
     // Options can remain selectable while the count for a new draft is pending.
     val draftTotal get() = facets?.total?.takeIf {
         draft != null && countedDraft == draft && !counting && !renewing && filterFailure == null
@@ -61,7 +66,7 @@ internal data class ShopState(
 
     fun product(id: String) = products.firstOrNull { it.id == id } ?: targeted.firstOrNull { it.id == id }
 
-    fun idle() = copy(busy = false, adding = false, renewing = false, favoriteLoading = false, counting = false)
+    fun idle() = copy(busy = false, loadingPageOffset = null, renewing = false, favoriteLoading = false, counting = false)
 
     // Keep diagnostics free of search terms, product identifiers, prices and links.
     override fun toString() = "ShopState(busy=$busy, rows=${products.size}, failure=${failure?.reason})"
@@ -94,5 +99,5 @@ internal fun ShopState.append(page: StorePage<StoreProduct>): ShopState {
     val start = if (forward) maxOf(offset, page.offset - (PAGE_COUNT - 1) * PAGE_SIZE) else page.offset
     val rows = if (forward) products.drop(start - offset) + page.items
         else (page.items + products).take(PAGE_COUNT * PAGE_SIZE)
-    return copy(products = rows, offset = start, adding = false, pageFailure = null)
+    return copy(products = rows, offset = start, loadingPageOffset = null, pageFailure = null)
 }

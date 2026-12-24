@@ -99,7 +99,9 @@ class FavoriteCardsTest {
         val withdrawn = compose.onNodeWithText(app.getString(R.string.catalog_format_withdrawn))
         compose.onNodeWithText(saved.name).assertExists()
         compose.onNodeWithText(app.resources.getQuantityString(R.plurals.favorite_low, 1, 1)).performScrollTo()
-        compose.onNodeWithText(app.getString(R.string.shop_loading)).performScrollTo()
+        compose.mainClock.advanceTimeBy(250)
+        val loading = compose.onNodeWithContentDescription(app.getString(R.string.shop_loading))
+        loading.performScrollTo()
         absent.assertDoesNotExist()
         withdrawn.assertDoesNotExist()
 
@@ -107,6 +109,7 @@ class FavoriteCardsTest {
             state.value = ShopState(favoriteFailure = StoreResult.Failure(StoreError.NETWORK))
         }
         compose.onNodeWithText(app.getString(R.string.shop_error)).performScrollTo()
+        loading.assertDoesNotExist()
         absent.assertDoesNotExist()
         withdrawn.assertDoesNotExist()
 

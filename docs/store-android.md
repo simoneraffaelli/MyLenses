@@ -50,6 +50,21 @@ Non esiste un indirizzo configurabile nella release. Il resto dell'app
 e le scorte rimangono
 indipendenti dalla disponibilità del catalogo.
 
+## Attesa nel Negozio
+
+All'apertura, al rientro in primo piano e quando si riprova dopo una sospensione
+del servizio Android, si vede subito il titolo. Dopo 150 ms compaiono le sagome
+dei comandi e delle schede. Se il server risponde con `android_unavailable`,
+il Negozio mostra direttamente l'avviso e **Riprova**. La soglia riguarda solo
+le sagome e non ritarda richieste, risultati o avvisi.
+
+Durante una ricerca o un cambio di filtri restano visibili i comandi.
+Per la paginazione l'attesa compare dal lato della pagina richiesta. Il rinnovo
+in background mantiene i contenuti ancora validi. Nel dettaglio e nei preferiti
+le sagome occupano solo lo spazio dei dati mancanti. Ogni gruppo espone a
+TalkBack un unico indicatore di avanzamento e resta statico con animazioni
+disattivate.
+
 ## Una revisione per elenco, dettaglio e confronto
 
 `ShopViewModel` affida a `ShopRead` un singolo tentativo con stato privato.

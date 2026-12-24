@@ -3,12 +3,10 @@ package sr.app.mylenses.ui.shop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +62,6 @@ internal fun CatalogList(
         val limit = state.dismissedLimit
         if (limit != null) ShopNotice(state, model::refresh, limit)
         else state.pageFailure?.let { ShopNotice(state, model::retryPage, it) }
-        if (state.adding || state.renewing) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(
             state = list,
             modifier = Modifier.testTag("shop-catalog"),
@@ -77,8 +74,9 @@ internal fun CatalogList(
                     when {
                         state.failure != null || state.status != null -> ShopNotice(state, model::refresh)
                         state.invalidQuery -> Unit
-                        products.isEmpty() && (state.busy || state.context == null || state.renewing) -> ShopLoading()
+                        products.isEmpty() && state.busy -> ResultsSkeleton()
                         products.isEmpty() -> Text(stringResource(R.string.shop_no_matches))
+                        state.loadingPageOffset != null && state.loadingPageOffset < state.offset -> PageSkeleton()
                         state.offset > 0 && !state.adding && state.pageFailure == null && limit == null -> {
                             TextButton(onClick = {
                                 val first = products.first().id
@@ -104,7 +102,9 @@ internal fun CatalogList(
                         onSave = { onSave(product.id) }, compare = model::compare)
                 }
             }
-            if (state.offset + products.size < state.total && products.isNotEmpty()) {
+            if (state.loadingPageOffset != null && state.loadingPageOffset > state.offset) {
+                item(key = "loading-next") { PageSkeleton() }
+            } else if (state.offset + products.size < state.total && products.isNotEmpty()) {
                 // Very tall windows and assistive scrolling must be able to request another
                 // page without a gesture. This is an action, never an effect of composition.
                 item(key = "next") {

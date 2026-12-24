@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -205,6 +206,65 @@ class ShopPagingTest {
             Log.i("ShopPaging", measurements.toString())
             compose.runOnIdle { model.stop() }
         }
+    }
+
+    @Test
+    fun searchAndOffersReplaceOnlyThePendingContent() {
+        val offers = CompletableDeferred<Unit>()
+        val source = object : ShopSource by fixture {
+            override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>): StoreResult<StorePage<StoreOffer>> {
+                offers.await()
+                return fixture.offers(request)
+            }
+        }
+        show(source, Clock.fixed(fixture.now, ZoneOffset.UTC))
+        val results = CompletableDeferred<Unit>()
+        compose.runOnIdle { fixture.pending = results }
+        node("shop-catalog").performScrollToIndex(0)
+        val search = node("shop-search")
+        search.performScrollTo().performClick().performTextReplacement("Serie 00487")
+        waitFor { it.busy && fixture.blocked }
+        compose.mainClock.advanceTimeBy(250)
+        search.assertIsFocused()
+        node("shop-favorites").assertExists()
+        node("shop-opening").assertDoesNotExist()
+        node("shop-results-loading").assertExists()
+        compose.runOnIdle { results.complete(Unit) }
+        waitFor { it.products.size == 1 }
+        node("shop-results-loading").assertDoesNotExist()
+        node("shop-product-${state.products.single().id}").performScrollTo().performClick()
+        waitFor { it.comparison != null && it.busy }
+        compose.mainClock.advanceTimeBy(250)
+        node("shop-detail").assertIsDisplayed()
+        node("shop-offers-loading").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { offers.complete(Unit) }
+        waitFor { !it.busy && it.offers.size == 1 }
+        node("shop-offers-loading").assertDoesNotExist()
+        compose.runOnIdle { model.stop() }
+    }
+
+    @Test
+    fun pendingPageKeepsProductsAndOnlyAddsAPlaceholderAtTheEnd() {
+        show(fixture, Clock.fixed(fixture.now, ZoneOffset.UTC))
+        val gate = CompletableDeferred<Unit>()
+        compose.runOnIdle {
+            fixture.pending = gate
+            val last = state.products.last().id
+            model.visible(last, 0, last, true)
+        }
+        waitFor { it.adding && fixture.blocked }
+        val list = node("shop-catalog")
+        list.performScrollToIndex(25)
+        compose.mainClock.advanceTimeBy(250)
+        node("shop-row-24").assertIsDisplayed()
+        node("shop-page-loading").performScrollTo().assertIsDisplayed()
+        node("shop-next").assertDoesNotExist()
+        compose.runOnIdle { gate.complete(Unit) }
+        waitFor { it.products.size == 50 && !it.adding }
+        node("shop-page-loading").assertDoesNotExist()
+        list.performScrollToIndex(26)
+        node("shop-row-25").assertIsDisplayed()
+        compose.runOnIdle { model.stop() }
     }
 
     @Test

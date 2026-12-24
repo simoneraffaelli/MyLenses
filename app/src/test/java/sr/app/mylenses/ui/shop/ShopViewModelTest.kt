@@ -80,6 +80,30 @@ class ShopViewModelTest {
     }
 
     @Test
+    fun openingCoversTheFirstFrameAndResumeButNeverReplacesSearchControls() = runShopTest {
+        assertTrue(state.opening)
+        model.start()
+        assertTrue(state.opening && state.busy)
+        runCurrent()
+        assertFalse(state.opening)
+        model.query("Alba")
+        assertTrue(state.busy && !state.opening)
+        model.stop()
+        assertTrue(state.opening && !state.busy)
+        source.failure = StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
+        model.start()
+        assertTrue(state.opening)
+        runCurrent()
+        assertTrue(state.paused && !state.opening)
+        source.failure = null
+        model.refresh()
+        assertTrue(state.opening && !state.paused)
+        runCurrent()
+        assertFalse(state.opening || state.paused)
+        assertEquals("Alba", state.query)
+    }
+
+    @Test
     fun immediateItalyOnlyAccessWithNoFallbackAndNoReadsWhileStopped() = runShopTest {
         source.country = "DE"
         model.start()
@@ -781,9 +805,11 @@ class ShopViewModelTest {
         repeat(2) { model.visible(last, 0, last, true) }
         runCurrent()
         assertTrue(state.adding)
+        assertEquals(25, state.loadingPageOffset)
         assertEquals(25, state.products.size)
         pending.complete(Unit)
         runCurrent()
+        assertNull(state.loadingPageOffset)
         assertEquals(50, state.products.size)
         assertEquals(listOf(null, "25"), source.productRequests.map { it["offset"] })
         assertTrue(source.productRequests.all { it["revision"] == state.context?.revision && it["view"] == "catalog" })

@@ -23,7 +23,7 @@ internal class ShopViewModel(
     private val clock: Clock = Clock.systemUTC(),
     private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime
 ) : ViewModel() {
-    private val state = MutableStateFlow(ShopState())
+    private val state = MutableStateFlow(ShopState(opening = true))
     val uiState = state.asStateFlow()
     private var active = false
     private var reading: Job? = null
@@ -84,7 +84,7 @@ internal class ShopViewModel(
     fun stop() {
         active = false
         cancelReading()
-        val local = empty()
+        val local = empty().copy(opening = true)
         retire(if (local.invalidQuery) local.copy(query = "", invalidQuery = false) else local)
     }
 
@@ -116,7 +116,7 @@ internal class ShopViewModel(
             if (!state.compareAndSet(shown, renewing)) return
         } else {
             catalogView = Any()
-            retire(empty().copy(busy = true))
+            retire(empty().copy(opening = shown.opening || shown.paused, busy = true))
         }
         runRead(if (renew) Action.RENEW else Action.OPEN, selection, restart, debounce) { reader ->
             catalog(reader, selection)
@@ -242,7 +242,7 @@ internal class ShopViewModel(
         val shown = state.value
         if (!current() || blocked() || shown.adding || shown.savedOnly || shown.comparison != null) return
         attemptedOffset = offset
-        if (!state.compareAndSet(shown, shown.copy(adding = true, pageFailure = null))) return
+        if (!state.compareAndSet(shown, shown.copy(loadingPageOffset = offset, pageFailure = null))) return
         runRead(Action.PAGE) { it.more(shown.filters.search(shown.query), offset) }
     }
 
