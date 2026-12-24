@@ -4,6 +4,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -29,6 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import sr.app.mylenses.MyLensesApp
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.motion.LocalMotion
+import sr.app.mylenses.ui.motion.MotionPolicy
 import sr.app.mylenses.ui.settings.SettingsScreen
 import sr.app.mylenses.ui.theme.IndacoScreen
 import sr.app.mylenses.utils.data.store.StoreClicks
@@ -74,6 +78,58 @@ class ShopAccessTest {
         }
         ariaCard().assertExists()
         compose.onNodeWithText("Iris").assertDoesNotExist()
+    }
+
+    @Test
+    fun slowOpeningAndRetryNeverExposeControlsBeforeTheAccessDecision() {
+        val first = CompletableDeferred<Unit>()
+        val retry = CompletableDeferred<Unit>()
+        val source = object : ShopSource by AppShopSource {
+            var reads = 0
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {
+                if (++reads == 1) {
+                    first.await()
+                    return StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
+                }
+                retry.await()
+                return AppShopSource.markets(revision)
+            }
+        }
+        val model = ShopViewModel(source)
+        val app = MyLensesApp.instance
+        val placeholder = compose.onNodeWithTag("shop-opening")
+        fun noControls() {
+            for (tag in listOf("shop-all", "shop-favorites", "shop-search", "shop-filters")) {
+                compose.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalMotion provides MotionPolicy(1f)) {
+                IndacoScreen(darkTheme = true) { ShopRoute(model) }
+            }
+        }
+        compose.mainClock.advanceTimeBy(64)
+        noControls()
+        placeholder.assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(200)
+        placeholder.assertIsDisplayed().assertHasNoClickAction()
+            .assertContentDescriptionEquals(app.getString(R.string.shop_loading))
+        noControls()
+        compose.runOnUiThread { first.complete(Unit) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText(app.getString(R.string.shop_paused)).assertIsDisplayed()
+        placeholder.assertDoesNotExist()
+        noControls()
+        compose.onNodeWithTag("shop-retry").performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(250)
+        placeholder.assertIsDisplayed()
+        noControls()
+        compose.runOnIdle { retry.complete(Unit) }
+        ariaCard().assertExists()
+        placeholder.assertDoesNotExist()
+        compose.runOnIdle { check(source.reads == 2) }
     }
 
     @Test

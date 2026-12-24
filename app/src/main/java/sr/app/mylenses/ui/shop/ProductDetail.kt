@@ -100,7 +100,7 @@ internal fun ProductDetail(
                             it.amountCents == best.amountCents && it.verifiedAt == best.verifiedAt
                     }
                     PriceSummary(option, liveBest, model, product.options) { comparing = true }
-                    if (state.busy) ShopLoading()
+                    if (state.busy) OffersSkeleton()
                     else if (state.offers.isEmpty()) Caption(stringResource(R.string.shop_empty_compare))
                     else key(selection.format) { StoreList(state.offers, model, asOf) }
                     if (state.offers.any { model.sellerUrl(it) != null }) Caption(stringResource(R.string.shop_info))

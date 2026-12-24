@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,8 +77,21 @@ internal fun ShopRoute(
         model.start()
         onPauseOrDispose { model.stop() }
     }
-    if (state.failure?.reason == StoreError.ANDROID_UNAVAILABLE) {
-        IndacoPage { ShopNotice(state, model::refresh) }
+    if (state.opening) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ShopTitle()
+            OpeningSkeleton(state.savedOnly)
+        }
+        return
+    }
+    if (state.paused) {
+        IndacoPage {
+            ShopTitle()
+            ShopNotice(state, model::refresh)
+        }
         return
     }
 
@@ -146,6 +158,20 @@ private fun CatalogControls(state: ShopState, model: ShopViewModel, open: (Filte
 }
 
 @Composable
+private fun ShopTitle(modifier: Modifier = Modifier) {
+    Row(modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.nav_shop),
+            Modifier.semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.headlineLarge,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 32.sp)
+        )
+    }
+}
+
+@Composable
 private fun ShopHeader(state: ShopState, refresh: () -> Unit, showInfo: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column {
@@ -154,14 +180,7 @@ private fun ShopHeader(state: ShopState, refresh: () -> Unit, showInfo: () -> Un
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.nav_shop),
-                    Modifier.weight(1f, fill = false).semantics { heading() },
-                    color = colors.onSurface,
-                    style = MaterialTheme.typography.headlineLarge,
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 32.sp)
-                )
+                ShopTitle(Modifier.weight(1f, fill = false))
                 IconButton(onClick = showInfo) {
                     Icon(
                         painterResource(R.drawable.ic_indaco_info), stringResource(R.string.catalog_info_open),
@@ -267,18 +286,6 @@ private fun ShopTabs(savedOnly: Boolean, low: Boolean, onSelect: (Boolean) -> Un
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun ShopLoading() {
-    Row(
-        Modifier.fillMaxWidth().padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-        Text(stringResource(R.string.shop_loading), color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

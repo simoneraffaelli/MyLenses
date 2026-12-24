@@ -196,7 +196,7 @@ internal fun LazyListScope.favoriteItems(
 ) {
     val data = controls.data
     if (data == null) {
-        item { ShopLoading() }
+        item { ResultsSkeleton() }
         return
     }
     val entries = data.filter(query)
@@ -262,7 +262,7 @@ internal fun LazyListScope.favoriteItems(
                         product != null -> Caption(stringResource(R.string.catalog_format_withdrawn))
                         item.id in state.missingIds -> Caption(stringResource(R.string.favorite_unavailable))
                         state.favoriteFailure != null || state.failure != null -> Caption(stringResource(R.string.shop_error))
-                        state.favoriteLoading || state.busy -> Caption(stringResource(R.string.shop_loading))
+                        state.favoriteLoading || state.busy -> FavoritePriceSkeleton()
                     }
                 }
                 HorizontalDivider()
