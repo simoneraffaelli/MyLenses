@@ -43,8 +43,8 @@ import sr.app.mylenses.utils.data.store.StorePricePoint
 import java.time.format.DateTimeFormatter
 
 @Composable
-internal fun OfferHistory(offer: StoreOffer) {
-    val points = remember(offer) { offer.priceHistory }
+internal fun OfferHistory(offer: StoreOffer, asOf: String) {
+    val points = remember(offer, asOf) { offer.priceHistory(asOf) }
     if (points.isEmpty()) return
     var expanded by rememberSaveable(offer) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -99,11 +99,20 @@ private fun HistoryPanel(points: List<StorePricePoint>) {
                     Icon(painterResource(R.drawable.ic_indaco_back), stringResource(R.string.shop_history_previous))
                 }
             }
-            Text(
-                stringResource(R.string.shop_history_point, point.date.format(date), price(point.amountCents)),
-                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, color = colors.primary
-            )
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val last = stringResource(R.string.shop_history_last, price(point.amountCents))
+                Text(
+                    stringResource(R.string.shop_history_point, point.date.format(date), last),
+                    textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, color = colors.primary
+                )
+                Text(
+                    stringResource(R.string.shop_history_minimum, price(point.minimumCents)),
+                    textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface
+                )
+            }
             if (points.size > 1) {
                 IconButton(enabled = selected < points.lastIndex, onClick = { cursor = selected + 1 }) {
                     Icon(painterResource(R.drawable.ic_indaco_next), stringResource(R.string.shop_history_next))
@@ -111,7 +120,7 @@ private fun HistoryPanel(points: List<StorePricePoint>) {
             }
         }
         if (points.size > 1) {
-            val low = points.minOf { it.amountCents }
+            val low = points.minOf { it.minimumCents }
             val high = points.maxOf { it.amountCents }
             Text(
                 if (low == high) stringResource(R.string.shop_history_flat)
@@ -138,6 +147,13 @@ private fun HistoryPlot(points: List<StorePricePoint>, selected: Int?) {
         coords.forEachIndexed { index, point ->
             if (chart[index].connected) drawLine(accent, coords[index - 1], point,
                 (if (selected == null) 1.5.dp else 2.dp).toPx())
+            // The line tracks closing prices. A tick below it marks a lower daily minimum.
+            val low = Offset(point.x, chart[index].minimumY * size.height)
+            if (selected != null && low.y > point.y) {
+                val cap = Offset(3.dp.toPx(), 0f)
+                drawLine(accent, point, low, 1.dp.toPx())
+                drawLine(accent, low - cap, low + cap, 2.dp.toPx())
+            }
             drawCircle(accent, (if (selected == null) 1.dp else 2.5.dp).toPx(), point)
         }
         if (selected == null) {
@@ -149,20 +165,22 @@ private fun HistoryPlot(points: List<StorePricePoint>, selected: Int?) {
     }
 }
 
-internal data class PlotDay(val x: Float, val y: Float, val connected: Boolean)
+internal data class PlotDay(val x: Float, val y: Float, val minimumY: Float, val connected: Boolean)
 
 // Use calendar spacing. No interpolated prices across gaps or artificial movement on flat series.
 internal fun plotDays(points: List<StorePricePoint>): List<PlotDay> {
     if (points.size < 2) return emptyList()
     val start = points.first().date.toEpochDay()
     val days = points.last().date.toEpochDay() - start
-    val low = points.minOf { it.amountCents }
+    val low = points.minOf { it.minimumCents }
     val high = points.maxOf { it.amountCents }
+    fun level(amount: Long) = if (low == high) 0.5f else (high - amount).toFloat() / (high - low)
     return points.mapIndexed { i, point ->
         val day = point.date.toEpochDay()
         PlotDay(
             x = (day - start).toFloat() / days,
-            y = if (low == high) 0.5f else (high - point.amountCents).toFloat() / (high - low),
+            y = level(point.amountCents),
+            minimumY = level(point.minimumCents),
             connected = i > 0 && day - points[i - 1].date.toEpochDay() == 1L
         )
     }

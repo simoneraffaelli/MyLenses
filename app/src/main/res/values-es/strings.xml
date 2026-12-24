@@ -138,7 +138,7 @@
     <string name="shop_search">Marca o modelo</string>
     <string name="shop_clear">Borrar búsqueda</string>
     <string name="shop_loading">Comprobando precios…</string>
-    <string name="shop_no_matches">No hay coincidencias entre los resultados cargados.</string>
+    <string name="shop_no_matches">No hay lentes en el catálogo que coincidan con la búsqueda.</string>
     <string name="shop_compare">Comparar precios</string>
     <string name="shop_format">%1$s de %2$s</string>
     <string name="shop_unknown">Total sin confirmar</string>
@@ -148,7 +148,6 @@
     <string name="shop_delivery_free">Envío gratis</string>
     <string name="shop_delivery_paid">%1$s de lentillas + %2$s de envío</string>
     <string name="shop_delivery_unknown">%1$s sin envío. Se desconoce el coste del envío.</string>
-    <string name="shop_stock_unknown">Disponibilidad sin confirmar</string>
     <string name="shop_observed">Consultado el %1$s</string>
     <string name="shop_empty_compare">No hay precios disponibles para esta caja.</string>
     <string name="shop_empty">No hay precios actualizados para entregas en Italia.</string>

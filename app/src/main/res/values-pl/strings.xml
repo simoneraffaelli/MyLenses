@@ -142,7 +142,7 @@
     <string name="shop_search">Marka lub model</string>
     <string name="shop_clear">Wyczyść wyszukiwanie</string>
     <string name="shop_loading">Sprawdzanie cen…</string>
-    <string name="shop_no_matches">Brak pasujących pozycji we wczytanych wynikach.</string>
+    <string name="shop_no_matches">Brak pasujących soczewek w katalogu.</string>
     <string name="shop_compare">Porównaj ceny</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Łączna cena nieznana</string>
@@ -152,7 +152,6 @@
     <string name="shop_delivery_free">Bezpłatna dostawa</string>
     <string name="shop_delivery_paid">%1$s za soczewki + %2$s za dostawę</string>
     <string name="shop_delivery_unknown">%1$s bez dostawy. Koszt dostawy nieznany.</string>
-    <string name="shop_stock_unknown">Dostępność niepotwierdzona</string>
     <string name="shop_observed">Sprawdzono %1$s</string>
     <string name="shop_empty_compare">Brak cen dla tego opakowania.</string>
     <string name="shop_empty">Brak aktualnych cen z dostawą do Włoch.</string>

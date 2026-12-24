@@ -27,6 +27,8 @@ internal class FakeClickPreferences : DataStore<Preferences> {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StoreClicksTest {
+    private val shop = "76385e02-1faf-4b58-8976-b1f720685bb7"
+    private val revision = "a".repeat(64)
     private val preferences = FakeClickPreferences()
     private var tokens = 0
     private var attempts = 0
@@ -39,7 +41,7 @@ class StoreClicksTest {
             tokens++
             token()
         },
-        ClickTransport { _, _, _ ->
+        ClickTransport { _, _, _, _ ->
             attempts++
             // A failed post must never be retried.
             throw IOException()
@@ -54,12 +56,12 @@ class StoreClicksTest {
         runCurrent()
         clicks.setEnabled(true)
         runCurrent()
-        clicks.opened("mille", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         runCurrent()
         assertEquals(0, tokens)
         enabled = true
         token = { enabled = false; "test-only" }
-        clicks.opened("mille", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         runCurrent()
         assertEquals(1, tokens)
         assertEquals(0, attempts)
@@ -71,15 +73,15 @@ class StoreClicksTest {
         val clicks = counter()
         runCurrent()
         assertFalse(clicks.choice.value.enabled)
-        clicks.opened("mille", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         clicks.setEnabled(true)
-        clicks.opened("mille", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         runCurrent()
         assertEquals(0, tokens)
         val restored = counter()
         runCurrent()
         assertTrue(restored.choice.value.enabled)
-        restored.opened("mille", ClickSource.CATALOG)
+        restored.opened(shop, ClickSource.CATALOG, revision)
         runCurrent()
         assertEquals(1, tokens)
         assertEquals(1, attempts)
@@ -88,7 +90,7 @@ class StoreClicksTest {
         val disabled = counter()
         runCurrent()
         assertFalse(disabled.choice.value.enabled)
-        disabled.opened("mille", ClickSource.CATALOG)
+        disabled.opened(shop, ClickSource.CATALOG, revision)
         runCurrent()
         assertEquals(1, tokens)
     }
@@ -101,7 +103,7 @@ class StoreClicksTest {
         runCurrent()
         val blocked = CompletableDeferred<String>()
         token = { blocked.await() }
-        clicks.opened("sconta", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         runCurrent()
         assertEquals(1, tokens)
         clicks.setEnabled(false)
@@ -120,7 +122,7 @@ class StoreClicksTest {
         clicks.setEnabled(true)
         runCurrent()
         token = { null }
-        clicks.opened("mille", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         runCurrent()
         assertEquals(1, tokens)
         assertEquals(0, attempts)
@@ -129,7 +131,7 @@ class StoreClicksTest {
         runCurrent()
         assertTrue(clicks.choice.value.failed)
         assertFalse(clicks.choice.value.enabled)
-        clicks.opened("mille", ClickSource.DEALS)
+        clicks.opened(shop, ClickSource.DEALS, revision)
         runCurrent()
         assertEquals(1, tokens)
         preferences.writeError = false

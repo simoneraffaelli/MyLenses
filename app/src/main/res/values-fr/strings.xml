@@ -132,7 +132,7 @@
     <string name="shop_search">Marque ou modèle</string>
     <string name="shop_clear">Effacer la recherche</string>
     <string name="shop_loading">Vérification des prix…</string>
-    <string name="shop_no_matches">Aucune correspondance parmi les résultats chargés.</string>
+    <string name="shop_no_matches">Aucune lentille du catalogue ne correspond à la recherche.</string>
     <string name="shop_compare">Comparer les prix</string>
     <string name="shop_format">%1$s de %2$s</string>
     <string name="shop_unknown">Total à vérifier</string>
@@ -142,7 +142,6 @@
     <string name="shop_delivery_free">Livraison gratuite</string>
     <string name="shop_delivery_paid">%1$s de lentilles + %2$s de livraison</string>
     <string name="shop_delivery_unknown">%1$s hors livraison. Frais de livraison inconnus.</string>
-    <string name="shop_stock_unknown">Disponibilité à confirmer</string>
     <string name="shop_observed">Prix relevé le %1$s</string>
     <string name="shop_empty_compare">Aucun prix disponible pour cette boîte.</string>
     <string name="shop_empty">Aucun prix à jour pour une livraison en Italie.</string>

@@ -35,4 +35,13 @@
     <string name="catalog_stores">Boltok összehasonlítása</string>
     <string name="catalog_save">Kedvenc kiszerelés</string>
     <string name="catalog_done">Kész</string>
+    <string name="catalog_search_privacy">Csak a MyLenses kapja meg az érvényes kereséseket. Ne adj meg dioptriát.</string>
+    <string name="catalog_invalid_query">A keresést nem küldtük el. Adj meg egy márkát vagy modellt dioptria nélkül, legfeljebb 80 karakterben.</string>
+    <string name="catalog_position_updated">Ez a lencse már nincs a listán. A legközelebbi találatot mutatjuk.</string>
+    <string name="catalog_previous">Előző lencsék megjelenítése</string>
+    <string name="catalog_next">További lencsék megjelenítése</string>
+    <string name="catalog_format_withdrawn">Ez a kiszerelés már nincs a katalógusban.</string>
+    <string name="catalog_counting">Találatok számlálása…</string>
+    <string name="catalog_brand_limit">Legfeljebb %1$d márkát választhatsz. Új márkához törölj egy kijelölést.</string>
+    <string name="catalog_results">Találatok (%1$d)</string>
 </resources>

@@ -10,6 +10,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
+internal const val STORE_ENABLED = "store_v1_enabled"
+
+internal fun storeAllowed(remote: Boolean, value: String?) = remote && value == "true"
+
 internal interface StoreAccess {
     val enabled: StateFlow<Boolean>
     fun refresh()
@@ -31,7 +35,11 @@ internal class RemoteStoreAccess(
     private var listening = false
     private var generation = 0L
 
-    override fun refresh() = update(fetch = true)
+    override fun refresh() {
+        // Do not reopen with the previous foreground session while activation is pending.
+        state.value = false
+        update(fetch = true)
+    }
 
     private fun update(fetch: Boolean) {
         scope.launch {

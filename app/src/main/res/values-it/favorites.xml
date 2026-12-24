@@ -3,10 +3,11 @@
     <string name="favorite_add">Aggiungi la confezione ai preferiti</string>
     <string name="favorite_remove">Rimuovi la confezione dai preferiti</string>
     <string name="favorite_show">Mostra il preferito collegato</string>
-    <string name="favorite_about">I preferiti restano su questo dispositivo. Scegli una sola confezione per vedere qui un promemoria quando ti restano al massimo 2 lenti in totale. Puoi disattivarlo quando vuoi.</string>
+    <string name="favorite_merged">Più preferiti indicano questa confezione. Puoi rimuoverli singolarmente in Preferiti.</string>
+    <string name="favorite_about">La lista resta sul dispositivo. Per controllare i prezzi inviamo a MyLenses solo i codici delle lenti visibili. Scegli una sola confezione per vedere qui un promemoria quando ti restano al massimo 2 lenti in totale. Puoi disattivarlo quando vuoi.</string>
     <string name="favorite_link">Mostra con scorte basse</string>
     <string name="favorite_failed">Impossibile leggere i preferiti sul dispositivo.</string>
-    <string name="favorite_empty">Tocca il cuore nel confronto prezzi per salvare la confezione su questo dispositivo.</string>
+    <string name="favorite_empty">Tocca il cuore per salvare una confezione. I preferiti della beta precedente restano separati. Le tue scorte sono invariate.</string>
     <string name="favorite_unavailable">Il confronto per questa confezione non è disponibile al momento.</string>
     <plurals name="favorite_low">
         <item quantity="one">Scorte basse · %1$d lente rimasta</item>

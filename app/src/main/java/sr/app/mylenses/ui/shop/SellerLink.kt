@@ -7,25 +7,22 @@ import androidx.core.net.toUri
 import sr.app.mylenses.utils.data.store.StoreOffer
 import sr.app.mylenses.utils.log.LogEvent
 import sr.app.mylenses.utils.log.w
-import java.net.URI
 
-// Keep unknown sellers visible, but enable navigation only for verified storefronts.
-private val storefronts = mapOf(
-    "adrialenti" to "www.adrialenti.it",
-    "lentiamo" to "www.lentiamo.it",
-    "mille" to "www.1000lenti.it",
-    "sconta" to "scontaocchiali.it",
-    "spegetti" to "spegettiottica.it",
-    "salmoiraghi" to "www.salmoiraghievigano.it"
-)
+private val domainLabel = Regex("""[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?""")
+private val domainSuffix = Regex("""[a-z]{2,63}""")
 private val productPath = Regex("""/[a-z0-9][a-z0-9/-]*(?:\.html)?""")
 
-internal fun StoreOffer.productUrl(): String? {
-    val host = storefronts[shopId] ?: return null
-    // StoreOffer already checks URI syntax. Match the entire URL to exclude extra parameters.
-    val path = URI.create(url).rawPath
-    if (path.length > 250 || "//" in path || !productPath.matches(path)) return null
-    return url.takeIf { it == "https://$host$path" }
+internal fun StoreOffer.productUrl() = sellerLink(url, allowedDomains)
+
+// Match the whole original string. Do not repair malformed links or infer a domain from the seller.
+internal fun sellerLink(url: String?, allowedDomains: List<String>): String? {
+    val host = allowedDomains.singleOrNull() ?: return null
+    if (url == null || host.length > 253 || '.' !in host) return null
+    if (!domainSuffix.matches(host.substringAfterLast('.')) || !host.split('.').all(domainLabel::matches)) return null
+    val prefix = "https://$host"
+    if (!url.startsWith(prefix) || url.length > prefix.length + 250) return null
+    val path = url.substring(prefix.length)
+    return url.takeIf { "//" !in path && productPath.matches(path) }
 }
 
 internal fun Context.openSellerPage(url: String): Boolean = try {

@@ -140,7 +140,7 @@
     <string name="shop_search">Marca ou modelo</string>
     <string name="shop_clear">Limpar pesquisa</string>
     <string name="shop_loading">A verificar preços…</string>
-    <string name="shop_no_matches">Não há correspondências nos resultados carregados.</string>
+    <string name="shop_no_matches">Nenhuma lente do catálogo corresponde à pesquisa.</string>
     <string name="shop_compare">Comparar preços</string>
     <string name="shop_format">%1$s de %2$s</string>
     <string name="shop_unknown">Total por confirmar</string>
@@ -150,7 +150,6 @@
     <string name="shop_delivery_free">Portes grátis</string>
     <string name="shop_delivery_paid">%1$s de lentes + %2$s de portes</string>
     <string name="shop_delivery_unknown">%1$s sem portes. Custo de envio desconhecido.</string>
-    <string name="shop_stock_unknown">Disponibilidade por confirmar</string>
     <string name="shop_observed">Verificado a %1$s</string>
     <string name="shop_empty_compare">Não há preços disponíveis para esta embalagem.</string>
     <string name="shop_empty">Não há preços atualizados para entregas em Itália.</string>

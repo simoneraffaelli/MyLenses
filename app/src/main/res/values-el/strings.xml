@@ -126,7 +126,7 @@
     <string name="shop_search">Μάρκα ή μοντέλο</string>
     <string name="shop_clear">Εκκαθάριση αναζήτησης</string>
     <string name="shop_loading">Έλεγχος τιμών…</string>
-    <string name="shop_no_matches">Δεν βρέθηκε αντιστοιχία στα αποτελέσματα που φορτώθηκαν.</string>
+    <string name="shop_no_matches">Δεν βρέθηκαν φακοί που να ταιριάζουν στην αναζήτηση.</string>
     <string name="shop_compare">Σύγκριση τιμών</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Σύνολο προς επιβεβαίωση</string>
@@ -136,7 +136,6 @@
     <string name="shop_delivery_free">Δωρεάν αποστολή</string>
     <string name="shop_delivery_paid">%1$s για τους φακούς + %2$s μεταφορικά</string>
     <string name="shop_delivery_unknown">%1$s χωρίς μεταφορικά. Άγνωστο κόστος αποστολής.</string>
-    <string name="shop_stock_unknown">Η διαθεσιμότητα δεν έχει επιβεβαιωθεί</string>
     <string name="shop_observed">Καταγραφή στις %1$s</string>
     <string name="shop_empty_compare">Δεν υπάρχουν τιμές για αυτή τη συσκευασία.</string>
     <string name="shop_empty">Δεν υπάρχουν ενημερωμένες τιμές για παράδοση στην Ιταλία.</string>

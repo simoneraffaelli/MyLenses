@@ -4,51 +4,19 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import sr.app.mylenses.utils.data.store.ClickSource
-import sr.app.mylenses.utils.data.store.MarketStatus
-import sr.app.mylenses.utils.data.store.StoreContext
 import sr.app.mylenses.utils.data.store.StoreError
-import sr.app.mylenses.utils.data.store.StoreFormat
 import sr.app.mylenses.utils.data.store.StoreOffer
-import sr.app.mylenses.utils.data.store.StorePage
-import sr.app.mylenses.utils.data.store.StoreProduct
-import sr.app.mylenses.utils.data.store.StoreRequest
 import sr.app.mylenses.utils.data.store.StoreResult
+import sr.app.mylenses.utils.data.store.StoreSearch
+import sr.app.mylenses.utils.data.store.StoreValidation
 import java.time.Clock
-import java.time.Duration
-import java.time.Instant
 
-// Queries stay on this device. Every filter and favorite sees the same complete revision.
-internal fun filterProducts(products: List<StoreProduct>, query: String): List<StoreProduct> {
-    if (query.isBlank()) return products
-    val terms = query.trim().split(Regex("\\s+"))
-    return products.filter { item ->
-        val text = item.brand + " " + item.line.orEmpty() + " " + item.name
-        terms.all { text.contains(it, ignoreCase = true) }
-    }
-}
-
-internal data class Comparison(val id: String, val name: String, val format: StoreFormat)
-
-internal data class ShopState(
-    val busy: Boolean = false,
-    val status: MarketStatus? = null,
-    val failure: StoreResult.Failure? = null,
-    val context: StoreContext? = null,
-    val products: List<StoreProduct> = emptyList(),
-    val comparison: Comparison? = null,
-    val offers: List<StoreOffer> = emptyList()
-)
-
-private data class Snapshot<T>(val context: StoreContext, val items: List<T>)
-private data class PriceRevision(val context: StoreContext, val id: String, val deadline: Instant)
+private enum class Action { OPEN, RENEW, COMPARE, PAGE, PREVIEW, FAVORITES }
 
 internal class ShopViewModel(
     private val source: ShopSource,
@@ -57,252 +25,526 @@ internal class ShopViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(ShopState())
     val uiState = state.asStateFlow()
-    private val clicks get() = if (source.live) source.clicks else null
     private var active = false
     private var reading: Job? = null
     private var expiry: Job? = null
-    private var marketCheck: Job? = null
-    private var marketDeadline = 0L
+    private var renewal: Job? = null
+    private var waiting: Job? = null
+    private var deadline = 0L
+    private var blockedUntil = 0L
+    private var cooldown: StoreResult.Failure? = null
     private var returnToSeller: Comparison? = null
+    private var catalogView = Any()
+    private var index = CatalogIndex()
+    private var point: CatalogPoint? = null
+    private var visibleIds = emptyList<String>()
+    private var attemptedOffset: Int? = null
+    private var restoreToken = 0L
+    private var pendingSearch = false
+    @Volatile private var generation = 0L
+
+    private fun displayTimeLeft(shown: ShopState = state.value): Long {
+        val context = shown.context ?: return 0L
+        if (!active || !source.enabled) return 0L
+        return context.displayMillis(clock, elapsedMillis(), deadline)
+    }
+
+    private fun current() = displayTimeLeft() > 0L
+
+    // The IO worker may already have cleared state.value before a denial reaches Main.
+    private fun expiredView(shown: ShopState) = shown.context != null && displayTimeLeft(shown) <= 0L
+
+    private fun blocked() = cooldown != null && elapsedMillis() < blockedUntil
+
+    private fun empty(shown: ShopState = state.value) = ShopState(
+        query = shown.query, invalidQuery = shown.invalidQuery, filters = shown.filters, savedOnly = shown.savedOnly
+    )
+
+    private fun cancelReading() {
+        generation++
+        reading?.cancel()
+        reading = null
+        pendingSearch = false
+    }
+
+    private fun retire(next: ShopState) {
+        expiry?.cancel()
+        renewal?.cancel()
+        deadline = 0L
+        index = CatalogIndex()
+        state.value = next
+    }
 
     fun start() {
         if (active) return
         active = true
-        loadList(returnToSeller)
+        load(returnToSeller)
     }
 
     fun stop() {
         active = false
-        cancel()
-        state.value = ShopState()
+        cancelReading()
+        val local = empty()
+        retire(if (local.invalidQuery) local.copy(query = "", invalidQuery = false) else local)
     }
 
-    fun refresh() = loadList(null)
+    fun refresh() {
+        if (state.value.busy || state.value.renewing) return
+        load(null)
+    }
 
-    private fun loadList(resume: Comparison?) {
+    private fun load(
+        selection: Comparison?,
+        renew: Boolean = false,
+        debounce: Boolean = false,
+        restart: StoreValidation? = null
+    ) {
         if (!active) return
+        val shown = state.value
+        if (blocked()) {
+            if (shown.context == null) state.value = empty().copy(failure = cooldown)
+            return
+        }
+        if (shown.invalidQuery && !shown.savedOnly) return
         returnToSeller = null
-        cancel()
-        state.value = ShopState(busy = true)
-        reading = viewModelScope.launch {
-            if (!checkMarket()) return@launch
-            val request = StoreRequest.products(SHOP_MARKET, limit = 100)
-            val catalog = pages(request, null, source::products) ?: return@launch
-            if (catalog.items.distinctBy { it.id }.size != catalog.items.size) {
-                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-                return@launch
-            }
-            display(ShopState(context = catalog.context, products = catalog.items))
-            if (resume != null) compare(resume)
+        if (renew) {
+            if (!current()) return
+            val renewing = shown.idle().copy(
+                renewing = true, busy = selection != null && shown.busy,
+                counting = shown.draft != null, countedDraft = null
+            )
+            if (!state.compareAndSet(shown, renewing)) return
+        } else {
+            catalogView = Any()
+            retire(empty().copy(busy = true))
+        }
+        runRead(if (renew) Action.RENEW else Action.OPEN, selection, restart, debounce) { reader ->
+            catalog(reader, selection)
         }
     }
 
-    private suspend fun checkMarket(): Boolean {
-        if (!source.enabled) {
-            fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
-            return false
+    private suspend fun catalog(reader: ShopRead, selection: Comparison?): ShopSnapshot {
+        val shown = state.value
+        if (shown.savedOnly) return reader.load(selection, saved = visibleIds)
+        val search = shown.filters.search(shown.query)
+        val requested = point
+        val initial = reader.load(selection, search, requested)
+        if (!shown.renewing || selection != null || point?.id == requested?.id) return initial
+        return reader.followViewport(initial, search, requested) {
+            if (expiredView(shown)) throw ReadFailure(StoreError.EXPIRED)
+            point
         }
-        val markets = accept(source.markets())?.data ?: return false
-        val market = markets.items.singleOrNull { it.market == SHOP_MARKET }
-        when {
-            markets.publishable != source.live -> fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-            market?.status != MarketStatus.READY -> unavailable(market?.status ?: MarketStatus.UNSUPPORTED)
-            market.currency != "EUR" -> fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-            state.value.context != null && !accessCurrent() -> fail(StoreResult.Failure(StoreError.NETWORK))
-            else -> {
-                if (source.live) marketDeadline = elapsedMillis() + 60_000L
-                return true
-            }
-        }
-        return false
     }
 
-    private fun accessCurrent() = source.enabled && (!source.live || elapsedMillis() < marketDeadline)
-
-    // Keep an independent deadline even if App Check or a serialized catalog read stalls.
-    // Pagination, seller comparisons and dismissals must never extend the market validity.
-    private fun watchMarket() {
-        if (!source.live || marketCheck != null) return
-        marketCheck = viewModelScope.launch {
-            while (isActive) {
-                val remaining = marketDeadline - elapsedMillis()
-                val deadline = launch {
-                    delay(remaining)
-                    fail(StoreResult.Failure(StoreError.NETWORK))
+    // One foreground operation. A new command supersedes previous IO, including a non-cooperative source.
+    private fun runRead(
+        action: Action,
+        selection: Comparison? = null,
+        restart: StoreValidation? = null,
+        debounce: Boolean = false,
+        fetch: suspend (ShopRead) -> ShopSnapshot
+    ) {
+        cancelReading()
+        val requestId = generation
+        val shown = state.value
+        val supplement = action == Action.PAGE || action == Action.PREVIEW || action == Action.FAVORITES
+        val validation = restart ?: StoreValidation(retainOnNetwork = supplement) {
+            // A draft may be edited or dismissed while this renewal is in flight.
+            val latest = state.value
+            if (generation == requestId && latest.context != null) {
+                state.compareAndSet(latest, empty(latest).copy(busy = true))
+            }
+        }
+        val fresh = action == Action.OPEN || action == Action.RENEW
+        val prior = if (fresh) null else ShopSnapshot(shown, deadline)
+        pendingSearch = debounce && action == Action.OPEN
+        reading = viewModelScope.launch(validation) {
+            if (debounce) delay(300)
+            if (generation != requestId) return@launch
+            pendingSearch = false
+            val reader = ShopRead(source, clock, elapsedMillis, prior, shown.context?.revision?.takeIf { fresh })
+            try {
+                val result = fetch(reader)
+                if (generation != requestId || !active) return@launch
+                if (expiredView(shown)) throw ReadFailure(StoreError.EXPIRED)
+                if (fresh) {
+                    index = CatalogIndex()
+                    catalogView = Any()
                 }
-                delay(remaining - 10_000L)
-                if (!checkMarket()) break
-                deadline.cancel()
+                if (fresh || action == Action.PAGE) index.remember(result.state.offset, result.state.products)
+                val updated = if (fresh) restore(result.state.copy(
+                    filters = shown.filters, query = shown.query, invalidQuery = shown.invalidQuery,
+                    savedOnly = shown.savedOnly, draft = state.value.draft
+                )) else result.state
+                if (!display(result.copy(state = updated))) return@launch
+                if (fresh && updated.draft != null) count(updated.draft, debounce = false)
+            } catch (closed: ClosedMarket) {
+                if (generation == requestId) retire(empty().copy(status = closed.status))
+            } catch (error: ReadFailure) {
+                if (generation != requestId || !active) return@launch
+                val failure = error.failure
+                if (failure.reason == StoreError.CATALOG_CHANGED &&
+                    restart == null && source.enabled && !expiredView(shown)
+                ) {
+                    shown.context?.revision?.let { revision ->
+                        retire(empty().copy(busy = true))
+                        source.discardRevision(revision)
+                    }
+                    if (generation == requestId) load(selection, restart = validation)
+                } else {
+                    handleFailure(action, failure)
+                }
+            } catch (_: IllegalArgumentException) {
+                if (generation == requestId) fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
             }
         }
     }
 
-    // Keep partial pages private. The repository can restart at offset zero after a 409.
-    // Accept one such restart for the whole catalog, never one per page.
-    private suspend fun <T> pages(
-        first: StoreRequest<StorePage<T>>,
-        catalog: PriceRevision?,
-        fetch: suspend (StoreRequest<StorePage<T>>) -> StoreResult<StorePage<T>>
-    ): Snapshot<T>? {
-        var request = first
-        var revision = catalog
-        var total: Int? = null
-        var restarted = false
-        val rows = mutableListOf<T>()
-        while (true) {
-            val result = accept(fetch(request)) ?: return null
-            val page = result.data
-            val received = verify(result.context) ?: return null
-            if (catalog != null && (result.restarted || received.id != catalog.id)) {
-                // A new comparison cannot be shown over a stale catalog.
-                refresh()
-                return null
-            }
-            if (result.restarted && !restarted) {
-                restarted = true
-                revision = null
-                total = null
-                rows.clear()
-            } else if (result.restarted || revision != null && received.id != revision.id) {
-                fail(StoreResult.Failure(StoreError.CATALOG_CHANGED))
-                return null
-            }
-            if (page.offset != rows.size || total != null && page.total != total ||
-                page.productId != first.key.productId || page.limit.toString() != first.key.params["limit"]
-            ) {
-                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-                return null
-            }
-            total = page.total
-            rows.addAll(page.items)
-            // A later page or a different format must never extend the life of earlier prices.
-            if (revision == null || received.deadline < revision.deadline) revision = received
-            val next = result.next
-            if (next == null && rows.size == total) return Snapshot(revision.context, rows)
-            if (next == null || page.nextOffset != rows.size ||
-                next.key != first.next(rows.size, revision.id).key
-            ) {
-                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-                return null
-            }
-            request = next
+    private fun restore(shown: ShopState): ShopState {
+        val previous = point
+        val found = shown.products.indexOfFirst { it.id == previous?.id }
+        val relative = if (found >= 0) found else ((previous?.index ?: 0) - shown.offset)
+            .coerceIn(0, shown.products.lastIndex.coerceAtLeast(0))
+        val row = shown.offset + relative
+        val scroll = previous?.scroll ?: 0
+        if (!shown.savedOnly && previous != null) {
+            point = shown.products.getOrNull(relative)?.let { CatalogPoint(it.id, row, scroll) }
         }
+        val target = CatalogRestore(++restoreToken, row, scroll, previous == null || (row == 0 && scroll < 0))
+        return shown.copy(restore = target, updated = previous != null && found < 0 && !shown.savedOnly)
+    }
+
+    fun visible(firstId: String, scroll: Int, lastId: String, scrolled: Boolean) {
+        val shown = state.value
+        if (!current() || shown.savedOnly || shown.comparison != null) return
+        val first = shown.products.indexOfFirst { it.id == firstId }
+        val last = shown.products.indexOfLast { it.id == lastId }
+        if (first < 0 || last < first) return
+        val previous = point
+        val position = CatalogPoint(firstId, shown.offset + first, scroll)
+        point = position
+        if (shown.busy || shown.adding || shown.renewing || shown.pageFailure != null ||
+            shown.draft != null || shown.dismissedLimit != null) return
+        val bottom = shown.offset + shown.products.size
+        val more = bottom < shown.total && shown.products.lastIndex - last <= PREFETCH_ROWS
+        val back = shown.offset > 0 && first <= PREFETCH_ROWS
+        // At an anchor next to the page boundary the viewport may need one more page to fill.
+        val nearEnd = shown.restore?.index?.let { it >= bottom - PREFETCH_ROWS } == true
+        if (!scrolled && !(nearEnd && more)) return
+        val towardsStart = previous != null && position.index < previous.index
+        when {
+            back && (towardsStart || !more) -> addPage(shown.offset - PAGE_SIZE)
+            more -> addPage(bottom)
+        }
+    }
+
+    private fun addPage(offset: Int) {
+        val shown = state.value
+        if (!current() || blocked() || shown.adding || shown.savedOnly || shown.comparison != null) return
+        attemptedOffset = offset
+        if (!state.compareAndSet(shown, shown.copy(adding = true, pageFailure = null))) return
+        runRead(Action.PAGE) { it.more(shown.filters.search(shown.query), offset) }
+    }
+
+    fun retryPage() {
+        if (state.value.pageFailure != null) attemptedOffset?.let(::addPage)
+    }
+
+    fun query(text: String) {
+        val shown = state.value
+        if (!active || shown.savedOnly || shown.query == text) return
+        val valid = StoreSearch.validQuery(text)
+        val same = text.isBlank() && shown.query.isBlank() && !shown.invalidQuery
+        if (valid && same) return
+        changeCriteria(text, shown.filters, debounce = valid && text.isNotBlank())
+    }
+
+    fun submit() {
+        if (pendingSearch && !state.value.invalidQuery) load(null)
+    }
+
+    private fun changeCriteria(text: String, filters: CatalogSelection, debounce: Boolean = false) {
+        cancelReading()
+        point = null
+        attemptedOffset = null
+        val valid = StoreSearch.validQuery(text)
+        retire(ShopState(query = text, filters = filters, invalidQuery = !valid, busy = valid))
+        if (valid) load(null, debounce = debounce)
+    }
+
+    fun editFilters() {
+        val shown = state.value
+        if (!current() || blocked() || shown.savedOnly || shown.draft != null || shown.busy) return
+        count(shown.filters, debounce = false)
+    }
+
+    fun preview(value: CatalogSelection) {
+        val shown = state.value
+        if (!current() || blocked() || shown.draft == null) return
+        if (value == shown.draft && shown.filterFailure == null) return
+        count(value, debounce = value != shown.draft)
+    }
+
+    private fun count(value: CatalogSelection, debounce: Boolean) {
+        val shown = state.value
+        // A renewal already owns the foreground read. Count the latest draft on its new snapshot.
+        val pending = shown.idle().copy(draft = value, counting = true, countedDraft = null,
+            filterFailure = null, renewing = shown.renewing)
+        if (!state.compareAndSet(shown, pending) || shown.renewing) return
+        runRead(Action.PREVIEW, debounce = debounce) { it.preview(value.search(shown.query)) }
+    }
+
+    fun cancelFilters() {
+        val shown = state.value
+        if (shown.draft == null) return
+        val closed = shown.copy(draft = null, counting = false, countedDraft = null,
+            filterFailure = shown.filterLimit)
+        if (!state.compareAndSet(shown, closed)) return
+        if (shown.counting && !shown.renewing) cancelReading()
+    }
+
+    fun applyFilters() {
+        val shown = state.value
+        val draft = shown.draft ?: return
+        if (shown.draftTotal == null || !current() || blocked()) return
+        if (draft == shown.filters) cancelFilters() else changeCriteria(shown.query, draft)
+    }
+
+    fun resetFilters() {
+        val shown = state.value
+        if (shown.filters.active) changeCriteria(shown.query, CatalogSelection()) else cancelFilters()
+    }
+
+    fun favorites(enabled: Boolean) {
+        val shown = state.value
+        if (!active || shown.savedOnly == enabled) return
+        val tab = shown.idle().copy(
+            savedOnly = enabled, comparison = null, offers = emptyList(), draft = null, countedDraft = null,
+            filterFailure = shown.filterLimit, targeted = emptyList(), missingIds = emptySet(),
+            favoriteFailure = cooldown?.takeIf { enabled && blocked() && shown.context != null && shown.filterLimit == null }
+        )
+        if (!state.compareAndSet(shown, tab)) return
+        cancelReading()
+        visibleIds = emptyList()
+        // The interrupted read owned the only renewal for this window. Revalidate
+        // the new tab while the independent expiry still protects the old prices.
+        if (shown.renewing && current()) {
+            load(null, renew = true)
+        } else if (enabled) {
+            if (shown.context == null && shown.failure == null && shown.status == null) load(null)
+        } else if (shown.products.isNotEmpty() && current()) {
+            state.value = restore(tab)
+        } else if (shown.failure == null && shown.status == null) {
+            load(null)
+        }
+    }
+
+    fun visibleFavorites(ids: List<String>) {
+        val shown = state.value
+        if (!active || !shown.savedOnly || shown.comparison != null) return
+        val requested = ids.distinct()
+        if (requested == visibleIds && (shown.favoriteLoading || shown.favoriteFailure != null)) return
+        visibleIds = requested
+        if (!current() || blocked() || shown.busy || shown.renewing || shown.dismissedLimit != null) return
+        if (requested.all { it in shown.missingIds || shown.product(it) != null }) {
+            val resolved = shown.copy(
+                favoriteLoading = false, favoriteFailure = null,
+                targeted = shown.targeted.filter { it.id in requested },
+                missingIds = shown.missingIds.intersect(requested.toSet())
+            )
+            if (state.compareAndSet(shown, resolved) && shown.favoriteLoading) cancelReading()
+            return
+        }
+        requestFavorites()
+    }
+
+    private fun requestFavorites() {
+        if (!current() || blocked() || !state.value.savedOnly || visibleIds.isEmpty()) return
+        val targets = visibleIds
+        val shown = state.value
+        if (!state.compareAndSet(shown, shown.copy(favoriteLoading = true, favoriteFailure = null))) return
+        runRead(Action.FAVORITES) { it.favorites(targets) }
+    }
+
+    fun retryFavorites() {
+        if (state.value.favoriteFailure != null) requestFavorites()
     }
 
     fun compare(selection: Comparison) {
-        val current = state.value
-        if (!active || !accessCurrent() || current.context == null) return
-        val catalog = verify(current.context) ?: return
-        val open = current.comparison
+        if (!current() || blocked()) return
+        val shown = state.value
+        val open = shown.comparison
         if (open != null && (open.id != selection.id || open.format == selection.format)) return
-        val product = current.products.singleOrNull { it.id == selection.id } ?: return
-        if (product.options.none { it.pack == selection.format.pack && it.boxes == selection.format.boxes }) return
-        reading?.cancel()
-        returnToSeller = null
-        state.value = current.copy(busy = true, comparison = selection.copy(name = product.name), offers = emptyList())
-        val request = StoreRequest.offers(SHOP_MARKET, selection.id, selection.format, limit = 100, revision = catalog.id)
-        reading = viewModelScope.launch {
-            val result = pages(request, catalog, source::offers) ?: return@launch
-            if (result.items.any { it.pack != selection.format.pack || it.boxes != selection.format.boxes }) {
-                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-                return@launch
-            }
-            display(state.value.copy(busy = false, offers = result.items, context = result.context))
+        val product = shown.product(selection.id)
+        val selected = if (product == null) {
+            // The tapped row can have left the window while the gesture was in progress.
+            if (selection.id !in index || selection.id in shown.missingIds) return
+            selection
+        } else {
+            val option = product.options.singleOrNull { it.format == selection.format } ?: return
+            product.select(option)
         }
+        val pending = shown.idle().copy(busy = true, comparison = selected, offers = emptyList())
+        if (!state.compareAndSet(shown, pending)) return
+        returnToSeller = null
+        // Detail alone cannot renew the catalog underneath the comparison.
+        if (shown.renewing) load(selected, renew = true)
+        else runRead(Action.COMPARE, selected) { it.load(selected) }
     }
 
     fun sellerUrl(offer: StoreOffer): String? {
-        val current = state.value
-        if (!active || !accessCurrent() || current.busy || current.comparison == null || offer !in current.offers) {
-            return null
-        }
-        val context = current.context ?: return null
-        if (context.mode != "live" || context.expiresAt?.isAfter(clock.instant()) != true) return null
-        return offer.productUrl()
+        val shown = state.value
+        val selection = shown.comparison ?: return null
+        if (!source.live || blocked() || !current() || shown.busy || offer !in shown.offers) return null
+        if (selection.id != offer.variantId || selection.format.formatId != offer.formatId ||
+            selection.format.pack != offer.pack || selection.format.boxes != offer.boxes
+        ) return null
+        if (clock.instant() >= offer.deadline) return null
+        return offer.productUrl()?.takeIf { shown === state.value }
     }
 
-    fun sellerOpened(offer: StoreOffer) {
-        if (sellerUrl(offer) == null) return
-        returnToSeller = state.value.comparison
-        clicks?.opened(offer.shopId, ClickSource.CATALOG)
+    // A tap authorizes one handoff for this exact comparison. A reload may never replay it.
+    fun openSeller(offer: StoreOffer, open: (String) -> Boolean) {
+        val shown = state.value
+        val context = shown.context ?: return
+        if (reading?.isActive == true || sellerUrl(offer) == null || shown !== state.value) return
+        cancelReading()
+        val requestId = generation
+        val snapshot = ShopSnapshot(shown, deadline)
+        val validation = StoreValidation {
+            if (requestId == generation) state.compareAndSet(shown, empty(shown).copy(busy = true))
+        }
+        reading = viewModelScope.launch(validation) {
+            val checked = try {
+                ShopRead(source, clock, elapsedMillis, snapshot).checkSeller()
+            } catch (closed: ClosedMarket) {
+                if (requestId == generation) retire(empty().copy(status = closed.status))
+                return@launch
+            } catch (error: ReadFailure) {
+                if (requestId != generation) return@launch
+                if (error.failure.reason == StoreError.CATALOG_CHANGED && source.enabled && !expiredView(shown)) {
+                    load(shown.comparison, restart = validation)
+                } else {
+                    fail(error.failure)
+                }
+                return@launch
+            }
+            if (requestId != generation || shown !== state.value) return@launch
+            if (checked.deadline < deadline || checked.state.context != context) display(checked)
+            val url = sellerUrl(offer) ?: return@launch
+            val openedView = catalogView
+            if (!open(url)) return@launch
+            returnToSeller = shown.comparison
+            source.clicks?.opened(offer.shopId, ClickSource.CATALOG, context.revision) {
+                rejectIncompatibleClick(openedView, context.revision)
+            }
+        }
+    }
+
+    private fun rejectIncompatibleClick(openedView: Any, revision: String) {
+        viewModelScope.launch {
+            // An earlier handoff may return after a fresh load, even at the same revision.
+            if (catalogView !== openedView) return@launch
+            returnToSeller = null
+            if (active && state.value.context?.revision == revision) {
+                fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
+            }
+            source.discardRevision(revision)
+        }
     }
 
     fun dismiss() {
         returnToSeller = null
-        if (state.value.comparison == null) return
-        reading?.cancel()
-        state.value = state.value.copy(comparison = null, offers = emptyList(), busy = false)
+        val shown = state.value
+        if (shown.comparison == null) return
+        val catalog = shown.idle().copy(comparison = null, offers = emptyList(),
+            targeted = if (shown.savedOnly) shown.targeted else emptyList())
+        if (!state.compareAndSet(shown, catalog)) return
+        cancelReading()
+        if (shown.renewing) load(null, renew = true) else scheduleRenewal()
     }
 
-    private suspend fun <T> accept(result: StoreResult<T>): StoreResult.Loaded<T>? {
-        currentCoroutineContext().ensureActive()
-        if (!source.enabled) {
-            fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
-            return null
-        }
-        when (result) {
-            is StoreResult.Loaded -> return result
-            is StoreResult.Inactive -> unavailable(result.context.status)
-            is StoreResult.Failure -> fail(result)
-        }
-        return null
-    }
-
-    private fun verify(context: StoreContext?): PriceRevision? {
-        val deadline = context?.expiresAt
-        val revision = context?.revision
-        if (deadline == null || context.market != SHOP_MARKET || context.currency != "EUR" ||
-            context.mode != source.mode || context.publishable != source.live || context.status != MarketStatus.READY ||
-            revision == null || !revision.matches(StoreRequest.REVISION)
-        ) {
-            fail(StoreResult.Failure(StoreError.INVALID_RESPONSE))
-            return null
-        }
-        if (!accessCurrent()) {
-            fail(StoreResult.Failure(StoreError.NETWORK))
-            return null
-        }
-        if (!clock.instant().isBefore(deadline)) {
+    private fun display(snapshot: ShopSnapshot): Boolean {
+        val context = checkNotNull(snapshot.state.context)
+        if (context.displayMillis(clock, elapsedMillis(), snapshot.deadline) <= 0L) {
             fail(StoreResult.Failure(StoreError.EXPIRED))
-            return null
+            return false
         }
-        return PriceRevision(context, revision, deadline)
-    }
-
-    private fun display(value: ShopState) {
-        val validated = verify(value.context) ?: return
-        val remaining = Duration.between(clock.instant(), validated.deadline)
-        state.value = value
-        watchMarket()
+        deadline = snapshot.deadline
+        state.value = snapshot.state
         expiry?.cancel()
         expiry = viewModelScope.launch {
-            delay(remaining.coerceAtMost(Duration.ofDays(1)).toMillis().coerceAtLeast(1))
-            refresh()
+            while (true) {
+                val left = displayTimeLeft()
+                if (left <= 0L) break
+                delay(minOf(left, 1_000L))
+            }
+            val shown = state.value
+            if (shown.context == null || !active) return@launch
+            val interruption = shown.pageFailure ?: shown.filterFailure ?: shown.favoriteFailure
+            when {
+                !source.enabled -> fail(StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE))
+                blocked() -> fail(checkNotNull(cooldown))
+                interruption != null -> fail(interruption)
+                source.live || reading?.isActive == true -> fail(StoreResult.Failure(StoreError.EXPIRED))
+                else -> load(shown.comparison)
+            }
+        }
+        scheduleRenewal()
+        return true
+    }
+
+    private fun scheduleRenewal() {
+        renewal?.cancel()
+        val remaining = deadline - elapsedMillis()
+        if (!source.live || remaining <= 10_000L || blocked()) return
+        renewal = viewModelScope.launch {
+            delay(remaining - 10_000L)
+            if (current() && !blocked()) load(state.value.comparison, renew = true)
         }
     }
 
-    private fun unavailable(status: MarketStatus) {
-        cancel()
-        returnToSeller = null
-        state.value = ShopState(status = status)
+    private fun handleFailure(action: Action, failure: StoreResult.Failure) {
+        val shown = state.value.idle()
+        if (current() && failure.reason in setOf(StoreError.NETWORK, StoreError.RATE_LIMITED)) {
+            val partial = when (action) {
+                Action.PAGE -> shown.copy(pageFailure = failure)
+                Action.FAVORITES -> shown.copy(favoriteFailure = failure)
+                Action.PREVIEW -> shown.copy(filterFailure = failure)
+                else -> null
+            }
+            if (partial != null) {
+                state.value = partial
+                if (failure.reason == StoreError.RATE_LIMITED) renewal?.cancel()
+                waitForRetry(failure)
+                return
+            }
+        }
+        fail(failure)
     }
 
     private fun fail(failure: StoreResult.Failure) {
-        cancel()
         returnToSeller = null
-        state.value = ShopState(failure = failure)
-        val wait = failure.retryAfterSeconds ?: return
-        expiry = viewModelScope.launch {
-            delay(wait.coerceAtMost(Int.MAX_VALUE.toLong()) * 1000)
-            state.value = state.value.copy(failure = failure.copy(retryAfterSeconds = null))
-        }
+        cancelReading()
+        retire(empty().copy(failure = failure))
+        waitForRetry(failure)
     }
 
-    private fun cancel() {
-        reading?.cancel()
-        expiry?.cancel()
-        marketCheck?.cancel()
-        marketCheck = null
-        marketDeadline = 0L
+    private fun waitForRetry(failure: StoreResult.Failure) {
+        val seconds = failure.retryAfterSeconds ?: return
+        if (blocked()) return
+        cooldown = failure
+        blockedUntil = elapsedMillis() + seconds.coerceIn(0L, Int.MAX_VALUE.toLong()) * 1_000L
+        waiting?.cancel()
+        waiting = viewModelScope.launch {
+            delay((blockedUntil - elapsedMillis()).coerceAtLeast(0L))
+            cooldown = null
+            val shown = state.value
+            fun ready(error: StoreResult.Failure?) = error?.copy(retryAfterSeconds = null)
+            state.value = shown.copy(
+                failure = ready(shown.failure), pageFailure = ready(shown.pageFailure),
+                favoriteFailure = ready(shown.favoriteFailure), filterFailure = ready(shown.filterFailure)
+            )
+        }
     }
 }

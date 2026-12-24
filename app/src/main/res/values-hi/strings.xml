@@ -136,7 +136,7 @@
     <string name="shop_search">ब्रांड या मॉडल</string>
     <string name="shop_clear">खोज हटाएँ</string>
     <string name="shop_loading">कीमतें जाँची जा रही हैं…</string>
-    <string name="shop_no_matches">लोड किए गए नतीजों में कोई मेल नहीं मिला।</string>
+    <string name="shop_no_matches">कैटलॉग में कोई भी लेंस आपकी खोज से मेल नहीं खाता।</string>
     <string name="shop_compare">कीमतों की तुलना करें</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">कुल कीमत उपलब्ध नहीं है</string>
@@ -146,7 +146,6 @@
     <string name="shop_delivery_free">मुफ़्त डिलीवरी</string>
     <string name="shop_delivery_paid">लेंस %1$s + डिलीवरी %2$s</string>
     <string name="shop_delivery_unknown">डिलीवरी के बिना %1$s। डिलीवरी का खर्च पता नहीं है।</string>
-    <string name="shop_stock_unknown">उपलब्धता की पुष्टि नहीं हुई है</string>
     <string name="shop_observed">%1$s को जाँचा गया</string>
     <string name="shop_empty_compare">इस पैक की कीमतें उपलब्ध नहीं हैं।</string>
     <string name="shop_empty">इटली में डिलीवरी के लिए ताज़ा कीमतें उपलब्ध नहीं हैं।</string>

@@ -144,7 +144,7 @@
     <string name="shop_search">Бренд або модель</string>
     <string name="shop_clear">Очистити пошук</string>
     <string name="shop_loading">Перевіряємо ціни…</string>
-    <string name="shop_no_matches">Серед завантажених результатів збігів немає.</string>
+    <string name="shop_no_matches">У каталозі немає лінз, які відповідають запиту.</string>
     <string name="shop_compare">Порівняти ціни</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Загальна сума невідома</string>
@@ -154,7 +154,6 @@
     <string name="shop_delivery_free">Безкоштовна доставка</string>
     <string name="shop_delivery_paid">Лінзи %1$s + доставка %2$s</string>
     <string name="shop_delivery_unknown">%1$s без доставки. Вартість доставки невідома.</string>
-    <string name="shop_stock_unknown">Наявність не підтверджено</string>
     <string name="shop_observed">Перевірено %1$s</string>
     <string name="shop_empty_compare">Немає цін для цієї упаковки.</string>
     <string name="shop_empty">Немає актуальних цін для доставки в Італію.</string>

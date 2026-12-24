@@ -141,7 +141,7 @@
     <string name="shop_search">Merk of model</string>
     <string name="shop_clear">Zoekopdracht wissen</string>
     <string name="shop_loading">Prijzen controleren…</string>
-    <string name="shop_no_matches">Niets gevonden in de geladen resultaten.</string>
+    <string name="shop_no_matches">Geen passende lenzen in de catalogus.</string>
     <string name="shop_compare">Prijzen vergelijken</string>
     <string name="shop_format">%1$s van %2$s</string>
     <string name="shop_unknown">Totaalprijs onbekend</string>
@@ -151,7 +151,6 @@
     <string name="shop_delivery_free">Gratis verzending</string>
     <string name="shop_delivery_paid">%1$s voor lenzen + %2$s verzendkosten</string>
     <string name="shop_delivery_unknown">%1$s exclusief verzending. Verzendkosten onbekend.</string>
-    <string name="shop_stock_unknown">Beschikbaarheid niet bevestigd</string>
     <string name="shop_observed">Gecontroleerd op %1$s</string>
     <string name="shop_empty_compare">Geen prijzen beschikbaar voor deze verpakking.</string>
     <string name="shop_empty">Geen actuele prijzen voor bezorging in Italië.</string>

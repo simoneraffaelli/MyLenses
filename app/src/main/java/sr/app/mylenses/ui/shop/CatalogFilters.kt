@@ -2,6 +2,7 @@ package sr.app.mylenses.ui.shop
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,23 +13,26 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
+import sr.app.mylenses.utils.data.store.StoreFilters
 import sr.app.mylenses.utils.data.store.StoreProduct
+import sr.app.mylenses.utils.data.store.StoreSearch
 
 private val periods = mapOf(
     "daily" to R.string.catalog_daily,
@@ -44,7 +48,12 @@ private val types = mapOf(
 
 @Composable
 internal fun classification(product: StoreProduct): String {
-    val labels = listOfNotNull(periods[product.replacement]) + product.lensTypes.mapNotNull { types[it] }
+    val replacement = when (product.replacement) {
+        "quarterly" -> R.string.catalog_quarterly
+        "annual" -> R.string.catalog_annual
+        else -> periods[product.replacement]
+    }
+    val labels = listOfNotNull(replacement) + product.lensTypes.mapNotNull { types[it] }
     return labels.map { stringResource(it) }.joinToString(" · ")
 }
 
@@ -69,21 +78,31 @@ private fun CatalogSelection.selected(group: FilterGroup) = when (group) {
     FilterGroup.ALL -> emptySet()
 }
 
-private fun CatalogSelection.replace(group: FilterGroup, values: Set<String>) = when (group) {
-    FilterGroup.BRAND -> copy(brands = values)
+private fun CatalogSelection.replace(
+    group: FilterGroup,
+    values: Set<String>,
+    labels: Map<String, String> = emptyMap()
+) = when (group) {
+    FilterGroup.BRAND -> copy(brands = values, brandLabels = labels.filterKeys { it in values })
     FilterGroup.PERIOD -> copy(periods = values)
     FilterGroup.TYPE -> copy(types = values)
     FilterGroup.ALL -> CatalogSelection()
 }
 
 @Composable
-internal fun QuickFilters(filters: CatalogSelection, open: (FilterGroup) -> Unit, reset: () -> Unit) {
+internal fun QuickFilters(
+    filters: CatalogSelection,
+    enabled: Boolean,
+    open: (FilterGroup) -> Unit,
+    reset: (() -> Unit)?
+) {
     Column {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (group in facets) {
                 val n = filters.selected(group).size
                 FilterChip(
                     selected = n > 0,
+                    enabled = enabled,
                     colors = chipColors(),
                     onClick = { open(group) },
                     shape = MaterialTheme.shapes.extraLarge,
@@ -96,67 +115,131 @@ internal fun QuickFilters(filters: CatalogSelection, open: (FilterGroup) -> Unit
             val ids = filters.periods.mapNotNull { periods[it] } + filters.types.mapNotNull { types[it] } +
                 listOfNotNull(R.string.catalog_drops.takeIf { filters.drops })
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Caption((filters.brands + ids.map { stringResource(it) }).joinToString(" · "), Modifier.weight(1f))
-                TextButton(onClick = reset) { Text(stringResource(R.string.catalog_reset)) }
+                val brands = filters.brands.map { filters.brandLabels[it] ?: stringResource(R.string.catalog_brand) }
+                Caption((brands + ids.map { stringResource(it) }).joinToString(" · "), Modifier.weight(1f))
+                TextButton(onClick = { reset?.invoke() }, enabled = reset != null) { Text(stringResource(R.string.catalog_reset)) }
+            }
+        }
+    }
+}
+
+// The sheet is bottom aligned. A count arriving during a tap must not move the chips.
+// Measure both localized labels at the available width, composing only the visible text.
+@Composable
+private fun CountSlot(first: String, second: String, style: TextStyle, content: @Composable () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    Box(
+        Modifier.layout { measurable, constraints ->
+            fun height(text: String) = measurer.measure(text, style, constraints = constraints).size.height
+            val child = measurable.measure(constraints.copy(minHeight = maxOf(height(first), height(second))))
+            layout(child.width, child.height) { child.place(0, 0) }
+        },
+        contentAlignment = Alignment.CenterStart
+    ) { content() }
+}
+
+@Composable
+internal fun FilterSheet(group: FilterGroup, state: ShopState, model: ShopViewModel) {
+    val draft = state.draft ?: return
+    val options = state.facets
+    val count = state.draftTotal
+    ShopSheet(stringResource(group.label), model::cancelFilters) {
+        for (facet in facets) {
+            if (group != FilterGroup.ALL && facet != group) continue
+            if (group == FilterGroup.ALL) SheetHeading(stringResource(facet.label))
+            FilterChoices(facet, draft, options, !state.waiting, model::preview)
+        }
+        if (group == FilterGroup.ALL) {
+            val enabled = !state.waiting && (draft.drops || options?.hasDrops == true)
+            Row(
+                Modifier.fillMaxWidth().toggleable(draft.drops, enabled = enabled, role = Role.Switch) {
+                    model.preview(draft.copy(drops = it))
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(R.string.catalog_drops), Modifier.weight(1f))
+                Switch(checked = draft.drops, onCheckedChange = null, enabled = enabled)
+            }
+        }
+        if (state.filterFailure != null) {
+            ShopNotice(state, { model.preview(draft) }, state.filterFailure)
+        } else {
+            val pending = stringResource(R.string.catalog_counting)
+            val empty = stringResource(R.string.shop_no_matches)
+            CountSlot(pending, empty, MaterialTheme.typography.bodyMedium) {
+                when (count) {
+                    null -> Caption(pending)
+                    0 -> Caption(empty)
+                    else -> Unit
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = model::cancelFilters) { Text(stringResource(R.string.editor_cancel)) }
+            TextButton(onClick = { model.preview(draft.replace(group, emptySet())) }, enabled = !state.waiting) {
+                Text(stringResource(R.string.catalog_reset))
+            }
+        }
+        Button(
+            onClick = model::applyFilters, enabled = count != null,
+            modifier = Modifier.fillMaxWidth().testTag("shop-apply")
+        ) {
+            val done = stringResource(R.string.catalog_done)
+            val results = stringResource(R.string.catalog_apply, maxOf(state.total, options?.total ?: 0))
+            CountSlot(done, results, LocalTextStyle.current) {
+                Text(if (count != null) stringResource(R.string.catalog_apply, count) else done)
             }
         }
     }
 }
 
 @Composable
-internal fun FilterSheet(
-    group: FilterGroup,
-    initial: CatalogSelection,
-    products: List<StoreProduct>,
-    query: String,
-    apply: (CatalogSelection) -> Unit,
-    close: () -> Unit
+private fun FilterChoices(
+    facet: FilterGroup,
+    draft: CatalogSelection,
+    options: StoreFilters?,
+    enabled: Boolean,
+    preview: (CatalogSelection) -> Unit
 ) {
-    var draft by remember(group, initial) { mutableStateOf(initial) }
-    val count = remember(products, query, draft) { filterProducts(products, query).count(draft::matches) }
-    ShopSheet(stringResource(group.label), close) {
-        for (facet in facets) {
-            if (group != FilterGroup.ALL && facet != group) continue
-            if (group == FilterGroup.ALL) SheetHeading(stringResource(facet.label))
-            val choices = when (facet) {
-                FilterGroup.BRAND -> products.map { it.brand }.distinct().sorted().associateWith { it }
-                FilterGroup.PERIOD -> periods.filterKeys { k -> products.any { it.replacement == k } }
-                    .mapValues { stringResource(it.value) }
-                FilterGroup.TYPE -> types.filterKeys { k -> products.any { k in it.lensTypes } }
-                    .mapValues { stringResource(it.value) }
-                FilterGroup.ALL -> emptyMap()
+    val selected = draft.selected(facet)
+    val choices = when (facet) {
+        FilterGroup.BRAND -> {
+            val fallback = stringResource(R.string.catalog_brand)
+            val labels = options?.brandOptions.orEmpty().associate { it.key to it.label }
+            // Keep missing selections removable. Same-name brands still have independent keys.
+            val combined = labels + selected.filterNot(labels::containsKey).associateWith {
+                draft.brandLabels[it] ?: fallback
             }
-            if (choices.isEmpty()) Caption(stringResource(R.string.shop_no_matches))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                choices.forEach { (key, label) ->
-                    val selected = draft.selected(facet)
-                    val picked = key in selected
-                    FilterChip(
-                        selected = picked,
-                        colors = chipColors(),
-                        onClick = { draft = draft.replace(facet, if (picked) selected - key else selected + key) },
-                        label = { Text(label) }, shape = MaterialTheme.shapes.extraLarge
-                    )
-                }
-            }
-            if (facet == FilterGroup.TYPE && choices.size > 1) Caption(stringResource(R.string.catalog_combine))
-        }
-        if (group == FilterGroup.ALL) {
-            Row(
-                Modifier.fillMaxWidth().toggleable(draft.drops, role = Role.Switch) { draft = draft.copy(drops = it) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.catalog_drops), Modifier.weight(1f))
-                Switch(checked = draft.drops, onCheckedChange = null)
+            val duplicates = combined.keys.groupBy { combined.getValue(it) }
+            combined.mapValues { (id, label) ->
+                val group = duplicates.getValue(label)
+                if (group.size == 1) label else "$label · ${group.indexOf(id) + 1}/${group.size}"
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onClick = { draft = draft.replace(group, emptySet()) }) {
-                Text(stringResource(R.string.catalog_reset))
-            }
-            Button(onClick = { apply(draft) }, enabled = count > 0, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.catalog_apply, count))
-            }
+        FilterGroup.PERIOD -> periods.filterKeys { it in selected || it in options?.frequencies.orEmpty() }
+            .mapValues { stringResource(it.value) }
+        FilterGroup.TYPE -> types.filterKeys { it in selected || it in options?.types.orEmpty() }
+            .mapValues { stringResource(it.value) }
+        FilterGroup.ALL -> emptyMap()
+    }
+    val atLimit = facet == FilterGroup.BRAND && selected.size >= StoreSearch.MAX_BRANDS
+    if (atLimit) Caption(stringResource(R.string.catalog_brand_limit, StoreSearch.MAX_BRANDS))
+    if (options != null && choices.isEmpty()) Caption(stringResource(R.string.shop_no_matches))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (key, label) ->
+            val picked = key in selected
+            FilterChip(
+                selected = picked,
+                enabled = enabled && (picked || !atLimit),
+                colors = chipColors(),
+                onClick = {
+                    val updated = if (picked) selected - key else selected + key
+                    preview(draft.replace(facet, updated, choices))
+                },
+                label = { Text(label) }, shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.testTag("shop-filter-${facet.name}-$key")
+            )
         }
     }
+    if (facet == FilterGroup.TYPE && choices.size > 1) Caption(stringResource(R.string.catalog_combine))
 }

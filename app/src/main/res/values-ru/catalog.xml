@@ -35,4 +35,13 @@
     <string name="catalog_stores">Сравнить магазины</string>
     <string name="catalog_save">Предпочитаемый размер упаковки</string>
     <string name="catalog_done">Готово</string>
+    <string name="catalog_search_privacy">Только MyLenses получает допустимые запросы. Не указывайте диоптрии.</string>
+    <string name="catalog_invalid_query">Запрос не отправлен. Введите марку или модель без диоптрий, до 80 символов.</string>
+    <string name="catalog_position_updated">Этой линзы больше нет в списке. Показан ближайший результат.</string>
+    <string name="catalog_previous">Показать предыдущие линзы</string>
+    <string name="catalog_next">Показать ещё линзы</string>
+    <string name="catalog_format_withdrawn">Этой упаковки больше нет в каталоге.</string>
+    <string name="catalog_counting">Подсчёт результатов…</string>
+    <string name="catalog_brand_limit">Можно выбрать до %1$d марок. Уберите одну, чтобы добавить другую.</string>
+    <string name="catalog_results">Результаты (%1$d)</string>
 </resources>

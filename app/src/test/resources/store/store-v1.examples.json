@@ -1,0 +1,367 @@
+{
+  "first": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "total": 2,
+    "count": 1,
+    "offset": 0,
+    "limit": 1,
+    "next_offset": 1,
+    "items": [
+      {
+        "id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+        "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+        "model_id": "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51",
+        "name": "Alba",
+        "brand": "Test",
+        "replacement": "monthly",
+        "optics": "spherical",
+        "options": [
+          {
+            "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+            "pack": 30,
+            "boxes": 1,
+            "sellers": 1,
+            "delivered_sellers": 1,
+            "aliases": [],
+            "best": {
+              "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+              "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+              "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+              "merchant": "1000Lenti",
+              "url": "https://www.1000lenti.it/alba-30-lenti/",
+              "allowed_domains": [
+                "www.1000lenti.it"
+              ],
+              "pack": 30,
+              "boxes": 1,
+              "lenses": 30,
+              "availability": "in_stock",
+              "amount_cents": 2000,
+              "shipping_cents": 299,
+              "total_cents": 2299,
+              "promotion": null,
+              "promotion_until": null,
+              "observed_at": "2026-12-18T08:00:01+00:00",
+              "verified_at": "2026-12-18T08:00:01+00:00",
+              "freshness": "green",
+              "green_until": "2026-12-19T08:00:01.000001+00:00",
+              "expires_at": "2026-12-20T08:00:01.000001+00:00",
+              "valid_until": "2026-12-19T08:00:01.000001+00:00",
+              "notice": "Verifica la tua gradazione sul sito del venditore."
+            },
+            "usual_cents": null
+          }
+        ]
+      }
+    ]
+  },
+  "second": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "total": 2,
+    "count": 1,
+    "offset": 1,
+    "limit": 1,
+    "next_offset": null,
+    "items": [
+      {
+        "id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "model_id": "8a4e62b0-25d8-4651-b79e-744c3cd75bb6",
+        "name": "Bora",
+        "brand": "Test",
+        "replacement": "monthly",
+        "optics": "spherical",
+        "options": [
+          {
+            "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+            "pack": 30,
+            "boxes": 1,
+            "sellers": 1,
+            "delivered_sellers": 1,
+            "aliases": [],
+            "best": {
+              "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+              "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+              "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+              "merchant": "1000Lenti",
+              "url": null,
+              "allowed_domains": [],
+              "pack": 30,
+              "boxes": 1,
+              "lenses": 30,
+              "availability": "in_stock",
+              "amount_cents": 2100,
+              "shipping_cents": 299,
+              "total_cents": 2399,
+              "promotion": null,
+              "promotion_until": null,
+              "observed_at": "2026-12-18T08:00:01+00:00",
+              "verified_at": "2026-12-18T08:00:01+00:00",
+              "freshness": "green",
+              "green_until": "2026-12-19T08:00:01.000001+00:00",
+              "expires_at": "2026-12-19T08:00:01.000001+00:00",
+              "valid_until": "2026-12-19T08:00:01.000001+00:00",
+              "notice": "Verifica la tua gradazione sul sito del venditore."
+            },
+            "usual_cents": null
+          }
+        ]
+      }
+    ]
+  },
+  "detail": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "product": {
+      "id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+      "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+      "model_id": "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51",
+      "name": "Alba",
+      "brand": "Test",
+      "replacement": "monthly",
+      "optics": "spherical",
+      "options": [
+        {
+          "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+          "pack": 30,
+          "boxes": 1,
+          "sellers": 1,
+          "delivered_sellers": 1,
+          "aliases": []
+        }
+      ]
+    }
+  },
+  "offers": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "product_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+    "sort": "total",
+    "total": 1,
+    "count": 1,
+    "offset": 0,
+    "limit": null,
+    "next_offset": null,
+    "items": [
+      {
+        "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+        "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+        "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+        "merchant": "1000Lenti",
+        "url": "https://www.1000lenti.it/alba-30-lenti/",
+        "allowed_domains": [
+          "www.1000lenti.it"
+        ],
+        "pack": 30,
+        "boxes": 1,
+        "lenses": 30,
+        "availability": "in_stock",
+        "amount_cents": 2000,
+        "shipping_cents": 299,
+        "total_cents": 2299,
+        "promotion": null,
+        "promotion_until": null,
+        "observed_at": "2026-12-18T08:00:01+00:00",
+        "verified_at": "2026-12-18T08:00:01+00:00",
+        "freshness": "green",
+        "green_until": "2026-12-19T08:00:01.000001+00:00",
+        "expires_at": "2026-12-20T08:00:01.000001+00:00",
+        "valid_until": "2026-12-19T08:00:01.000001+00:00",
+        "notice": "Verifica la tua gradazione sul sito del venditore.",
+        "price_history": [
+          {
+            "date": "2026-12-18",
+            "amount_cents": 2000,
+            "minimum_cents": 2000
+          }
+        ]
+      }
+    ]
+  },
+  "filters": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "brands": [
+      "Test"
+    ],
+    "formats": [
+      {
+        "pack": 30,
+        "boxes": 1
+      }
+    ],
+    "shops": [
+      {
+        "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+        "merchant": "1000Lenti"
+      }
+    ]
+  },
+  "deals": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "total": 0,
+    "count": 0,
+    "offset": 0,
+    "limit": 25,
+    "next_offset": null,
+    "items": [],
+    "sort": "value",
+    "profile": "balanced",
+    "evidence": "any"
+  },
+  "markets": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "items": [
+      {
+        "market": "IT",
+        "currency": "EUR",
+        "status": "ready"
+      }
+    ]
+  },
+  "interrupted": true,
+  "changed_page": {
+    "error": "catalog_changed"
+  },
+  "changed_detail": [
+    409,
+    {
+      "error": "catalog_changed"
+    }
+  ],
+  "changed_deals": [
+    409,
+    {
+      "error": "catalog_changed"
+    }
+  ],
+  "without_link": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "1edc3b39db7a0261b9676d7a9024cbb48f23524b58eea53ffd45c448c26d5146",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "ready",
+    "publishable": true,
+    "mode": "catalog",
+    "total": 2,
+    "count": 1,
+    "offset": 0,
+    "limit": 1,
+    "next_offset": 1,
+    "items": [
+      {
+        "id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+        "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+        "model_id": "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51",
+        "name": "Alba",
+        "brand": "Test",
+        "replacement": "monthly",
+        "optics": "spherical",
+        "options": [
+          {
+            "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+            "pack": 30,
+            "boxes": 1,
+            "sellers": 1,
+            "delivered_sellers": 1,
+            "aliases": [],
+            "best": {
+              "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+              "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+              "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+              "merchant": "1000Lenti",
+              "url": null,
+              "allowed_domains": [],
+              "pack": 30,
+              "boxes": 1,
+              "lenses": 30,
+              "availability": "in_stock",
+              "amount_cents": 2000,
+              "shipping_cents": 299,
+              "total_cents": 2299,
+              "promotion": null,
+              "promotion_until": null,
+              "observed_at": "2026-12-18T08:00:01+00:00",
+              "verified_at": "2026-12-18T08:00:01+00:00",
+              "freshness": "green",
+              "green_until": "2026-12-19T08:00:01.000001+00:00",
+              "expires_at": "2026-12-20T08:00:01.000001+00:00",
+              "valid_until": "2026-12-19T08:00:01.000001+00:00",
+              "notice": "Verifica la tua gradazione sul sito del venditore."
+            },
+            "usual_cents": null
+          }
+        ]
+      }
+    ]
+  },
+  "second_conflict": [
+    409,
+    {
+      "error": "catalog_changed"
+    }
+  ],
+  "empty": {
+    "market": "IT",
+    "currency": "EUR",
+    "revision": "fe273494780858d7a00f2258209a728b1256ce7fd9e6f46eac17227c6276fbc5",
+    "as_of": "2026-12-18T08:00:01+00:00",
+    "valid_until": "2026-12-19T00:00:00+00:00",
+    "status": "empty",
+    "publishable": true,
+    "mode": "catalog",
+    "total": 0,
+    "count": 0,
+    "offset": 0,
+    "limit": 1,
+    "next_offset": null,
+    "items": []
+  }
+}

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,13 +32,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPanel
-import sr.app.mylenses.utils.data.store.Availability
+import sr.app.mylenses.utils.data.store.Freshness
 import sr.app.mylenses.utils.data.store.StoreFormat
 import sr.app.mylenses.utils.data.store.StoreOffer
+import sr.app.mylenses.utils.data.store.StoreOption
 import sr.app.mylenses.utils.data.store.StoreProduct
 import java.math.BigDecimal
 import java.text.NumberFormat
-import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -49,6 +50,7 @@ internal fun ProductCard(
     product: StoreProduct,
     dropsOnly: Boolean,
     favorites: FavoriteControls,
+    canCompare: Boolean,
     onSave: () -> Unit,
     compare: (Comparison) -> Unit
 ) {
@@ -56,7 +58,9 @@ internal fun ProductCard(
     val controls = favorites.data
     IndacoPanel {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(R.string.shop_compare)) {
+            Modifier.fillMaxWidth().testTag("shop-product-${product.id}").clickable(
+                enabled = canCompare, role = Role.Button, onClickLabel = stringResource(R.string.shop_compare)
+            ) {
                 compare(product.select(option))
             }.padding(start = 14.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -84,10 +88,11 @@ internal fun ProductCard(
                         if (option.discounted) DropBadge()
                     }
                 }
-                if (dropsOnly) Caption(formatLabel(option.format))
+                option.best?.let { QuoteStatus(it) }
+                if (dropsOnly) Caption(formatLabel(option.format, product.options))
             }
             if (controls != null && !controls.failed) {
-                val saved = controls.entries.any { it.id == product.id }
+                val saved = controls.entries.any { it.resolve(listOf(product)) != null }
                 IconButton(onClick = onSave) {
                     Icon(
                         painterResource(if (saved) R.drawable.ic_indaco_saved else R.drawable.ic_indaco_save),
@@ -128,11 +133,12 @@ internal fun Caption(value: String, modifier: Modifier = Modifier) {
 internal fun sellerAction(offer: StoreOffer, model: ShopViewModel): (() -> Unit)? {
     val context = LocalContext.current
     if (model.sellerUrl(offer) == null) return null
-    return open@{
-        // Validate the active revision, access and seller again at the actual tap.
-        val url = model.sellerUrl(offer) ?: return@open
-        if (context.openSellerPage(url)) model.sellerOpened(offer)
-        else Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+    return {
+        model.openSeller(offer) { url ->
+            val opened = context.openSellerPage(url)
+            if (!opened) Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+            opened
+        }
     }
 }
 
@@ -154,10 +160,9 @@ internal fun Seller(offer: StoreOffer, model: ShopViewModel) {
         }
         val shipping = offer.shippingCents
         if (shipping == null) Caption(stringResource(R.string.shop_delivery_unknown, price(offer.amountCents)))
-        else Caption(if (shipping == 0L) stringResource(R.string.shop_delivery_free)
+        else Caption(if (shipping == 0L) price(offer.amountCents) + " · " + stringResource(R.string.shop_delivery_free)
             else stringResource(R.string.shop_delivery_paid, price(offer.amountCents), price(shipping)))
-        if (offer.availability == Availability.UNCONFIRMED) Caption(stringResource(R.string.shop_stock_unknown))
-        Caption(observed(offer))
+        QuoteStatus(offer)
     }
 }
 
@@ -166,22 +171,43 @@ internal fun unitLabel(offer: StoreOffer): String =
     stringResource(R.string.shop_unit, currency(requireNotNull(offer.deliveredUnitEur), 2))
 
 @Composable
-internal fun formatLabel(format: StoreFormat) = stringResource(
+internal fun formatLabel(format: StoreFormat, options: List<StoreOption> = emptyList()) = stringResource(
     R.string.shop_format,
     pluralStringResource(R.plurals.shop_boxes, format.boxes, format.boxes),
-    pluralStringResource(R.plurals.shop_lenses, format.pack, format.pack)
+    packLabel(format, options)
 )
 
 @Composable
-private fun observed(offer: StoreOffer): String {
+internal fun packLabel(format: StoreFormat, options: List<StoreOption>): String =
+    pluralStringResource(R.plurals.shop_lenses, format.pack, format.pack) + format.packSuffix(options)
+
+// Identical lens counts can refer to different formats. Keep numbers stable across quantity and rank changes.
+internal fun StoreFormat.packSuffix(options: List<StoreOption>): String {
+    val ids = options.filter { it.pack == pack }.map { it.formatId }.distinct().sorted()
+    if (ids.size < 2 || formatId !in ids) return ""
+    return " · ${ids.indexOf(formatId) + 1}/${ids.size}"
+}
+
+@Composable
+internal fun QuoteStatus(offer: StoreOffer) {
     val locale = LocalConfiguration.current.locales[0]
-    val date = if (offer.observedAt.length == 10) {
-        LocalDate.parse(offer.observedAt).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
-    } else {
-        val local = OffsetDateTime.parse(offer.observedAt).atZoneSameInstant(ZoneId.systemDefault())
-        local.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale))
+    val local = OffsetDateTime.parse(offer.verifiedAt).atZoneSameInstant(ZoneId.systemDefault())
+    val date = local.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale))
+    val current = offer.freshness == Freshness.GREEN
+    val status = stringResource(if (current) R.string.shop_price_current else R.string.shop_price_recheck)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(
+            modifier = Modifier.padding(top = 6.dp).size(9.dp),
+            shape = CircleShape,
+            color = if (current) {
+                if (dark) Color(0xFF9FEBC9) else Color(0xFF09684D)
+            } else {
+                if (dark) Color(0xFFFFDC86) else Color(0xFF936000)
+            }
+        ) {}
+        Caption(status + " · " + stringResource(R.string.shop_observed, date))
     }
-    return stringResource(R.string.shop_observed, date)
 }
 
 @Composable

@@ -35,4 +35,13 @@
     <string name="catalog_stores">Winkels vergelijken</string>
     <string name="catalog_save">Favoriete verpakkingsgrootte</string>
     <string name="catalog_done">Klaar</string>
+    <string name="catalog_search_privacy">Alleen MyLenses ontvangt geldige zoekopdrachten. Laat je sterkte weg.</string>
+    <string name="catalog_invalid_query">Zoekopdracht niet verzonden. Vul een merk of model zonder sterkte in, maximaal 80 tekens.</string>
+    <string name="catalog_position_updated">Deze lens staat niet meer in de lijst. Je ziet het dichtstbijzijnde resultaat.</string>
+    <string name="catalog_previous">Vorige lenzen tonen</string>
+    <string name="catalog_next">Meer lenzen tonen</string>
+    <string name="catalog_format_withdrawn">Deze verpakking staat niet meer in de catalogus.</string>
+    <string name="catalog_counting">Resultaten tellen…</string>
+    <string name="catalog_brand_limit">Je kunt maximaal %1$d merken selecteren. Verwijder er een om een ander toe te voegen.</string>
+    <string name="catalog_results">Resultaten (%1$d)</string>
 </resources>

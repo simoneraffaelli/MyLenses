@@ -33,6 +33,18 @@ class StoreAccessTest {
     private val config = FakeConfig()
 
     @Test
+    fun onlyExplicitRemoteTrueOnTheNewKeyOpensTheStore() {
+        assertEquals("store_v1_enabled", STORE_ENABLED)
+        val beta = mapOf("store_enabled" to "true")
+        assertFalse(storeAllowed(true, beta[STORE_ENABLED]))
+        for (invalid in listOf(null, "", "1", "True", "true ", "yes", "false")) {
+            assertFalse(storeAllowed(true, invalid))
+        }
+        assertFalse(storeAllowed(false, "true"))
+        assertTrue(storeAllowed(true, "true"))
+    }
+
+    @Test
     fun startsClosedRefreshesOnForegroundAndAppliesChangesWithoutAnotherFetch() = runTest {
         val gate = RemoteStoreAccess(backgroundScope, config)
         assertFalse(gate.enabled.value)
@@ -72,6 +84,7 @@ class StoreAccessTest {
         config.result = { pending.await() }
         gate.refresh()
         runCurrent()
+        assertFalse(gate.enabled.value)
         advanceTimeBy(10_001)
         pending.complete(true)
         runCurrent()

@@ -9,32 +9,48 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import sr.app.mylenses.utils.data.store.PRODUCT_ID
 import sr.app.mylenses.utils.data.store.StoreFormat
+import sr.app.mylenses.utils.data.store.StoreOption
 import sr.app.mylenses.utils.data.store.StoreProduct
 import java.io.IOException
 
-// The preferences file is local to this installation. Never persist a quote, link or stock count.
+// Internal DataStore schema, independent of the wire contract and separate from beta favorites.
+private const val FAVORITE_SCOPE = "v3-$SHOP_MARKET"
+internal const val FAVORITES_FILE = "shop-favorites-$FAVORITE_SCOPE.preferences_pb"
+
+// The preferences file is local to this installation. Never persist a quote, URL or stock count.
 @Serializable
 internal data class FavoriteFormat(
-    val id: String,
+    @SerialName("variant_id") val id: String,
     val name: String,
     val brand: String,
     val format: StoreFormat
 ) {
     init {
-        require(PRODUCT_ID.matches(id) && name.isNotBlank())
+        require(PRODUCT_ID.matches(id) && PRODUCT_ID.matches(format.formatId) && name.isNotBlank())
     }
 
-    val key get() = "$id/${format.pack}/${format.boxes}"
+    val key get() = "$id/${format.formatId}/${format.pack}/${format.boxes}"
+
+    // A redirect belongs to this revision only. Keep the saved ID intact if a merge is later undone.
+    fun match(product: StoreProduct): StoreOption? {
+        if (product.id != id || product.variantId != id) return null
+        val candidates = product.options.filter {
+            it.formatId == format.formatId || format.formatId in it.aliases
+        }
+        val exact = candidates.singleOrNull { it.boxes == format.boxes && it.pack == format.pack } ?: return null
+        return exact.takeIf { candidates.all { it.formatId == exact.formatId && it.pack == exact.pack } }
+    }
 
     fun resolve(products: List<StoreProduct>): Comparison? {
         val product = products.singleOrNull { it.id == id } ?: return null
-        if (product.options.none { it.pack == format.pack && it.boxes == format.boxes }) return null
-        return Comparison(product.id, product.name, format)
+        val option = match(product) ?: return null
+        return Comparison(product.id, product.name, option.format)
     }
 }
 
@@ -51,13 +67,15 @@ internal data class FavoriteList(
         }.sortedByDescending { it == linked }
     }
 
+    fun matching(product: StoreProduct, format: StoreFormat) = entries.filter { it.match(product)?.format == format }
+
     // Stocks are individual lenses across all products. There is no inferred model or prescription.
     fun lowStock(count: Int?) = linked?.takeIf { count != null && count in 0..2 }
 }
 
 internal class FavoritePreferences(private val store: DataStore<Preferences>) {
-    private val saved = stringSetPreferencesKey("formats-$SHOP_MARKET")
-    private val linked = stringPreferencesKey("linked-$SHOP_MARKET")
+    private val saved = stringSetPreferencesKey("formats-$FAVORITE_SCOPE")
+    private val linked = stringPreferencesKey("linked-$FAVORITE_SCOPE")
 
     private fun read(prefs: Preferences): FavoriteList {
         val entries = prefs[saved].orEmpty().mapNotNull { raw ->
