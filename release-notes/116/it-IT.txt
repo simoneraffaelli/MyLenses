@@ -1,0 +1,1 @@
+All’apertura del Negozio, la barra di ricerca e i filtri compaiono solo dopo la verifica della disponibilità. Durante una ricerca puoi continuare a scrivere mentre si caricano i risultati.
