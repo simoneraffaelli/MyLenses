@@ -35,4 +35,13 @@
     <string name="catalog_stores">Porównaj sklepy</string>
     <string name="catalog_save">Ulubiona wielkość opakowania</string>
     <string name="catalog_done">Gotowe</string>
+    <string name="catalog_search_privacy">Tylko MyLenses otrzymuje prawidłowe zapytania. Pomiń moc soczewek.</string>
+    <string name="catalog_invalid_query">Nie wysłano zapytania. Podaj markę lub model bez mocy soczewek, maksymalnie 80 znaków.</string>
+    <string name="catalog_position_updated">Tej soczewki nie ma już na liście. Wyświetlamy najbliższy wynik.</string>
+    <string name="catalog_previous">Pokaż poprzednie soczewki</string>
+    <string name="catalog_next">Pokaż więcej soczewek</string>
+    <string name="catalog_format_withdrawn">Tego opakowania nie ma już w katalogu.</string>
+    <string name="catalog_counting">Liczenie wyników…</string>
+    <string name="catalog_brand_limit">Możesz wybrać do %1$d marek. Usuń jedną, aby dodać inną.</string>
+    <string name="catalog_results">Wyniki (%1$d)</string>
 </resources>

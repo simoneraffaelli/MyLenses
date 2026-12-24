@@ -7,11 +7,11 @@ import kotlinx.serialization.json.jsonObject
 import java.time.Instant
 import java.util.UUID
 
-// Byte-for-byte examples from the approved CP12 OpenAPI 0.10.0 backend.
+// Shared Store v1 response bodies from the OpenAPI 1.0.0 backend.
 internal object StoreExamples {
     val now: Instant = Instant.parse("2026-12-18T08:01:00Z")
     val data = Json.parseToJsonElement(
-        checkNotNull(javaClass.getResourceAsStream("/store/store-v3.examples.json")).bufferedReader().use { it.readText() }
+        checkNotNull(javaClass.getResourceAsStream("/store/store-v1.examples.json")).bufferedReader().use { it.readText() }
     ).jsonObject
 
     fun body(name: String) = data.getValue(name).toString()

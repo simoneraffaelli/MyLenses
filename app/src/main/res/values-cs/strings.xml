@@ -142,7 +142,7 @@
     <string name="shop_search">Značka nebo model</string>
     <string name="shop_clear">Vymazat hledání</string>
     <string name="shop_loading">Ověřování cen…</string>
-    <string name="shop_no_matches">V načtených výsledcích se nic nenašlo.</string>
+    <string name="shop_no_matches">V katalogu nebyly nalezeny odpovídající čočky.</string>
     <string name="shop_compare">Porovnat ceny</string>
     <string name="shop_format">%1$s × %2$s</string>
     <string name="shop_unknown">Celková cena není k dispozici</string>

@@ -10,6 +10,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
+internal const val STORE_ENABLED = "store_v1_enabled"
+
+internal fun storeAllowed(remote: Boolean, value: String?) = remote && value == "true"
+
 internal interface StoreAccess {
     val enabled: StateFlow<Boolean>
     fun refresh()

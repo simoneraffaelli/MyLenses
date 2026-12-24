@@ -37,7 +37,32 @@ internal data class StoreContext(
     val expiresAt: Instant get() = instant(validUntil)
 }
 
-internal fun instant(value: String): Instant = OffsetDateTime.parse(value).toInstant()
+// A decoder runs synchronously. Share only exact timestamp parses within its
+// response, never clock decisions, prices, or validity across requests.
+internal class StoreTimes(private val parse: (String) -> Instant = { OffsetDateTime.parse(it).toInstant() }) {
+    private val current = ThreadLocal<MutableMap<String, Instant>>()
+
+    fun <T> scoped(decode: () -> T): T {
+        val outer = current.get()
+        current.set(HashMap())
+        try {
+            return decode()
+        } finally {
+            if (outer == null) current.remove() else current.set(outer)
+        }
+    }
+
+    fun read(text: String): Instant {
+        val times = current.get() ?: return parse(text)
+        times[text]?.let { return it }
+        val value = parse(text)
+        if (times.size < 64) times[text] = value
+        return value
+    }
+}
+
+internal val storeTimes = StoreTimes()
+internal fun instant(value: String): Instant = storeTimes.read(value)
 
 @Serializable
 internal data class StoreFormat(val pack: Int, val boxes: Int, @SerialName("format_id") val formatId: String) {
@@ -62,10 +87,22 @@ internal data class StoreShop(@SerialName("shop_id") val shopId: String, val mer
 }
 
 @Serializable
+internal data class StoreBrand(val key: String, val label: String) {
+    init {
+        require(key.matches(BRAND_KEY) && label.isNotBlank())
+    }
+}
+
+@Serializable
 internal data class StoreFilters(
     val brands: List<String>,
     val formats: List<StoreSize>,
-    val shops: List<StoreShop>
+    val shops: List<StoreShop>,
+    @SerialName("brand_options") val brandOptions: List<StoreBrand> = emptyList(),
+    val frequencies: List<String> = emptyList(),
+    val types: List<String> = emptyList(),
+    @SerialName("has_drops") val hasDrops: Boolean = false,
+    val total: Int = 0
 )
 
 @Serializable
@@ -79,7 +116,8 @@ internal data class StorePage<T>(
     @SerialName("product_id") val productId: String? = null,
     val sort: String? = null,
     val profile: String? = null,
-    val evidence: String? = null
+    val evidence: String? = null,
+    @SerialName("missing_ids") val missingIds: List<String>? = null
 ) {
     init {
         require(limit == null || limit in 1..100)
@@ -101,12 +139,14 @@ internal data class StoreProduct(
     @SerialName("variant_id") val variantId: String,
     @SerialName("model_id") val modelId: String,
     val replacement: String,
-    val optics: String
+    val optics: String,
+    @SerialName("brand_key") val brandKey: String? = null
 ) {
     val lensTypes get() = optics.split('+')
 
     init {
         require(id.matches(PRODUCT_ID) && variantId == id && modelId.matches(PRODUCT_ID))
+        require(brandKey == null || brandKey.matches(BRAND_KEY))
         require(name.isNotBlank() && brand.isNotBlank() && options.isNotEmpty())
         require(replacement in listOf("daily", "biweekly", "monthly", "quarterly", "annual"))
         require(optics in listOf("spherical", "toric", "multifocal", "toric+multifocal"))
@@ -114,7 +154,11 @@ internal data class StoreProduct(
         require(options.distinctBy { it.formatId to it.boxes }.size == options.size)
     }
 
-    fun withoutPrices() = copy(options = options.map { it.copy(best = null, usualCents = null) })
+    // Detail keeps the historic shape. brand_key belongs to catalog pages only.
+    fun withoutPrices() = copy(
+        brandKey = null,
+        options = options.map { it.copy(best = null, usualCents = null) }
+    )
 }
 
 @Serializable

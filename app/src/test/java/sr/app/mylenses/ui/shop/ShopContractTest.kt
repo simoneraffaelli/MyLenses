@@ -10,7 +10,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sr.app.mylenses.utils.data.store.CatalogExamples
+import sr.app.mylenses.utils.data.store.StoreFilters
 import sr.app.mylenses.utils.data.store.StoreDetail
+import sr.app.mylenses.utils.data.store.StoreSearch
 import sr.app.mylenses.utils.data.store.StoreError
 import sr.app.mylenses.utils.data.store.StoreExamples
 import sr.app.mylenses.utils.data.store.StoreExamples.body
@@ -28,36 +31,78 @@ class ShopContractTest {
     private val clock = Clock.fixed(StoreExamples.now, ZoneOffset.UTC)
     private val replies = ArrayDeque<StoreReply>()
     private val validators = mutableListOf<String?>()
+    private val views = mutableListOf<String?>()
     private val store = StoreRepository(
-        transport = { _, _, validator ->
+        transport = { key, _, validator ->
+            views += key.params["view"]
             validators += validator
             replies.removeFirst()
         },
         tokens = { "local" },
-        clock = clock
+        clock = clock,
+        elapsedMillis = { 1_000L }
     )
     private val source = object : ShopSource {
         override val mode = "catalog"
-        override suspend fun markets() = store.load(StoreRequest.markets())
+        override suspend fun markets(revision: String?) = store.load(StoreRequest.markets(revision))
         override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = store.load(request)
+        override suspend fun filters(request: StoreRequest<StoreFilters>) = store.load(request)
         override suspend fun detail(request: StoreRequest<StoreDetail>) = store.load(request)
         override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>) = store.load(request)
     }
 
-    private fun ok(text: String, tag: String? = null) = StoreReply(200, text, tag, ttlMillis = 60_000)
-    private fun renewed(tag: String) = StoreReply(304, etag = tag, ttlMillis = 9_000)
+    private fun ok(text: String, tag: String? = null) = StoreReply("1", 200, text, tag, ttlMillis = 30_000)
+    private fun renewed(tag: String) = StoreReply("1", 304, etag = tag, ttlMillis = 9_000)
     private fun read() = ShopRead(source, clock, { 1_000L })
 
     @Test
+    fun previousServiceCannotAuthorizeFilteredResultsEvenWithAnEmptySuccessfulReply() = runTest {
+        val market = ok(body("markets"))
+        val first = data.getValue("first").jsonObject
+        fun oldPage(empty: Boolean) = ok(JsonObject(first.toMutableMap().apply {
+            put("limit", JsonPrimitive(25))
+            put("total", JsonPrimitive(if (empty) 0 else 1))
+            put("count", JsonPrimitive(if (empty) 0 else 1))
+            put("next_offset", kotlinx.serialization.json.JsonNull)
+            if (empty) put("items", JsonArray(emptyList()))
+        }).toString())
+        val criteria = StoreSearch(drops = true)
+        suspend fun rejected(reason: StoreError, vararg responses: StoreReply) {
+            views.clear()
+            replies += market
+            replies.addAll(responses.toList())
+            try {
+                read().load(null, criteria)
+                throw AssertionError("Previous service accepted as catalog")
+            } catch (failure: ReadFailure) {
+                assertEquals(reason, failure.failure.reason)
+            }
+            assertTrue(replies.isEmpty())
+            assertEquals(listOf(null) + List(responses.size) { "catalog" }, views)
+        }
+        rejected(StoreError.INVALID_PARAMETERS, StoreReply("1", 400, """{"error":"invalid_parameters"}"""))
+        rejected(StoreError.INVALID_RESPONSE, oldPage(false))
+        rejected(StoreError.INVALID_RESPONSE, oldPage(true), ok(body("filters")))
+        rejected(StoreError.INVALID_RESPONSE, oldPage(true), ok(CatalogExamples.body("filters")))
+        replies.addAll(listOf(market, oldPage(true), ok(CatalogExamples.body("zero"))))
+        val current = read().load(null, criteria)
+        assertTrue(current.state.products.isEmpty() && current.state.context != null)
+        assertTrue(replies.isEmpty())
+    }
+
+    @Test
     fun fullReadCanOnlyRenewMatchingPagesAndWithdrawsLinksAfterAnOfferConflict() = runTest {
-        // CP12 examples separate the two products at limit=1. The shop requests 100 at a time.
+        // Store v1 examples separate the two products at limit=1. The catalog requests 25 at a time.
         val first = data.getValue("first").jsonObject
         val second = data.getValue("second").jsonObject
         val products = JsonObject(first.toMutableMap().apply {
-            put("limit", JsonPrimitive(100))
+            put("limit", JsonPrimitive(25))
             put("count", JsonPrimitive(2))
             put("next_offset", second.getValue("next_offset"))
-            put("items", JsonArray(first.getValue("items").jsonArray + second.getValue("items").jsonArray))
+            val rows = first.getValue("items").jsonArray + second.getValue("items").jsonArray
+            put("items", JsonArray(rows.map {
+                JsonObject(it.jsonObject + ("brand_key" to JsonPrimitive("cw5Dm_m0QxSfS9FO4t_6Uw")))
+            }))
         }).toString()
         val offers = body("offers").replace("\"limit\":null", "\"limit\":100")
         val market = ok(body("markets"))
@@ -70,13 +115,13 @@ class ShopContractTest {
         val selection = StoreExamples.alba.select(StoreExamples.small)
         val initial = read().load(selection)
         val secondRead = read().load(selection)
-        assertEquals(61_000L, initial.deadline)
+        assertEquals(31_000L, initial.deadline)
         assertEquals(10_000L, secondRead.deadline)
         assertEquals(initial.state, secondRead.state)
         assertEquals(StoreExamples.best.url, secondRead.state.offers.single().productUrl())
         assertEquals(listOf(null, productsTag, null, offersTag), validators.takeLast(4))
 
-        replies.addAll(renewal.dropLast(1) + StoreReply(409, body("changed_page")))
+        replies.addAll(renewal.dropLast(1) + StoreReply("1", 409, body("changed_page")))
         try {
             read().load(selection)
             throw AssertionError("A conflict cannot return the cached seller")

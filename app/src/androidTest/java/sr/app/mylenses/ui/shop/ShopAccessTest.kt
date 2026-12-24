@@ -7,10 +7,13 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
@@ -45,6 +48,10 @@ class ShopAccessTest {
     @get:Rule
     val compose = createComposeRule(ComposeUiTestConfig())
 
+    private fun ariaCard() = compose.onNodeWithText("Aria Daily").also {
+        compose.onNodeWithTag("shop-catalog").performScrollToNode(hasText("Aria Daily"))
+    }
+
     @Test
     fun remoteSwitchClosesAnOpenComparisonAndReopensWithoutStaleOffers() {
         val access = MutableStateFlow(false)
@@ -56,7 +63,7 @@ class ShopAccessTest {
         comingSoon.assertIsDisplayed()
         compose.onNodeWithText("Aria Daily").assertDoesNotExist()
         compose.runOnIdle { access.value = true }
-        compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
+        ariaCard().performScrollTo().performClick()
         compose.onNodeWithText("Iris").assertExists()
         compose.runOnIdle { access.value = false }
         comingSoon.assertIsDisplayed()
@@ -65,7 +72,7 @@ class ShopAccessTest {
             check(model.uiState.value.context == null)
             access.value = true
         }
-        compose.onNodeWithText("Aria Daily").assertExists()
+        ariaCard().assertExists()
         compose.onNodeWithText("Iris").assertDoesNotExist()
     }
 
@@ -73,14 +80,14 @@ class ShopAccessTest {
     fun pauseReplacesComparisonAndRetryReopensCatalog() {
         val source = object : ShopSource by AppShopSource {
             var paused = false
-            override suspend fun markets(): StoreResult<StoreMarkets> = if (paused) {
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> = if (paused) {
                 StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE)
-            } else AppShopSource.markets()
+            } else AppShopSource.markets(revision)
         }
         val model = ShopViewModel(source)
         val app = MyLensesApp.instance
         compose.setContent { IndacoScreen { ShopRoute(model) } }
-        compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
+        ariaCard().performScrollTo().performClick()
         compose.onNodeWithText("Iris").assertExists()
         compose.runOnIdle {
             source.paused = true
@@ -90,8 +97,8 @@ class ShopAccessTest {
         compose.onNodeWithText("Aria Daily").assertDoesNotExist()
         compose.onNodeWithText("Iris").assertDoesNotExist()
         compose.runOnIdle { source.paused = false }
-        compose.onNodeWithText(app.getString(R.string.shop_try)).performClick()
-        compose.onNodeWithText("Aria Daily").assertExists()
+        compose.onNodeWithText(app.getString(R.string.shop_try)).performScrollTo().performClick()
+        ariaCard().assertExists()
     }
 
     @Test
@@ -101,15 +108,15 @@ class ShopAccessTest {
         }
         val source = object : ShopSource by AppShopSource {
             var denied = false
-            override suspend fun markets(): StoreResult<StoreMarkets> =
-                if (denied) StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE) else AppShopSource.markets()
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> =
+                if (denied) StoreResult.Failure(StoreError.ANDROID_UNAVAILABLE) else AppShopSource.markets(revision)
         }
         val model = ShopViewModel(source)
         compose.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) { IndacoScreen { ShopRoute(model) } }
         }
-        compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
+        ariaCard().performScrollTo().performClick()
         compose.onNodeWithText("Iris").assertExists()
         compose.runOnIdle {
             owner.lifecycle.currentState = Lifecycle.State.STARTED
@@ -134,12 +141,12 @@ class ShopAccessTest {
         }
         val model = ShopViewModel(source)
         compose.setContent { IndacoScreen { ShopRoute(model) } }
-        compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
-        compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_changed)).assertIsDisplayed()
+        ariaCard().performScrollTo().performClick()
+        compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_changed)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Iris").assertDoesNotExist()
         compose.runOnIdle { check(source.attempts == 2) }
-        compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_try)).performClick()
-        compose.onNodeWithText("Aria Daily").assertExists()
+        compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_try)).performScrollTo().performClick()
+        ariaCard().assertExists()
     }
 
     @Test
@@ -150,14 +157,14 @@ class ShopAccessTest {
             override val mode = "catalog"
             @Volatile var marketsRead = 0
 
-            private fun <T> live(result: StoreResult<T>, ttl: Long = 60_000): StoreResult.Loaded<T> {
+            private fun <T> live(result: StoreResult<T>, ttl: Long = 30_000): StoreResult.Loaded<T> {
                 check(result is StoreResult.Loaded<T>)
                 return result.copy(context = result.context.copy(mode = mode, publishable = true), ttlMillis = ttl)
             }
 
-            override suspend fun markets(): StoreResult<StoreMarkets> {
+            override suspend fun markets(revision: String?): StoreResult<StoreMarkets> {
                 if (++marketsRead > 1) gate.await()
-                val checked = live(AppShopSource.markets())
+                val checked = live(AppShopSource.markets(revision))
                 return checked.copy(data = checked.data.copy(publishable = true))
             }
 
@@ -171,19 +178,24 @@ class ShopAccessTest {
         }
         val model = ShopViewModel(source, elapsedMillis = { elapsed })
         compose.setContent { IndacoScreen { ShopRoute(model) } }
-        compose.onNodeWithText("Aria Daily").performScrollTo().performClick()
+        ariaCard().performScrollTo().performClick()
         compose.onNodeWithText("Iris").assertExists()
         compose.waitUntil(8_000) { source.marketsRead == 2 }
         compose.runOnIdle {
             check(model.uiState.value.offers.isNotEmpty())
-            // The refresh is blocked. Advance the monotonic clock to the first deadline.
-            elapsed = 11_000
+            // Hold the clock one second before the 11 s deadline, including while drawing.
+            elapsed = 10_000
         }
         compose.waitUntil(8_000) { model.uiState.value.failure?.reason == StoreError.EXPIRED }
         gate.complete(Unit)
         compose.onNodeWithText("Aria Daily").assertDoesNotExist()
         compose.onNodeWithText("Iris").assertDoesNotExist()
-        compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_changed)).assertIsDisplayed()
+        compose.runOnIdle {
+            check(source.marketsRead == 2)
+            elapsed = 11_000
+            check(model.uiState.value.context == null)
+        }
+        compose.onNodeWithText(MyLensesApp.instance.getString(R.string.shop_changed)).performScrollTo().assertIsDisplayed()
     }
 
     @Test

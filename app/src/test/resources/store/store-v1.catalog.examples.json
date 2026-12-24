@@ -1,0 +1,1183 @@
+{
+  "contract": "1",
+  "cases": [
+    {
+      "name": "first",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "limit": "1"
+      },
+      "status": 200,
+      "response": "first"
+    },
+    {
+      "name": "next",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "limit": "1",
+        "offset": "1"
+      },
+      "status": 200,
+      "response": "second"
+    },
+    {
+      "name": "global",
+      "path": "/v1/store/filters",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464"
+      },
+      "status": 200,
+      "response": "filters"
+    },
+    {
+      "name": "preview_zero",
+      "path": "/v1/store/filters",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "q": "Bó",
+        "drops": "1"
+      },
+      "status": 200,
+      "response": "zero"
+    },
+    {
+      "name": "partial_terms",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "q": "Rà®   TE’st  bo+"
+      },
+      "status": 200,
+      "response": "selected"
+    },
+    {
+      "name": "multi_filter",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "q": "bor",
+        "brands": "yv7K_loQRbugxxRhq0w5kw,cw5Dm_m0QxSfS9FO4t_6Uw",
+        "frequencies": "daily,monthly",
+        "types": "spherical",
+        "pack": "30",
+        "boxes": "1"
+      },
+      "status": 200,
+      "response": "selected"
+    },
+    {
+      "name": "combined_types",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "types": "toric,multifocal"
+      },
+      "status": 200,
+      "response": "empty"
+    },
+    {
+      "name": "no_cross_field_match",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "q": "albatest"
+      },
+      "status": 200,
+      "response": "empty"
+    },
+    {
+      "name": "no_cross_field_match_reverse",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "q": "testbora"
+      },
+      "status": 200,
+      "response": "empty"
+    },
+    {
+      "name": "no_drop",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "drops": "1"
+      },
+      "status": 200,
+      "response": "empty"
+    },
+    {
+      "name": "anchor",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "anchor": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "limit": "1",
+        "offset": "0"
+      },
+      "status": 200,
+      "response": "second"
+    },
+    {
+      "name": "anchor_fallback",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "anchor": "48f45e3b-0358-44cb-a8fe-317e320d15da",
+        "limit": "1",
+        "offset": "999"
+      },
+      "status": 200,
+      "response": "second"
+    },
+    {
+      "name": "anchor_filtered",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "anchor": "fadc8305-d8bf-4807-acea-04eab67cd894",
+        "q": "bor",
+        "offset": "25"
+      },
+      "status": 200,
+      "response": "selected"
+    },
+    {
+      "name": "anchor_empty",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "anchor": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "q": "Cirro",
+        "offset": "25"
+      },
+      "status": 200,
+      "response": "empty"
+    },
+    {
+      "name": "batch_mixed",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed,48f45e3b-0358-44cb-a8fe-317e320d15da,fadc8305-d8bf-4807-acea-04eab67cd894"
+      },
+      "status": 200,
+      "response": "batch"
+    },
+    {
+      "name": "batch_visible",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed"
+      },
+      "status": 200,
+      "response": "found"
+    },
+    {
+      "name": "batch_hidden",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "48f45e3b-0358-44cb-a8fe-317e320d15da"
+      },
+      "status": 200,
+      "response": "absent"
+    },
+    {
+      "name": "stale_revision",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed"
+      },
+      "status": 409,
+      "response": "stale"
+    },
+    {
+      "name": "filters_unpinned",
+      "path": "/v1/store/filters",
+      "query": {
+        "market": "IT",
+        "view": "catalog"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "filters_paged",
+      "path": "/v1/store/filters",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "offset": "0"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "prices_required",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "unrecognized_view",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "other",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "historic_brand",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "brand": "Test"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "unknown_criterion",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "unrecognized": "1"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "invalid_frequency",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "frequencies": "annual"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "duplicate_type",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "types": "toric,toric"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "empty_element",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "types": "toric,,multifocal"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "brand_label",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "brands": "Test"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "duplicate_brand",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "brands": "cw5Dm_m0QxSfS9FO4t_6Uw,cw5Dm_m0QxSfS9FO4t_6Uw"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "noncanonical_key",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "brands": "cw5Dm_m0QxSfS9FO4t_6UB"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "invalid_drop",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "drops": "0"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "unsigned_page",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "offset": "25"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "anchor_unpinned",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "anchor": "fadc8305-d8bf-4807-acea-04eab67cd894"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "batch_unpinned",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "batch_anchor",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "anchor": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "batch_paged",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "limit": "1"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "batch_searched",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+        "q": "Bora"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "batch_duplicates",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed,7d4bb53a-0992-4b49-85cb-f74c42e8f3ed"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "uppercase_uuid",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "ids": "7D4BB53A-0992-4B49-85CB-F74C42E8F3ED"
+      },
+      "status": 400,
+      "response": "invalid"
+    },
+    {
+      "name": "invalid_search",
+      "path": "/v1/store/products",
+      "query": {
+        "market": "IT",
+        "view": "catalog",
+        "include": "prices",
+        "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+        "q": "Bora +2"
+      },
+      "status": 400,
+      "response": "invalid"
+    }
+  ],
+  "responses": {
+    "first": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 2,
+      "count": 1,
+      "offset": 0,
+      "limit": 1,
+      "next_offset": 1,
+      "items": [
+        {
+          "id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+          "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+          "model_id": "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51",
+          "name": "Alba",
+          "brand": "Test",
+          "replacement": "monthly",
+          "optics": "spherical",
+          "options": [
+            {
+              "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+              "pack": 30,
+              "boxes": 1,
+              "sellers": 1,
+              "delivered_sellers": 1,
+              "aliases": [],
+              "best": {
+                "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+                "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+                "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+                "merchant": "1000Lenti",
+                "url": "https://www.1000lenti.it/alba-30-lenti/",
+                "allowed_domains": [
+                  "www.1000lenti.it"
+                ],
+                "pack": 30,
+                "boxes": 1,
+                "lenses": 30,
+                "availability": "in_stock",
+                "amount_cents": 2000,
+                "shipping_cents": 299,
+                "total_cents": 2299,
+                "promotion": null,
+                "promotion_until": null,
+                "observed_at": "2026-12-18T08:00:01+00:00",
+                "verified_at": "2026-12-18T08:00:01+00:00",
+                "freshness": "green",
+                "green_until": "2026-12-19T08:00:01.000001+00:00",
+                "expires_at": "2026-12-20T08:00:01.000001+00:00",
+                "valid_until": "2026-12-19T08:00:01.000001+00:00",
+                "notice": "Verifica la tua gradazione sul sito del venditore."
+              },
+              "usual_cents": null
+            }
+          ],
+          "brand_key": "cw5Dm_m0QxSfS9FO4t_6Uw"
+        }
+      ]
+    },
+    "second": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 2,
+      "count": 1,
+      "offset": 1,
+      "limit": 1,
+      "next_offset": null,
+      "items": [
+        {
+          "id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "model_id": "8a4e62b0-25d8-4651-b79e-744c3cd75bb6",
+          "name": "Bora",
+          "brand": "Test",
+          "replacement": "monthly",
+          "optics": "spherical",
+          "options": [
+            {
+              "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+              "pack": 30,
+              "boxes": 1,
+              "sellers": 1,
+              "delivered_sellers": 1,
+              "aliases": [],
+              "best": {
+                "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+                "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+                "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+                "merchant": "1000Lenti",
+                "url": null,
+                "allowed_domains": [],
+                "pack": 30,
+                "boxes": 1,
+                "lenses": 30,
+                "availability": "in_stock",
+                "amount_cents": 2100,
+                "shipping_cents": 299,
+                "total_cents": 2399,
+                "promotion": null,
+                "promotion_until": null,
+                "observed_at": "2026-12-18T08:00:01+00:00",
+                "verified_at": "2026-12-18T08:00:01+00:00",
+                "freshness": "green",
+                "green_until": "2026-12-19T08:00:01.000001+00:00",
+                "expires_at": "2026-12-19T08:00:01.000001+00:00",
+                "valid_until": "2026-12-19T08:00:01.000001+00:00",
+                "notice": "Verifica la tua gradazione sul sito del venditore."
+              },
+              "usual_cents": null
+            }
+          ],
+          "brand_key": "cw5Dm_m0QxSfS9FO4t_6Uw"
+        }
+      ]
+    },
+    "selected": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 1,
+      "count": 1,
+      "offset": 0,
+      "limit": 25,
+      "next_offset": null,
+      "items": [
+        {
+          "id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "model_id": "8a4e62b0-25d8-4651-b79e-744c3cd75bb6",
+          "name": "Bora",
+          "brand": "Test",
+          "replacement": "monthly",
+          "optics": "spherical",
+          "options": [
+            {
+              "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+              "pack": 30,
+              "boxes": 1,
+              "sellers": 1,
+              "delivered_sellers": 1,
+              "aliases": [],
+              "best": {
+                "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+                "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+                "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+                "merchant": "1000Lenti",
+                "url": null,
+                "allowed_domains": [],
+                "pack": 30,
+                "boxes": 1,
+                "lenses": 30,
+                "availability": "in_stock",
+                "amount_cents": 2100,
+                "shipping_cents": 299,
+                "total_cents": 2399,
+                "promotion": null,
+                "promotion_until": null,
+                "observed_at": "2026-12-18T08:00:01+00:00",
+                "verified_at": "2026-12-18T08:00:01+00:00",
+                "freshness": "green",
+                "green_until": "2026-12-19T08:00:01.000001+00:00",
+                "expires_at": "2026-12-19T08:00:01.000001+00:00",
+                "valid_until": "2026-12-19T08:00:01.000001+00:00",
+                "notice": "Verifica la tua gradazione sul sito del venditore."
+              },
+              "usual_cents": null
+            }
+          ],
+          "brand_key": "cw5Dm_m0QxSfS9FO4t_6Uw"
+        }
+      ]
+    },
+    "empty": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 0,
+      "count": 0,
+      "offset": 0,
+      "limit": 25,
+      "next_offset": null,
+      "items": []
+    },
+    "filters": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "brands": [
+        "Test"
+      ],
+      "formats": [
+        {
+          "pack": 30,
+          "boxes": 1
+        }
+      ],
+      "shops": [
+        {
+          "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+          "merchant": "1000Lenti"
+        }
+      ],
+      "brand_options": [
+        {
+          "key": "cw5Dm_m0QxSfS9FO4t_6Uw",
+          "label": "Test"
+        }
+      ],
+      "frequencies": [
+        "monthly"
+      ],
+      "types": [
+        "spherical"
+      ],
+      "has_drops": false,
+      "total": 2
+    },
+    "zero": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "brands": [
+        "Test"
+      ],
+      "formats": [
+        {
+          "pack": 30,
+          "boxes": 1
+        }
+      ],
+      "shops": [
+        {
+          "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+          "merchant": "1000Lenti"
+        }
+      ],
+      "brand_options": [
+        {
+          "key": "cw5Dm_m0QxSfS9FO4t_6Uw",
+          "label": "Test"
+        }
+      ],
+      "frequencies": [
+        "monthly"
+      ],
+      "types": [
+        "spherical"
+      ],
+      "has_drops": false,
+      "total": 0
+    },
+    "batch": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 2,
+      "count": 2,
+      "offset": 0,
+      "limit": 25,
+      "next_offset": null,
+      "items": [
+        {
+          "id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "model_id": "8a4e62b0-25d8-4651-b79e-744c3cd75bb6",
+          "name": "Bora",
+          "brand": "Test",
+          "replacement": "monthly",
+          "optics": "spherical",
+          "options": [
+            {
+              "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+              "pack": 30,
+              "boxes": 1,
+              "sellers": 1,
+              "delivered_sellers": 1,
+              "aliases": [],
+              "best": {
+                "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+                "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+                "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+                "merchant": "1000Lenti",
+                "url": null,
+                "allowed_domains": [],
+                "pack": 30,
+                "boxes": 1,
+                "lenses": 30,
+                "availability": "in_stock",
+                "amount_cents": 2100,
+                "shipping_cents": 299,
+                "total_cents": 2399,
+                "promotion": null,
+                "promotion_until": null,
+                "observed_at": "2026-12-18T08:00:01+00:00",
+                "verified_at": "2026-12-18T08:00:01+00:00",
+                "freshness": "green",
+                "green_until": "2026-12-19T08:00:01.000001+00:00",
+                "expires_at": "2026-12-19T08:00:01.000001+00:00",
+                "valid_until": "2026-12-19T08:00:01.000001+00:00",
+                "notice": "Verifica la tua gradazione sul sito del venditore."
+              },
+              "usual_cents": null
+            }
+          ],
+          "brand_key": "cw5Dm_m0QxSfS9FO4t_6Uw"
+        },
+        {
+          "id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+          "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+          "model_id": "477d61cc-4d8a-4800-aa7c-79d8b5a5ff51",
+          "name": "Alba",
+          "brand": "Test",
+          "replacement": "monthly",
+          "optics": "spherical",
+          "options": [
+            {
+              "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+              "pack": 30,
+              "boxes": 1,
+              "sellers": 1,
+              "delivered_sellers": 1,
+              "aliases": [],
+              "best": {
+                "variant_id": "fadc8305-d8bf-4807-acea-04eab67cd894",
+                "format_id": "ed529d9b-3aa5-43ac-94c0-daa03421227c",
+                "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+                "merchant": "1000Lenti",
+                "url": "https://www.1000lenti.it/alba-30-lenti/",
+                "allowed_domains": [
+                  "www.1000lenti.it"
+                ],
+                "pack": 30,
+                "boxes": 1,
+                "lenses": 30,
+                "availability": "in_stock",
+                "amount_cents": 2000,
+                "shipping_cents": 299,
+                "total_cents": 2299,
+                "promotion": null,
+                "promotion_until": null,
+                "observed_at": "2026-12-18T08:00:01+00:00",
+                "verified_at": "2026-12-18T08:00:01+00:00",
+                "freshness": "green",
+                "green_until": "2026-12-19T08:00:01.000001+00:00",
+                "expires_at": "2026-12-20T08:00:01.000001+00:00",
+                "valid_until": "2026-12-19T08:00:01.000001+00:00",
+                "notice": "Verifica la tua gradazione sul sito del venditore."
+              },
+              "usual_cents": null
+            }
+          ],
+          "brand_key": "cw5Dm_m0QxSfS9FO4t_6Uw"
+        }
+      ],
+      "missing_ids": [
+        "48f45e3b-0358-44cb-a8fe-317e320d15da"
+      ]
+    },
+    "found": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 1,
+      "count": 1,
+      "offset": 0,
+      "limit": 25,
+      "next_offset": null,
+      "items": [
+        {
+          "id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+          "model_id": "8a4e62b0-25d8-4651-b79e-744c3cd75bb6",
+          "name": "Bora",
+          "brand": "Test",
+          "replacement": "monthly",
+          "optics": "spherical",
+          "options": [
+            {
+              "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+              "pack": 30,
+              "boxes": 1,
+              "sellers": 1,
+              "delivered_sellers": 1,
+              "aliases": [],
+              "best": {
+                "variant_id": "7d4bb53a-0992-4b49-85cb-f74c42e8f3ed",
+                "format_id": "e9de189d-f974-4c15-8b48-2faa565d14e5",
+                "shop_id": "76385e02-1faf-4b58-8976-b1f720685bb7",
+                "merchant": "1000Lenti",
+                "url": null,
+                "allowed_domains": [],
+                "pack": 30,
+                "boxes": 1,
+                "lenses": 30,
+                "availability": "in_stock",
+                "amount_cents": 2100,
+                "shipping_cents": 299,
+                "total_cents": 2399,
+                "promotion": null,
+                "promotion_until": null,
+                "observed_at": "2026-12-18T08:00:01+00:00",
+                "verified_at": "2026-12-18T08:00:01+00:00",
+                "freshness": "green",
+                "green_until": "2026-12-19T08:00:01.000001+00:00",
+                "expires_at": "2026-12-19T08:00:01.000001+00:00",
+                "valid_until": "2026-12-19T08:00:01.000001+00:00",
+                "notice": "Verifica la tua gradazione sul sito del venditore."
+              },
+              "usual_cents": null
+            }
+          ],
+          "brand_key": "cw5Dm_m0QxSfS9FO4t_6Uw"
+        }
+      ],
+      "missing_ids": []
+    },
+    "absent": {
+      "market": "IT",
+      "currency": "EUR",
+      "revision": "d49f28b1095bb18654625950a396c5b7c84ac210f1ad8adca7d4336419634464",
+      "as_of": "2026-12-18T08:00:01+00:00",
+      "valid_until": "2026-12-19T00:00:00+00:00",
+      "status": "ready",
+      "publishable": true,
+      "mode": "catalog",
+      "total": 0,
+      "count": 0,
+      "offset": 0,
+      "limit": 25,
+      "next_offset": null,
+      "items": [],
+      "missing_ids": [
+        "48f45e3b-0358-44cb-a8fe-317e320d15da"
+      ]
+    },
+    "invalid": {
+      "error": "invalid_parameters"
+    },
+    "stale": {
+      "error": "catalog_changed"
+    }
+  },
+  "search": {
+    "valid": [
+      {
+        "q": "  ",
+        "terms": []
+      },
+      {
+        "q": "TèST®  álBa™",
+        "terms": [
+          "test",
+          "alba"
+        ]
+      },
+      {
+        "q": "Tèst  Bó-ra+",
+        "terms": [
+          "test",
+          "bo",
+          "ra"
+        ]
+      },
+      {
+        "q": "L’Onda d'Alba",
+        "terms": [
+          "l",
+          "onda",
+          "d",
+          "alba"
+        ]
+      },
+      {
+        "q": "A&B / 1-Day (Plus)",
+        "terms": [
+          "a",
+          "b",
+          "1",
+          "day",
+          "plus"
+        ]
+      },
+      {
+        "q": "Nome-30",
+        "terms": [
+          "nome",
+          "30"
+        ]
+      },
+      {
+        "q": "Vision1+",
+        "terms": [
+          "vision1"
+        ]
+      },
+      {
+        "q": "Lenti 30",
+        "terms": [
+          "lenti",
+          "30"
+        ]
+      },
+      {
+        "q": "Bora 1 day",
+        "terms": [
+          "bora",
+          "1",
+          "day"
+        ]
+      },
+      {
+        "q": "Classe1 Spheric",
+        "terms": [
+          "classe1",
+          "spheric"
+        ]
+      },
+      {
+        "q": "Vìsta 30+",
+        "terms": [
+          "vista",
+          "30"
+        ]
+      },
+      {
+        "q": "Nome+30",
+        "terms": [
+          "nome",
+          "30"
+        ]
+      },
+      {
+        "q": "1-Day® 2+1",
+        "terms": [
+          "1",
+          "day",
+          "2",
+          "1"
+        ]
+      },
+      {
+        "q": "Alba, 30",
+        "terms": [
+          "alba",
+          "30"
+        ]
+      },
+      {
+        "q": "Straße",
+        "terms": [
+          "strasse"
+        ]
+      },
+      {
+        "q": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "terms": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      }
+    ],
+    "invalid": [
+      "",
+      "-",
+      "®™",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "+2",
+      "-2",
+      "Bora +2",
+      "Bora -2",
+      "1.25",
+      "Nome1,25",
+      "2 . 5",
+      "Alba 1 , 25",
+      "SPH",
+      "test cyl",
+      "PWR 3",
+      "asse",
+      "diottrie",
+      "diottria",
+      "Addizione",
+      "occhio destro",
+      "occhio sinistro",
+      "SPH2 CYL1 ASSE90",
+      "sph2cyl1asse90",
+      "SPH2",
+      "CYL1",
+      "PWR3",
+      "ASSE90",
+      "2diottrie",
+      "1diottria",
+      "2Dìottrìe",
+      "ÀSSE 90",
+      "cỳl  1",
+      "PWR２",
+      "Addizione2",
+      "occhio destro2",
+      "+.50",
+      "-,75",
+      "+.5",
+      "-.5",
+      "+,5",
+      "-,5",
+      "Bora + . 50",
+      "Alba - , 75",
+      "Alba+.50",
+      "Bora-,75",
+      ".5",
+      ",75",
+      "test #",
+      "Bora🙂"
+    ]
+  }
+}

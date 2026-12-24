@@ -42,18 +42,21 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+private val completeCatalogJson = Json { encodeDefaults = true }
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShopDenialTest {
     private val dispatcher = StandardTestDispatcher()
     private val time = dispatcher.scheduler
     private val clock = Clock.fixed(StoreExamples.now, ZoneOffset.UTC)
     private val large = StoreExamples.option(90, 4900)
-    private val product = StoreExamples.alba.copy(options = StoreExamples.alba.options + large)
+    private val product = StoreExamples.alba.copy(options = StoreExamples.alba.options + large,
+        brandKey = "cw5Dm_m0QxSfS9FO4t_6Uw")
     private val products = JsonObject(StoreExamples.data.getValue("first").jsonObject.toMutableMap().apply {
         put("total", JsonPrimitive(1))
-        put("limit", JsonPrimitive(100))
+        put("limit", JsonPrimitive(25))
         put("next_offset", JsonNull)
-        put("items", JsonArray(listOf(Json.encodeToJsonElement(product))))
+        put("items", JsonArray(listOf(completeCatalogJson.encodeToJsonElement(product))))
     }).toString()
     private val detail = JsonObject(StoreExamples.data.getValue("detail").jsonObject +
         ("product" to Json.encodeToJsonElement(product.withoutPrices()))).toString()
@@ -87,22 +90,22 @@ class ShopDenialTest {
             fun ok(text: String): StoreReply {
                 if (tag == expected) {
                     validated += key.endpoint
-                    return StoreReply(304, etag = expected, ttlMillis = 60_000)
+                    return StoreReply("1", 304, etag = expected, ttlMillis = 30_000)
                 }
-                return StoreReply(200, text.replace(StoreExamples.context.revision, revision), expected,
-                    ttlMillis = 60_000)
+                return StoreReply("1", 200, text.replace(StoreExamples.context.revision, revision), expected,
+                    ttlMillis = 30_000)
             }
             when {
                 key.endpoint == signals.peek()?.first -> {
                     val status = signals.remove().second
                     if (status == 409) revision = "f".repeat(64)
-                    StoreReply(status, if (status == 409) body("changed_page") else """{"error":"unauthorized"}""")
+                    StoreReply("1", status, if (status == 409) body("changed_page") else """{"error":"unauthorized"}""")
                 }
                 code != 0 && key.endpoint == target -> {
                     atTarget.countDown()
                     returnResponse.await()
                     validator = tag
-                    StoreReply(code, if (code == 409) body("changed_page") else """{"error":"android_unavailable"}""")
+                    StoreReply("1", code, if (code == 409) body("changed_page") else """{"error":"android_unavailable"}""")
                 }
                 key.endpoint == StoreEndpoint.MARKETS -> ok(body("markets"))
                 key.endpoint == StoreEndpoint.PRODUCTS -> ok(products)
@@ -119,11 +122,12 @@ class ShopDenialTest {
             }
             "synthetic"
         },
-        clock = clock
+        clock = clock,
+        elapsedMillis = { time.currentTime }
     )
     private val source = object : ShopSource {
         override val mode = "catalog"
-        override suspend fun markets() = store.load(StoreRequest.markets())
+        override suspend fun markets(revision: String?) = store.load(StoreRequest.markets(revision))
         override suspend fun products(request: StoreRequest<StorePage<StoreProduct>>) = store.load(request)
         override suspend fun detail(request: StoreRequest<StoreDetail>) = store.load(request)
         override suspend fun offers(request: StoreRequest<StorePage<StoreOffer>>) = store.load(request)
@@ -166,7 +170,7 @@ class ShopDenialTest {
     private fun deny(httpStatus: Int, endpoint: StoreEndpoint = StoreEndpoint.MARKETS, renew: Boolean = true) {
         target = endpoint
         code = httpStatus
-        if (renew) time.advanceTimeBy(50_000)
+        if (renew) time.advanceTimeBy(20_000)
         else {
             model.dismiss()
             model.compare(product.select(StoreExamples.small))
@@ -221,6 +225,22 @@ class ShopDenialTest {
     }
 
     @Test
+    fun aLinkCheckAndItsRestartShareOnlyOneCredentialRefresh() {
+        val offer = state.offers.single()
+        requests.clear()
+        resumeToken.complete(Unit)
+        signals.add(StoreEndpoint.MARKETS to 401)
+        signals.add(StoreEndpoint.PRODUCTS to 401)
+        model.openSeller(offer) { error("Denied before launch") }
+        pump { state.failure != null }
+        assertRetired()
+        assertEquals(StoreError.UNAUTHORIZED, state.failure?.reason)
+        assertEquals(1, tokens.count { it })
+        assertEquals(3, requests.count { it == StoreEndpoint.MARKETS })
+        assertEquals(1, requests.count { it == StoreEndpoint.PRODUCTS })
+    }
+
+    @Test
     fun firstUnauthorizedResponseClosesLinksWhileAppCheckIsBlocked() {
         val old = state.offers.single()
         deny(401)
@@ -252,7 +272,7 @@ class ShopDenialTest {
         resumeToken.complete(Unit)
         signals.add(StoreEndpoint.DETAIL to detailStatus)
         signals.add(StoreEndpoint.OFFERS to offersStatus)
-        time.advanceTimeBy(50_000)
+        time.advanceTimeBy(20_000)
         pump { signals.isEmpty() && (state.failure != null || state.offers.isNotEmpty()) }
 
         assertTrue(StoreEndpoint.PRODUCTS in validated)
@@ -262,7 +282,7 @@ class ShopDenialTest {
         assertEquals(StoreError.CATALOG_CHANGED, state.failure?.reason)
         assertRetired()
         assertNull(model.sellerUrl(old))
-        time.advanceTimeBy(60_000)
+        time.advanceTimeBy(30_000)
         time.runCurrent()
         assertRetired()
         assertEquals(2, requests.count { it == StoreEndpoint.PRODUCTS })
@@ -285,7 +305,7 @@ class ShopDenialTest {
         resumeToken.complete(Unit)
         signals.add(StoreEndpoint.MARKETS to 401)
         signals.add(StoreEndpoint.DETAIL to 409)
-        time.advanceTimeBy(50_000)
+        time.advanceTimeBy(20_000)
         pump { signals.isEmpty() && state.offers.isNotEmpty() }
         assertEquals(1, tokens.count { it })
         assertEquals(2, requests.count { it == StoreEndpoint.PRODUCTS })

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +50,7 @@ internal fun ProductCard(
     product: StoreProduct,
     dropsOnly: Boolean,
     favorites: FavoriteControls,
+    canCompare: Boolean,
     onSave: () -> Unit,
     compare: (Comparison) -> Unit
 ) {
@@ -56,7 +58,9 @@ internal fun ProductCard(
     val controls = favorites.data
     IndacoPanel {
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(R.string.shop_compare)) {
+            Modifier.fillMaxWidth().testTag("shop-product-${product.id}").clickable(
+                enabled = canCompare, role = Role.Button, onClickLabel = stringResource(R.string.shop_compare)
+            ) {
                 compare(product.select(option))
             }.padding(start = 14.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -129,11 +133,12 @@ internal fun Caption(value: String, modifier: Modifier = Modifier) {
 internal fun sellerAction(offer: StoreOffer, model: ShopViewModel): (() -> Unit)? {
     val context = LocalContext.current
     if (model.sellerUrl(offer) == null) return null
-    return open@{
-        // Validate the active revision, access and seller again at the actual tap.
-        val url = model.sellerUrl(offer) ?: return@open
-        if (context.openSellerPage(url)) model.sellerOpened(offer)
-        else Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+    return {
+        model.openSeller(offer) { url ->
+            val opened = context.openSellerPage(url)
+            if (!opened) Toast.makeText(context, R.string.shop_link_error, Toast.LENGTH_SHORT).show()
+            opened
+        }
     }
 }
 
