@@ -1,0 +1,1 @@
+When you open “New lenses” from the Store, the catalog stays visible in the background without showing the loading screen again.
