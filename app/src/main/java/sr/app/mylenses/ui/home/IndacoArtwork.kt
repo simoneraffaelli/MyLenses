@@ -19,148 +19,79 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import sr.app.mylenses.ui.motion.Artwork
 import sr.app.mylenses.ui.motion.HomeMotion
 import sr.app.mylenses.ui.motion.LocalMotion
 import sr.app.mylenses.ui.motion.MotionFrame
-import sr.app.mylenses.ui.motion.RibbonMesh
-import sr.app.mylenses.ui.motion.ribbonPose
 import sr.app.mylenses.ui.motion.motionTarget
 import sr.app.mylenses.ui.motion.motionTouch
 import sr.app.mylenses.ui.motion.waveHeight
 import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.sin
 
-private data class Fabric(
-    val tilt: Double, val turn: Double, val seed: Double,
-    val base: Color, val tint: Color, val shine: Color
-)
-
-private val fabrics = listOf(
-    Fabric(0.4, 0.74, 2.1, Color(0xFF6466FF), Color(0xFFB0C5FF), Color(0xFFE5FEFF)),
-    Fabric(2.35, 0.96, 4.2, Color(0xFF6743EE), Color(0xFFCDA3FF), Color(0xFFFFF3FF)),
-    Fabric(-0.94, 1.44, 0.2, Color(0xFF3654F5), Color(0xFF7FDFFF), Color(0xFFEAFFFF)),
-    Fabric(1.32, 1.82, 5.6, Color(0xFF6653E8), Color(0xFFAB97FF), Color(0xFFFCEFFF))
-)
-
-private data class Mist(val center: Offset, val radius: Float, val brush: Brush)
-
-// Project the four translucent fabrics once. A fixed resolution bounds the shared cache
-// to 4 × 320 × 320 × 4 bytes, independent of screen size and number of Home visits.
-private const val TextureEdge = 320
-private const val TextureScale = TextureEdge / 304f
-private val ribbonTextures by lazy { fabrics.map { renderRibbon(it) } }
-
-@Composable
-internal fun IndacoOrb(motion: HomeMotion, dark: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.motionTarget(motion, Artwork.Orb).motionTouch(motion, orb = true).drawWithCache {
-        val scale = size.minDimension / 384f
-        if (scale <= 0f) return@drawWithCache onDrawBehind {}
-        fun mist(x: Int, y: Int, radius: Int, color: Color, alpha: Float): Mist {
-            val center = Offset(x * scale, y * scale)
+// All six gradients rotate together. Composite them once per theme instead of
+// shading each overlapping pixel again on every frame.
+private fun orbGlow(dark: Boolean): ImageBitmap {
+    val image = ImageBitmap(384, 384)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(384f, 384f)) {
+        fun mist(x: Float, y: Float, radius: Float, color: Color, alpha: Float) {
+            val center = Offset(x, y)
             val brush = Brush.radialGradient(
                 0f to color.copy(alpha = alpha),
                 0.52f to color.copy(alpha = alpha * 0.74f),
                 0.78f to color.copy(alpha = alpha * 0.27f),
                 1f to color.copy(alpha = 0f),
-                center = center, radius = radius * scale
+                center = center, radius = radius
             )
-            return Mist(center, radius * scale, brush)
+            drawCircle(brush, radius, center, alpha = if (dark) 0.83f else 0.91f)
         }
-        val glow = listOf(
-            mist(192, 192, 185, Color(0xFF6375FD), 0.55f),
-            mist(192, 192, 137, Color(0xFF3338B4), 1f),
-            mist(205, 195, 114, Color(0xFF302BA6), 1f),
-            mist(219, 146, 101, Color(0xFF597BFF), 0.94f),
-            mist(123, 181, 96, Color(0xFF9967FF), 0.83f),
-            mist(175, 256, 97, Color(0xFF617AFF), 0.78f)
-        )
-        val ribbons = ribbonTextures
-        val unit = scale / TextureScale
-        val origin = Offset(-TextureEdge / 2f, -TextureEdge / 2f)
+        mist(192f, 192f, 185f, Color(0xFF6375FD), 0.55f)
+        mist(192f, 192f, 137f, Color(0xFF3338B4), 1f)
+        mist(205f, 195f, 114f, Color(0xFF302BA6), 1f)
+        mist(219f, 146f, 101f, Color(0xFF597BFF), 0.94f)
+        mist(123f, 181f, 96f, Color(0xFF9967FF), 0.83f)
+        mist(175f, 256f, 97f, Color(0xFF617AFF), 0.78f)
+    }
+    image.prepareToDraw()
+    return image
+}
+
+@Composable
+internal fun IndacoOrb(motion: HomeMotion, dark: Boolean, modifier: Modifier = Modifier) {
+    val seta = remember(motion) { SetaRenderer() }
+    val glow = remember(dark) { orbGlow(dark) }
+    Box(modifier.motionTarget(motion, Artwork.Orb).motionTouch(motion, orb = true).drawWithCache {
+        val unit = size.minDimension / 384f
+        if (unit <= 0f) return@drawWithCache onDrawBehind {}
         onDrawBehind {
-            val frame = motion.frame
+            val frame = motion.orbFrame
             val time = frame.seconds
-            val offsetX = size.width * (frame.roll * 0.021f + sin(time) * 0.0076f)
-            val offsetY = size.height * (frame.pitch * 0.0195f + (cos(time * 0.86f) - 1f) * 0.0112f)
-            val zoom = 1f + 0.028f * sin(time * 0.8f) + 0.06f * frame.pulse
-            translate(offsetX, offsetY) {
-                scale(zoom) {
-                    rotate((0.33f * sin(time * 0.455f + 0.46f) + frame.roll * 0.55f) * 57.29578f) {
-                        for (mist in glow) {
-                            drawCircle(mist.brush, mist.radius, mist.center, alpha = if (dark) 0.83f else 0.91f)
-                        }
+            val offsetX = size.width * (frame.roll * 0.021f + sin(time * 0.54).toFloat() * 0.005f)
+            val offsetY = size.height * (frame.pitch * 0.0195f + (cos(time * 0.56).toFloat() - 1f) * 0.007f)
+            val zoom = 1f + 0.017f * sin(time * 0.61).toFloat() + 0.052f * frame.lift
+            val mistAngle = 0.33 * sin(time * 0.26 + 0.46) + frame.roll * 0.35
+            val spin = 0.057 * time + 0.07 * sin(0.28 * time) + frame.roll * 0.15
+            translate(center.x + offsetX, center.y + offsetY) {
+                scale(unit * zoom, unit * zoom, Offset.Zero) {
+                    rotate(Math.toDegrees(mistAngle).toFloat(), Offset.Zero) {
+                        drawImage(glow, topLeft = Offset(-192f, -192f))
                     }
-                    translate(center.x, center.y) {
-                        for (i in fabrics.indices) {
-                            val fabric = fabrics[i]
-                            val pose = ribbonPose(fabric.tilt, fabric.turn, fabric.seed, frame)
-                            rotate(pose.degrees, Offset.Zero) {
-                                scale(unit * pose.width, unit * pose.height, Offset.Zero) {
-                                    drawImage(ribbons[i], topLeft = origin)
-                                }
-                            }
-                        }
+                    rotate(Math.toDegrees(spin).toFloat(), Offset.Zero) {
+                        drawIntoCanvas { seta.draw(it.nativeCanvas, frame) }
                     }
                 }
             }
         }
     })
-}
-
-private fun renderRibbon(fabric: Fabric): ImageBitmap = with(fabric) {
-    val scale = TextureScale
-    val mesh = RibbonMesh(turn, seed, scale)
-    val image = ImageBitmap(TextureEdge, TextureEdge)
-    val size = Size(TextureEdge.toFloat(), TextureEdge.toFloat())
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
-        val end = Offset(115f * scale, 0f)
-        val fill = Brush.linearGradient(
-            0f to tint.copy(alpha = 0.4f), 0.31f to base, 0.78f to tint, 1f to shine.copy(alpha = 0.73f),
-            start = -end, end = end
-        )
-        val edge = Brush.linearGradient(
-            0f to shine.copy(alpha = 0f), 0.44f to tint, 0.7f to shine, 1f to shine.copy(alpha = 0.2f),
-            start = -end, end = end
-        )
-        val path = Path()
-        val halo = Stroke(7f * scale)
-        translate(center.x, center.y) {
-            for (index in mesh.paths.indices) {
-                val last = RibbonMesh.LINES - 1
-                val k = index.toDouble() / last
-                val width = when (index) {
-                    0 -> 1.3f
-                    last -> 2.45f
-                    else -> 6.3f
-                }
-                val opacity = when (index) {
-                    0 -> 0.34f
-                    last -> 0.9f
-                    else -> (0.048 + 0.17 * k * k + 0.12 * k.pow(10)).toFloat()
-                }
-                val brush = if (index == 0 || index == last) edge else fill
-                val points = mesh.paths[index]
-                path.rewind()
-                path.moveTo(points[0], points[1])
-                for (p in 2 until points.size step 2) path.lineTo(points[p], points[p + 1])
-                path.close()
-                if (index == last) drawPath(path, brush, alpha = 0.24f, style = halo)
-                drawPath(path, brush, alpha = opacity, style = Stroke(width * scale, join = StrokeJoin.Round))
-            }
-        }
-    }
-    image.prepareToDraw()
-    image
 }
 
 // A pair may arrive from Room before its editor closes. Start both eyes together

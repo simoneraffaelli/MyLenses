@@ -32,7 +32,10 @@ internal class HomeMotion {
         private set
     var frame by mutableStateOf(MotionFrame())
         private set
+    var orbFrame by mutableStateOf(SetaFrame())
+        private set
     private val engine = MotionEngine()
+    private val seta = SetaMotion()
 
     fun visible(part: Artwork, shown: Boolean) {
         if (shown) visible.add(part) else visible.remove(part)
@@ -40,7 +43,8 @@ internal class HomeMotion {
     }
 
     fun touch(x: Float, y: Float, down: Boolean) {
-        engine.touch(x, y, down)
+        engine.touch(x, y)
+        if (down && Artwork.Orb in visible) seta.press()
     }
 
     fun release() {
@@ -61,7 +65,11 @@ internal class HomeMotion {
             while (currentCoroutineContext().isActive && inViewport) {
                 val now = nextFrame()
                 if (!inViewport) break
-                frame = engine.advance((now - last) * 1e-9f / policy.scale)
+                val nanos = now - last
+                frame = engine.advance(nanos * 1e-9f / policy.scale)
+                if (Artwork.Orb in visible) {
+                    seta.advance(nanos, policy.scale, engine.target)?.let { orbFrame = it }
+                }
                 last = now
             }
         } finally {

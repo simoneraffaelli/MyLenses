@@ -11,9 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import sr.app.mylenses.utils.preferences.MotionPreferences
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MotionEngineTest {
@@ -49,7 +46,7 @@ class MotionEngineTest {
     @Test
     fun touchWinsAndReleaseReturnsToTheLatestPhoneOrientation() {
         val engine = MotionEngine()
-        engine.touch(2f, -2f, true)
+        engine.touch(2f, -2f)
         engine.sensor = Tilt(-0.45f, 0.24f)
         repeat(150) { engine.advance(0.016f) }
         val held = engine.advance(0.016f)
@@ -79,38 +76,6 @@ class MotionEngineTest {
         }
         val moving = MotionFrame(1f, 0.65f)
         assertTrue(waveHeight(0.5f, 0f, false, 0, moving) < waveHeight(0.5f, 1f, false, 0, moving))
-    }
-
-    @Test
-    fun cachedFabricMatchesInitialProjectionAndStaysInsideTexture() {
-        for ((turn, seed) in listOf(0.74 to 2.1, 0.96 to 4.2, 1.44 to 0.2, 1.82 to 5.6)) {
-            val mesh = RibbonMesh(turn, seed, 1f)
-            val time = 0.46
-            val phase = seed + time
-            val pitch = turn + 0.29 * cos(phase * 0.82)
-            for (line in mesh.paths.indices) {
-                val path = mesh.paths[line]
-                assertTrue(path.all { it.isFinite() && abs(it) < 148f })
-                val w = 2.0 * line / (mesh.paths.size - 1) - 1.0
-                val wave = 0.44 * sin(phase) + 0.17 * cos(seed - time)
-                val bend = wave + 0.15 * sin(phase * 0.83) + w * (0.32 + 0.23 * sin(time * 0.61 + seed))
-                val r = 105 + 6 * cos(phase * 0.73 + seed) - 6 * sin(phase) + w * 6
-                val z = r * sin(bend)
-                val factor = 1.04 + 0.0012 * z * cos(pitch)
-                assertEquals(r * cos(bend) * factor, path[0].toDouble(), 0.0001)
-                assertEquals(-z * sin(pitch) * factor, path[1].toDouble(), 0.0001)
-            }
-            val initial = ribbonPose(0.4, turn, seed, MotionFrame())
-            assertEquals(1f, initial.width, 0f)
-            assertEquals(1f, initial.height, 0f)
-            for (t in 0..50) {
-                val frame = MotionFrame(t.toFloat(), -1f, 1f)
-                val pose = ribbonPose(0.4, turn, seed, frame)
-                assertTrue(pose.width in 0.8f..1.2f && pose.height in 0.5f..1.5f)
-                val angle = 0.4 + (time + t * 0.455) * 0.34 + 0.32 * sin(phase + t * 0.455) - 0.65
-                assertEquals(Math.toDegrees(angle), pose.degrees.toDouble(), 0.0001)
-            }
-        }
     }
 
     @Test

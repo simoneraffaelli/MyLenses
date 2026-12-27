@@ -1,6 +1,7 @@
 package sr.app.mylenses
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -52,6 +56,7 @@ import sr.app.mylenses.ui.home.CuriosityCard
 import sr.app.mylenses.ui.home.HomeLabels
 import sr.app.mylenses.ui.home.HomeScreen
 import sr.app.mylenses.ui.home.HomeUiState
+import sr.app.mylenses.ui.home.IndacoOrb
 import sr.app.mylenses.ui.home.rememberPairFill
 import sr.app.mylenses.ui.motion.Artwork
 import sr.app.mylenses.ui.motion.HomeMotion
@@ -136,6 +141,40 @@ class HomeScreenTest {
         assertTrue(covered > before + 0.2f)
         compose.runOnUiThread { state = Lifecycle.State.RESUMED }
         assertTrue(elapsedAfterFrames() > covered + 0.2f)
+    }
+
+    @Test
+    fun setaDrawsLightRespondsToTouchAndStopsWithAnimationsDisabled() {
+        compose.mainClock.autoAdvance = false
+        var enabled by mutableStateOf(true)
+        lateinit var motion: HomeMotion
+        compose.setContent {
+            CompositionLocalProvider(LocalMotion provides MotionPolicy(if (enabled) 1f else 0f)) {
+                motion = rememberHomeMotion()
+                IndacoOrb(motion, true, Modifier.size(200.dp).background(Color.Black).testTag("seta"))
+            }
+        }
+        val orb = compose.onNodeWithTag("seta")
+        compose.mainClock.advanceTimeBy(320)
+        orb.assertIsDisplayed().assertHasNoClickAction()
+        val pixels = orb.captureToImage().toPixelMap()
+        var highlights = 0
+        for (x in 0 until pixels.width step 2) for (y in 0 until pixels.height step 2) {
+            val pixel = pixels[x, y]
+            if (pixel.blue > 0.9f && pixel.green > 0.8f) highlights++
+        }
+        assertTrue("Missing luminous threads", highlights > 10)
+        orb.performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(160)
+        compose.runOnUiThread {
+            assertTrue(motion.orbFrame.lift > 0f)
+            assertTrue(motion.orbFrame.travel > motion.orbFrame.seconds)
+            enabled = false
+        }
+        compose.mainClock.advanceTimeBy(64)
+        val paused = compose.runOnUiThread { motion.orbFrame }
+        compose.mainClock.advanceTimeBy(320)
+        compose.runOnUiThread { assertEquals(paused, motion.orbFrame) }
     }
 
     @Test
