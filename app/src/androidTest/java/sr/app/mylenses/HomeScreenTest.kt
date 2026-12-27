@@ -1,7 +1,6 @@
 package sr.app.mylenses
 
 import android.content.res.Configuration
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -53,7 +52,6 @@ import sr.app.mylenses.ui.home.CuriosityCard
 import sr.app.mylenses.ui.home.HomeLabels
 import sr.app.mylenses.ui.home.HomeScreen
 import sr.app.mylenses.ui.home.HomeUiState
-import sr.app.mylenses.ui.home.formatHomeDate
 import sr.app.mylenses.ui.home.rememberPairFill
 import sr.app.mylenses.ui.motion.Artwork
 import sr.app.mylenses.ui.motion.HomeMotion
@@ -217,22 +215,21 @@ class HomeScreenTest {
         val pair = LensPair(lens(Type.Left), lens(Type.Right), true, 42L)
         var day by mutableStateOf(opened.plusDays(6).toLocalDate())
         compose.setContent {
-            IndacoScreen {
-                HomeScreen(
-                    HomeUiState(pair, 8), day, HomeLabels("Left", "Right", "Facts"),
-                    emptyList(), false, onSettings = {}, onStocks = {}, onAdd = {}, onEdit = { _, _ -> }
-                )
+            val config = Configuration(LocalConfiguration.current).apply { setLocale(Locale.US) }
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                IndacoScreen {
+                    HomeScreen(
+                        HomeUiState(pair, 8), day, HomeLabels("Left", "Right", "Facts"),
+                        emptyList(), false, onSettings = {}, onStocks = {}, onAdd = {}, onEdit = { _, _ -> }
+                    )
+                }
             }
         }
 
-        val locale = app.resources.configuration.locales[0]
-        val pattern = DateFormat.getBestDateTimePattern(locale, "MMMd")
-        val date17 = formatHomeDate(day.withDayOfMonth(17), pattern, locale)
-        val date18 = formatHomeDate(day.withDayOfMonth(18), pattern, locale)
-        val expires17 = app.getString(R.string.home_expires, date17)
-        val expires18 = app.getString(R.string.home_expires, date18)
-        val expired17 = app.getString(R.string.home_expired, date17)
-        val expired18 = app.getString(R.string.home_expired, date18)
+        val expires17 = app.getString(R.string.home_expires, "Dec 17")
+        val expires18 = app.getString(R.string.home_expires, "Dec 18")
+        val expired17 = app.getString(R.string.home_expired, "Dec 17")
+        val expired18 = app.getString(R.string.home_expired, "Dec 18")
         val today = app.getString(R.string.editor_expires_today)
         val single = if (first == Type.Left) R.string.home_left else R.string.home_right
 
