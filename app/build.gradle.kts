@@ -27,8 +27,8 @@ android {
         applicationId = "com.raffinato.contactlensreminder"
         minSdk = 28
         targetSdk = 37
-        versionCode = 118
-        versionName = "2.0.10"
+        versionCode = 119
+        versionName = "2.0.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
