@@ -72,13 +72,18 @@ class ShopNavigationTest {
                     val save = hasText(app.getString(R.string.editor_save_new)) and isEnabled()
                     ready && compose.onAllNodes(save).fetchSemanticsNodes().isNotEmpty()
                 }
-                if (label == shop) pressBack() else close.performClick()
+                if (label == shop) {
+                    compose.onNodeWithTag("shop-opening").assertDoesNotExist()
+                    compose.onNodeWithTag("shop-catalog").assertExists()
+                    pressBack()
+                } else close.performClick()
                 compose.waitUntil(10_000) {
                     var focused = false
                     scenario.onActivity { focused = it.hasWindowFocus() }
                     focused
                 }
                 tab.assertIsSelected()
+                if (label == shop) compose.onNodeWithTag("shop-catalog").assertIsDisplayed()
             }
             scenario.checkBackExits()
         }

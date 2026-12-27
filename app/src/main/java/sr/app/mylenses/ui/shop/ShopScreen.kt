@@ -48,7 +48,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import sr.app.mylenses.BuildConfig
@@ -61,19 +63,25 @@ import sr.app.mylenses.utils.data.store.StoreError
 import sr.app.mylenses.utils.data.store.StoreResult
 
 @Composable
-internal fun ShopDestination(access: StateFlow<Boolean>, model: @Composable () -> ShopViewModel) {
+internal fun ShopDestination(
+    access: StateFlow<Boolean>,
+    host: LifecycleOwner = LocalLifecycleOwner.current,
+    model: @Composable () -> ShopViewModel
+) {
     val enabled by access.collectAsStateWithLifecycle()
     // Keep creation lazy. Removing ShopRoute disposes its lifecycle effect and cancels all reads.
-    if (enabled) ShopRoute(model()) else ShopScreen(message = stringResource(R.string.shop_coming_soon))
+    if (enabled) ShopRoute(model(), host) else ShopScreen(message = stringResource(R.string.shop_coming_soon))
 }
 
 @Composable
 internal fun ShopRoute(
     model: ShopViewModel,
+    host: LifecycleOwner = LocalLifecycleOwner.current,
     controls: @Composable () -> FavoriteControls = { favoriteControls() }
 ) {
     val state by model.uiState.collectAsState()
-    LifecycleResumeEffect(model) {
+    // Navigation pauses the scene under the lens editor, but the host and catalog stay visible.
+    LifecycleResumeEffect(model, lifecycleOwner = host) {
         model.start()
         onPauseOrDispose { model.stop() }
     }
