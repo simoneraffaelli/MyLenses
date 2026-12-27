@@ -4,7 +4,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -157,13 +157,18 @@ class ShopDenialTest {
 
     @After
     fun finish() {
-        model.stop()
-        returnResponse.complete(Unit)
-        resumeToken.complete(Unit)
-        model.viewModelScope.cancel()
-        time.runCurrent()
-        Dispatchers.resetMain()
-        Timber.uproot(warning)
+        try {
+            model.stop()
+            returnResponse.complete(Unit)
+            resumeToken.complete(Unit)
+            // Cancelled IO reads can still dispatch back to Main after a single runCurrent().
+            val job = model.viewModelScope.coroutineContext.job
+            job.cancel()
+            pump { job.isCompleted }
+        } finally {
+            Dispatchers.resetMain()
+            Timber.uproot(warning)
+        }
     }
 
     // Stop main after the repository has received the refusal, before the read continuation resumes.
