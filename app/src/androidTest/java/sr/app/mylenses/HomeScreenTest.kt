@@ -204,6 +204,53 @@ class HomeScreenTest {
     }
 
     @Test
+    fun summaryTracksBothExpiriesWhenLeftExpiresFirst() = checkStaggeredExpiries(Type.Left)
+
+    @Test
+    fun summaryTracksBothExpiriesWhenRightExpiresFirst() = checkStaggeredExpiries(Type.Right)
+
+    private fun checkStaggeredExpiries(first: Type) {
+        val opened = DateTime(2026, 12, 10, 8, 0, DateTimeZone.UTC)
+        fun lens(eye: Type) = Lens(eye, Duration.weekly, if (eye == first) opened else opened.plusDays(1))
+        val pair = LensPair(lens(Type.Left), lens(Type.Right), true, 42L)
+        var day by mutableStateOf(opened.plusDays(6).toLocalDate())
+        compose.setContent {
+            val config = Configuration(LocalConfiguration.current).apply { setLocale(Locale.US) }
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                IndacoScreen {
+                    HomeScreen(
+                        HomeUiState(pair, 8), day, HomeLabels("Left", "Right", "Facts"),
+                        emptyList(), false, onSettings = {}, onStocks = {}, onAdd = {}, onEdit = { _, _ -> }
+                    )
+                }
+            }
+        }
+
+        val expires17 = app.getString(R.string.home_expires, "Dec 17")
+        val expires18 = app.getString(R.string.home_expires, "Dec 18")
+        val expired17 = app.getString(R.string.home_expired, "Dec 17")
+        val expired18 = app.getString(R.string.home_expired, "Dec 18")
+        val today = app.getString(R.string.editor_expires_today)
+        val single = if (first == Type.Left) R.string.home_left else R.string.home_right
+
+        fun checkDay(date: Int, caption: Int, title: Int, detail: Int, earlier: String, later: String) {
+            compose.runOnIdle { day = day.withDayOfMonth(date) }
+            compose.onNode(
+                hasText(app.getString(caption)) and hasText(app.getString(title)) and hasText(app.getString(detail))
+            ).assertExists()
+            compose.onNode(hasText("Left") and hasText(if (first == Type.Left) earlier else later)).assertExists()
+            compose.onNode(hasText("Right") and hasText(if (first == Type.Right) earlier else later)).assertExists()
+        }
+
+        checkDay(16, R.string.home_next, R.string.home_tomorrow, single, expires17, expires18)
+        checkDay(17, R.string.home_next, R.string.editor_today, single, today, expires18)
+        checkDay(18, R.string.home_your_lenses, R.string.home_replace, R.string.home_both, expired17, today)
+        for (date in listOf(19, 27)) {
+            checkDay(date, R.string.home_late, R.string.home_replace, R.string.home_both, expired17, expired18)
+        }
+    }
+
+    @Test
     fun onlyPencilsEditAndChangingTheDayRefreshesBothCards() {
         val opened = DateTime(2026, 12, 10, 8, 0, DateTimeZone.UTC)
         val pair = LensPair(

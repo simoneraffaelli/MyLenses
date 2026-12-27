@@ -2,6 +2,7 @@ package sr.app.mylenses.ui.home
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -46,6 +47,58 @@ class HomeReadingsTest {
         assertEquals(0, late.left.days)
         assertEquals(0f, late.left.level, 0f)
         assertEquals(356, late.right.days)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun bothEyesNeedChangingFromTheSecondExpiryEvenWhenTheDatesDiffer() = runTest {
+        val beforeMidnight = DateTime(2026, 12, 17, 23, 59, DateTimeZone.UTC)
+        val days = calendarDays { beforeMidnight.plus(testScheduler.currentTime) }.take(3).toList()
+        assertEquals(listOf(17, 18, 19), days.map { it.dayOfMonth })
+        for (first in listOf(Type.Left, Type.Right)) {
+            val pair = LensPair(
+                Lens(Type.Left, Duration.weekly, if (first == Type.Left) opening else opening.plusDays(1)),
+                Lens(Type.Right, Duration.weekly, if (first == Type.Right) opening else opening.plusDays(1)),
+                true
+            )
+            val readings = days.map { HomeReadings(pair, it) }
+            assertEquals(listOf(first, null, null), readings.map { it.singleEye })
+            assertEquals(listOf(false, true, false), readings.map { it.hasOverdueAndDueToday })
+        }
+    }
+
+    @Test
+    fun summaryAndCardsFollowLocalExpiryDatesAcrossCalendarBoundaries() {
+        fun verify(day: LocalDate, offsets: IntRange, left: Duration, right: Duration) {
+            val noon = day.toDateTimeAtStartOfDay(DateTimeZone.forID("Europe/Rome")).withHourOfDay(12)
+            for (leftOffset in offsets) for (rightOffset in offsets) {
+                val pair = LensPair(
+                    Lens(Type.Left, left, noon.plusDays(leftOffset - left.days)),
+                    Lens(Type.Right, right, noon.plusDays(rightOffset - right.days)),
+                    true
+                )
+                val readings = HomeReadings(pair, day)
+                val case = "today=$day left=$leftOffset right=$rightOffset"
+                val leftDays = leftOffset.coerceAtLeast(0)
+                val rightDays = rightOffset.coerceAtLeast(0)
+                val expectedEye = when {
+                    leftDays < rightDays -> Type.Left
+                    rightDays < leftDays -> Type.Right
+                    else -> null
+                }
+                assertEquals(case, expectedEye, readings.singleEye)
+                val mixed = (leftOffset < 0 && rightOffset == 0) || (rightOffset < 0 && leftOffset == 0)
+                assertEquals(case, mixed, readings.hasOverdueAndDueToday)
+                assertEquals(case, minOf(leftOffset, rightOffset), readings.untilChange)
+                assertEquals(case, leftDays, readings.left.days)
+                assertEquals(case, rightDays, readings.right.days)
+            }
+        }
+
+        verify(LocalDate(2026, 12, 27), -30..30, Duration.monthly, Duration.monthly)
+        for (day in listOf("2027-01-01", "2027-03-28", "2027-10-31", "2028-02-29")) {
+            verify(LocalDate.parse(day), -6..6, Duration.weekly, Duration.annual)
+        }
     }
 
     @Test
