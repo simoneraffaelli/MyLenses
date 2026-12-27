@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
@@ -58,7 +59,8 @@ internal fun MyLensesNavigation() {
     val top = navigator.current
     val focused = LocalWindowInfo.current.isWindowFocused
     val switches by MyLensesApp.instance.switches.collectAsStateWithLifecycle()
-    val hostState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val host = LocalLifecycleOwner.current
+    val hostState by host.lifecycle.currentStateAsState()
     // A Material sheet takes window focus while the activity and the source tab stay visible.
     val visible = hostState == Lifecycle.State.RESUMED && (focused || top is Route.Sheet)
     val motion = motionPolicy(switches?.motion, systemMotionScale(), visible)
@@ -77,7 +79,7 @@ internal fun MyLensesNavigation() {
                     rememberViewModelStoreNavEntryDecorator()
                 ),
                 sceneStrategies = listOf(IndacoSceneStrategy),
-                entryProvider = { key -> navigator.entry(key as Route) }
+                entryProvider = { key -> navigator.entry(key as Route, host) }
             )
         }
     }
@@ -93,7 +95,7 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.pageSlide(enabled: Boo
     return slideIntoContainer(direction, tween(210)) togetherWith slideOutOfContainer(direction, tween(210))
 }
 
-private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
+private fun IndacoNavigator.entry(route: Route, host: LifecycleOwner): NavEntry<NavKey> {
     val sheet = route as? Route.Sheet
     val tab = route.tab
     return NavEntry<NavKey>(
@@ -118,7 +120,7 @@ private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
                     durationName = { durations[it.ordinal] }
                 )
             }
-            Route.Shop -> ShopDestination(MyLensesApp.instance.storeAccess.enabled) {
+            Route.Shop -> ShopDestination(MyLensesApp.instance.storeAccess.enabled, host) {
                 viewModel(factory = screenViewModels)
             }
             Route.Settings -> SettingsRoute(back)
