@@ -1,0 +1,5 @@
+Nella nuova schermata iniziale vedi quanti giorni restano per ciascuna lente e quante lenti hai di scorta.
+
+Puoi impostare date di apertura e durate diverse per i due occhi. Scegli l’orario del promemoria e, se le lenti scadono insieme, ricevi un solo avviso.
+
+Nelle statistiche trovi il riepilogo degli ultimi 90 giorni. Nelle impostazioni puoi scegliere il tema chiaro o scuro e personalizzare le animazioni.
