@@ -12,9 +12,12 @@ internal class HomeReadings(pair: LensPair, today: LocalDate) {
     val left = pair.leftLens.reading(today)
     val right = pair.rightLens.reading(today)
     val next = minOf(left.expiry, right.expiry)
+    private val latestExpiry = maxOf(left.expiry, right.expiry)
     // The existing daysLeft is clamped. Use the actual date to distinguish today from overdue.
     val untilChange = Days.daysBetween(today, next).days
+    val hasOverdueAndDueToday = next < today && latestExpiry == today
     val singleEye = when {
+        latestExpiry <= today -> null
         left.expiry < right.expiry -> Type.Left
         right.expiry < left.expiry -> Type.Right
         else -> null

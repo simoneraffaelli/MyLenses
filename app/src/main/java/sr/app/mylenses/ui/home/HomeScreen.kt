@@ -127,7 +127,7 @@ private fun Summary(
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val caption = when {
-        loading || readings == null -> R.string.home_your_lenses
+        loading || readings == null || readings.hasOverdueAndDueToday -> R.string.home_your_lenses
         readings.untilChange < 0 -> R.string.home_late
         else -> R.string.home_next
     }
