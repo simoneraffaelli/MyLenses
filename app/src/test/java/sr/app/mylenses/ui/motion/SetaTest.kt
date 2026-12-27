@@ -7,6 +7,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class SetaTest {
     @Test
@@ -61,20 +62,52 @@ class SetaTest {
     }
 
     @Test
+    fun pairsDriftThroughTheOriginalHighlightsWithoutFlashingAtTheLoop() {
+        val mesh = SetaMesh(26361)
+        val initial = listOf(0x55ecff, 0xedabff, 0x95c7ff, 0xbbabff, 0xa3e6ff)
+        fun tint(id: Int) = mesh.trails[id].colors[0] and 0xffffff
+        val seen = List(5) { mutableSetOf<Int>() }
+        val previous = initial.toMutableList()
+        var peakAlpha = 0
+        for (tick in 0..1125) {
+            val seconds = tick * 0.02
+            mesh.update(SetaFrame(seconds, seconds))
+            for (pair in initial.indices) {
+                val color = tint(pair * 2)
+                assertEquals(color, tint(pair * 2 + 1))
+                assertEquals(255, color and 255)
+                for (shift in listOf(16, 8)) {
+                    val channel = (color ushr shift) and 255
+                    assertTrue(abs(((previous[pair] ushr shift) and 255) - channel) <= 1)
+                }
+                previous[pair] = color
+                if (tick % 225 == 0) seen[pair].add(color)
+            }
+            for (trail in mesh.trails) {
+                peakAlpha = maxOf(peakAlpha, trail.colors.maxOf { it ushr 24 })
+            }
+        }
+        // 80% opacity on the foremost leader (0.92 gain), rounded to 8 bits.
+        assertEquals(188, peakAlpha)
+        assertEquals(initial, previous)
+        for (colors in seen) assertEquals(initial.toSet(), colors)
+    }
+
+    @Test
     fun refreshRateDoesNotSpeedUpSetaOrMultiplyIdleDraws() {
         for (hz in listOf(60, 90, 120, 144)) {
             val motion = SetaMotion()
             val dt = 1_000_000_000L / hz
             val idle = List(hz) { motion.advance(dt, 1f, Tilt()) }.filterNotNull()
             assertEquals(30, idle.size)
-            assertEquals(1.0, idle.last().travel, 0.001)
+            assertEquals(0.60, idle.last().travel, 0.001)
             motion.press()
             val touch = List(hz / 2) { motion.advance(dt, 1f, Tilt(0.5f)) }.filterNotNull()
             assertEquals(30, touch.size)
             assertTrue(touch.last().roll in 0.35f..0.51f)
             assertTrue(touch.last().lift > 0f)
             assertTrue(touch.last().travel > touch.last().seconds)
-            assertEquals(1.5, touch.last().seconds, 0.001)
+            assertEquals(0.90, touch.last().seconds, 0.001)
         }
     }
 
@@ -90,7 +123,7 @@ class SetaTest {
             when (++ticks) {
                 42 -> {
                     saved = home.orbFrame
-                    assertEquals(0.2, saved.seconds, 0.001)
+                    assertEquals(0.12, saved.seconds, 0.001)
                     home.visible(Artwork.Orb, false)
                 }
                 142 -> {
@@ -102,6 +135,6 @@ class SetaTest {
             }
             ticks * 10_000_000L
         }
-        assertEquals(0.25, home.orbFrame.seconds, 0.001)
+        assertEquals(0.15, home.orbFrame.seconds, 0.001)
     }
 }

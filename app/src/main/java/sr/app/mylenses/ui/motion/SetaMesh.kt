@@ -40,6 +40,7 @@ internal class SetaMesh(private val seed: Int) {
             val gap = 333 + 43 * sin(s * (0.39 + 0.031 * i) + i * 2.31) + 19 * wander(s * 0.18, seed + 71 + i * 734)
             val route = streams[i]
             route.prepare(head)
+            val tint = tint(i, frame.seconds)
             for (j in 0..1) {
                 val start = if (j == 0) head else head - gap
                 val length = if (j == 0) 366 + 13 * sin(0.42 * s + i) else 323 + 14 * cos(0.38 * s - 2.6 * i)
@@ -51,7 +52,7 @@ internal class SetaMesh(private val seed: Int) {
                     p.y = p.y * cx - z * sx
                     p.x = x
                 }
-                trails[2 * i + j].project(points)
+                trails[2 * i + j].project(points, tint)
             }
         }
     }
@@ -71,11 +72,11 @@ internal class SetaMesh(private val seed: Int) {
         val colors = IntArray((STEPS + 1) * 2)
         private val leader = id % 2 == 0
         private val spread = if (leader) 0.79f else -0.73f * 0.79f
-        private val power = strengths[id / 2] * if (leader) 0.92f else 0.78f
+        private val power = 0.80f * strengths[id / 2] * if (leader) 0.92f else 0.78f
         var tipRadius = 0f
             private set
 
-        fun project(points: Array<Point>) {
+        fun project(points: Array<Point>, tint: Int) {
             for (i in points.indices) {
                 val a = points[maxOf(0, i - 1)]
                 val b = points[minOf(STEPS, i + 1)]
@@ -99,8 +100,9 @@ internal class SetaMesh(private val seed: Int) {
                 val depth = ((p.z + 110f) / 220f).coerceIn(0f, 1f)
                 val face = depth * depth * (3 - 2 * depth)
                 val gain = (if (leader) 0.9f else 0.801f) * (0.79f + 0.26f * face)
-                val alpha = (255 * power * (0.48f + 0.52f * face) * fade[i] + 0.5f).toInt()
-                colors[2 * i] = (alpha shl 24) or 0xFFFFFF
+                // Let the back of the sphere recede at crossings.
+                val alpha = (255 * power * (0.36f + 0.64f * face) * fade[i] + 0.5f).toInt()
+                colors[2 * i] = (alpha shl 24) or tint
                 colors[2 * i + 1] = colors[2 * i]
                 if (i == 0) tipRadius = gain * 34
 
@@ -191,6 +193,27 @@ internal class SetaMesh(private val seed: Int) {
         private const val MASK = HISTORY - 1
         private const val PERSPECTIVE = 0.00113f
         private val strengths = floatArrayOf(1f, 0.93f, 0.87f, 0.76f, 0.69f)
+        // Follow the original five highlights in a loop. Each pair starts in its
+        // own colour and shares the same phase, including during touch impulses.
+        private val palette = intArrayOf(0x55ecff, 0xa3e6ff, 0xbbabff, 0xedabff, 0x95c7ff)
+        private val phases = intArrayOf(0, 3, 4, 2, 1)
+
+        private fun tint(pair: Int, seconds: Double): Int {
+            val position = (seconds / 4.5) % palette.size
+            val step = position.toInt()
+            val index = (phases[pair] + step) % palette.size
+            val from = palette[index]
+            val to = palette[(index + 1) % palette.size]
+            val f = position - step
+            val blend = f * f * (3 - 2 * f)
+            fun channel(shift: Int): Int {
+                val a = (from ushr shift) and 255
+                val b = (to ushr shift) and 255
+                return (a + (b - a) * blend + 0.5).toInt() shl shift
+            }
+            return channel(16) or channel(8) or 0xff
+        }
+
         private val fan = FloatArray(STEPS + 1) { (1.9 + 39 * sin(PI * it / STEPS).pow(0.74)).toFloat() }
         private val fade = FloatArray(STEPS + 1) { (0.5 + 0.5 * cos(PI * (it / STEPS.toDouble()).pow(1.25))).toFloat() }
         private val taper = FloatArray(STEPS + 1) {

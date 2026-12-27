@@ -90,10 +90,12 @@ internal class SetaMotion {
 
     fun advance(nanos: Long, scale: Float, target: Tilt): SetaFrame? {
         val dt = (nanos * 1e-9 / scale).coerceIn(0.0, 0.095)
-        seconds += dt
+        // Slow the orbit and the breathing together. Keep touch and tilt responsive.
+        val drift = dt * 0.60
+        seconds += drift
         sinceTouch += dt
         val rise = if (sinceTouch < 5) exp(-1.65 * sinceTouch) else 0.0
-        travel += dt * (1 + if (rise > 0) 0.78 * (rise - exp(-8 * sinceTouch)) else 0.0)
+        travel += drift * (1 + if (rise > 0) 0.50 * (rise - exp(-8 * sinceTouch)) else 0.0)
         var left = dt.toFloat()
         while (left > 0f) {
             val step = minOf(left, 0.012f)
