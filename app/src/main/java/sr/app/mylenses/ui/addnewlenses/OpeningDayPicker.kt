@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.joda.time.DateTimeZone
 import org.joda.time.Days
@@ -109,8 +111,12 @@ private fun DayStrip(days: OpeningDays, enabled: Boolean, onDay: (LocalDate) -> 
             lastSelection = days.selectedIndex
         }
     }
+    val today = stringResource(R.string.editor_today)
+    val density = LocalDensity.current
+    val textWidth = rememberTextMeasurer().measure(today, style = MaterialTheme.typography.bodyMedium).size.width
+    val todayWidth = with(density) { textWidth.toDp() + 6.dp }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = maxOf((maxWidth - 32.dp) / 5, 54.dp * LocalDensity.current.fontScale)
+        val width = maxOf((maxWidth - 32.dp) / 5, 54.dp * density.fontScale, todayWidth)
         LazyRow(
             state = scroll,
             reverseLayout = true,
@@ -136,8 +142,9 @@ private fun DayStrip(days: OpeningDays, enabled: Boolean, onDay: (LocalDate) -> 
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            if (day == days.today) stringResource(R.string.editor_today) else day.toString("EEE", locale),
-                            style = MaterialTheme.typography.bodyMedium
+                            if (day == days.today) today else day.toString("EEE", locale),
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center
                         )
                         Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)
                         Text(day.toString("MMM", locale), style = MaterialTheme.typography.bodyMedium)

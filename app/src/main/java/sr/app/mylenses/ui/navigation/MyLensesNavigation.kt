@@ -15,7 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
@@ -31,24 +34,23 @@ import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigation3.ui.NavDisplay
 import org.joda.time.LocalDate
-import sr.app.mylenses.BuildConfig
 import sr.app.mylenses.MyLensesApp
+import sr.app.mylenses.R
 import sr.app.mylenses.ui.calendarDays
 import sr.app.mylenses.ui.charts.ChartsScreen
 import sr.app.mylenses.ui.charts.ChartsViewModel
-import sr.app.mylenses.ui.comingsoon.ShopScreen
 import sr.app.mylenses.ui.home.HomeLabels
 import sr.app.mylenses.ui.home.HomeScreen
 import sr.app.mylenses.ui.home.HomeViewModel
+import sr.app.mylenses.ui.home.homeCuriosities
 import sr.app.mylenses.ui.motion.LocalMotion
 import sr.app.mylenses.ui.motion.MotionPolicy
 import sr.app.mylenses.ui.motion.motionPolicy
 import sr.app.mylenses.ui.motion.systemMotionScale
 import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.ui.settings.SettingsRoute
-import sr.app.mylenses.ui.shop.ShopRoute
-import sr.app.mylenses.utils.lang.StringsManager
-import sr.app.mylenses.utils.lang.curiosities
+import sr.app.mylenses.ui.shop.ShopDestination
+import sr.app.mylenses.utils.data.repository.RepositoryManager
 
 @Composable
 internal fun MyLensesNavigation() {
@@ -57,7 +59,8 @@ internal fun MyLensesNavigation() {
     val top = navigator.current
     val focused = LocalWindowInfo.current.isWindowFocused
     val switches by MyLensesApp.instance.switches.collectAsStateWithLifecycle()
-    val hostState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val host = LocalLifecycleOwner.current
+    val hostState by host.lifecycle.currentStateAsState()
     // A Material sheet takes window focus while the activity and the source tab stay visible.
     val visible = hostState == Lifecycle.State.RESUMED && (focused || top is Route.Sheet)
     val motion = motionPolicy(switches?.motion, systemMotionScale(), visible)
@@ -76,7 +79,7 @@ internal fun MyLensesNavigation() {
                     rememberViewModelStoreNavEntryDecorator()
                 ),
                 sceneStrategies = listOf(IndacoSceneStrategy),
-                entryProvider = { key -> navigator.entry(key as Route) }
+                entryProvider = { key -> navigator.entry(key as Route, host) }
             )
         }
     }
@@ -92,7 +95,7 @@ private fun AnimatedContentTransitionScope<Scene<NavKey>>.pageSlide(enabled: Boo
     return slideIntoContainer(direction, tween(210)) togetherWith slideOutOfContainer(direction, tween(210))
 }
 
-private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
+private fun IndacoNavigator.entry(route: Route, host: LifecycleOwner): NavEntry<NavKey> {
     val sheet = route as? Route.Sheet
     val tab = route.tab
     return NavEntry<NavKey>(
@@ -110,16 +113,15 @@ private fun IndacoNavigator.entry(route: Route): NavEntry<NavKey> {
             Route.Stats -> {
                 val model = viewModel<ChartsViewModel>(factory = screenViewModels)
                 val state by model.uiState.collectAsStateWithLifecycle()
+                val durations = stringArrayResource(R.array.lens_durations)
                 ChartsScreen(
                     state = state,
-                    emptyMessage = StringsManager.get("chartNoData"),
-                    durationName = { StringsManager.get(it.name.lowercase()) }
+                    emptyMessage = stringResource(R.string.charts_empty),
+                    durationName = { durations[it.ordinal] }
                 )
             }
-            Route.Shop -> if (BuildConfig.STORE_PILOT) {
-                ShopRoute(viewModel(factory = screenViewModels))
-            } else {
-                ShopScreen(message = StringsManager.get("comingSoon"))
+            Route.Shop -> ShopDestination(MyLensesApp.instance.storeAccess.enabled, host) {
+                viewModel(factory = screenViewModels)
             }
             Route.Settings -> SettingsRoute(back)
             is Route.Stocks -> StocksRoute(back)
@@ -135,9 +137,11 @@ private fun HomeRoute(navigator: IndacoNavigator) {
     val today by remember { calendarDays() }.collectAsStateWithLifecycle(LocalDate.now())
     val switches by MyLensesApp.instance.switches.collectAsStateWithLifecycle()
     val sceneState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val labels = remember {
-        HomeLabels(StringsManager.get("left"), StringsManager.get("right"), StringsManager.get("didYouKnow"))
-    }
+    val labels = HomeLabels(
+        stringResource(R.string.eye_left), stringResource(R.string.eye_right), stringResource(R.string.home_did_you_know)
+    )
+    val content by RepositoryManager.curiosities.content.collectAsStateWithLifecycle()
+    val curiosities = homeCuriosities(content)
     // A previous scene can be composed during predictive Back, before the gesture commits.
     val visible = navigator.tab == Tab.Home
     CompositionLocalProvider(LocalMotion provides if (visible) LocalMotion.current else MotionPolicy()) {

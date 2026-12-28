@@ -1,0 +1,5 @@
+The new home screen shows how many days you have left for each lens and how many spare lenses you have.
+
+You can set a different opening date and replacement schedule for each eye. Choose what time to get reminders. If both lenses are due on the same day, you’ll get one notification.
+
+See your last 90 days of lens use in Statistics. In Settings, choose a light or dark theme and customize animations.

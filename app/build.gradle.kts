@@ -27,12 +27,9 @@ android {
         applicationId = "com.raffinato.contactlensreminder"
         minSdk = 28
         targetSdk = 37
-        versionCode = 109
-        versionName = "2.0.1-pilot"
+        versionCode = 120
+        versionName = "2.0.0"
 
-        // A public build with a new, unmarked version code keeps Coming Soon.
-        val storePilot = rootProject.file("release-notes/${versionCode}/store-pilot.md").isFile
-        buildConfigField("boolean", "STORE_PILOT", storePilot.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -71,6 +68,14 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Keep every supported language available offline after a device language change.
+    androidResources {
+        localeFilters += setOf("en", "it", "ru", "pl", "es", "fr", "nl", "de", "uk", "pt", "hi", "hu", "cs", "el")
+    }
+    bundle {
+        language { enableSplit = false }
     }
 
     buildFeatures {
@@ -156,18 +161,15 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     debugImplementation(libs.firebase.appcheck.debug)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
+    releaseImplementation(libs.firebase.config)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
-    implementation(libs.firebase.messaging)
     implementation(libs.firebase.performance)
 
     implementation(libs.gson)
-    implementation(libs.gsonJoda)
     implementation(libs.joda.time)
     implementation(libs.okhttp.client)
-    implementation(libs.okhttp.logging)
     implementation(libs.retrofit.client)
-    implementation(libs.retrofit.gson)
     implementation(libs.timber)
 
     testImplementation(libs.junit)

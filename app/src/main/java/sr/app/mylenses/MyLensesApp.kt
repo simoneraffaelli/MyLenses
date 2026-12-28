@@ -16,16 +16,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import sr.app.mylenses.utils.lang.StringsManager
 import sr.app.mylenses.utils.log.tree.loggly.LogglyTree
-import sr.app.mylenses.utils.log.tree.loggly.formatters.json.LogglyJsonFormatter
+import sr.app.mylenses.utils.log.tree.loggly.logglyClient
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.e
 import sr.app.mylenses.utils.log.w
-import sr.app.mylenses.utils.notifications.push.PushNotificationsHelper
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
 import sr.app.mylenses.utils.preferences.UiPreferences
 import sr.app.mylenses.utils.preferences.UiSwitches
 import sr.app.mylenses.utils.preferences.uiDataStore
+import sr.app.mylenses.utils.data.store.createStoreAccess
 import timber.log.Timber
 import java.io.IOException
 
@@ -41,6 +42,7 @@ class MyLensesApp : Application() {
     }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val storeAccess by lazy { createStoreAccess(appScope) }
     private val preferences by lazy { UiPreferences(uiDataStore) }
     private val currentTheme = MutableStateFlow<AppTheme?>(null)
     internal val appTheme = currentTheme.asStateFlow()
@@ -49,27 +51,22 @@ class MyLensesApp : Application() {
     override fun onCreate() {
         super.onCreate()
         _instance = this
-        appScope.launch {
-            val saved = try {
-                preferences.readTheme()
-            } catch (failure: IOException) {
-                w(failure)
-                AppTheme.SYSTEM
-            }
-            applyTheme(saved)
-        }
-        //Init StringsManager
-        StringsManager.init()
-        //Init Push
-        PushNotificationsHelper.subscribeToAllMessages()
-        //Init log
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         } else {
             if (BuildConfig.LOGGLY_TOKEN.isNotBlank()) {
-                Timber.plant(LogglyTree(BuildConfig.LOGGLY_TOKEN, LogglyJsonFormatter()))
+                Timber.plant(LogglyTree(logglyClient(BuildConfig.LOGGLY_TOKEN)))
             }
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = true
+        }
+        appScope.launch {
+            val saved = try {
+                preferences.readTheme()
+            } catch (failure: IOException) {
+                w(LogEvent.SETTINGS_THEME_READ, failure)
+                AppTheme.SYSTEM
+            }
+            applyTheme(saved)
         }
     }
 
@@ -78,7 +75,7 @@ class MyLensesApp : Application() {
     internal val switches by lazy {
         preferences.switches.catch {
             if (it !is IOException) throw it
-            w(it)
+            w(LogEvent.SETTINGS_SWITCHES_READ, it)
             emit(UiSwitches(MotionPreferences(animations = false), autoRotateCuriosities = false))
         }.stateIn(appScope, SharingStarted.WhileSubscribed(5_000), null)
     }
@@ -92,7 +89,7 @@ class MyLensesApp : Application() {
             try {
                 preferences.write()
             } catch (failure: IOException) {
-                w(failure)
+                e(LogEvent.SETTINGS_SWITCHES_WRITE, failure)
                 Toast.makeText(this@MyLensesApp, R.string.save_error, Toast.LENGTH_SHORT).show()
             }
         }
@@ -105,7 +102,7 @@ class MyLensesApp : Application() {
             try {
                 preferences.setTheme(selection)
             } catch (failure: IOException) {
-                w(failure)
+                e(LogEvent.SETTINGS_THEME_WRITE, failure)
                 Toast.makeText(this@MyLensesApp, R.string.save_error, Toast.LENGTH_SHORT).show()
                 return@launch
             }

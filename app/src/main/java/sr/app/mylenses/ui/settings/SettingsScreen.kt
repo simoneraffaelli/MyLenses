@@ -29,9 +29,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
+import sr.app.mylenses.ui.shop.ShopClickSettings
 import sr.app.mylenses.ui.theme.IndacoPage
 import sr.app.mylenses.ui.theme.IndacoPageHeader
 import sr.app.mylenses.ui.theme.IndacoPanel
+import sr.app.mylenses.utils.data.store.StoreClicks
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
 
@@ -53,7 +55,8 @@ internal fun SettingsScreen(
     onTime: () -> Unit,
     onNotifications: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shopClicks: StoreClicks? = null
 ) {
     IndacoPage(modifier) {
         IndacoPageHeader(stringResource(R.string.settings_title), onBack)
@@ -118,6 +121,7 @@ internal fun SettingsScreen(
                     )
                 }
             }
+            if (shopClicks != null) ShopClickSettings(shopClicks)
         }
     }
 }

@@ -10,37 +10,16 @@ internal enum class DealSort { VALUE, TOTAL, UNIT }
 internal enum class OfferSort { TOTAL, UNIT }
 internal enum class Delivery { KNOWN, FREE }
 
-internal class StoreSearch(
-    val query: String? = null,
-    val brand: String? = null,
-    val pack: Int? = null,
-    val boxes: Int? = null
-) {
-    init {
-        for (text in listOfNotNull(query, brand)) {
-            require(text.length in 1..80 && text.any(Char::isLetter))
-            require(text.all { it.isLetterOrDigit() || it in " .,'’&+-()/®™" })
-            require(!prescription.containsMatchIn(text))
-        }
-        require(pack == null || pack in 1..9999)
-        require(boxes == null || boxes in 1..9999)
-    }
-
-    private companion object {
-        val prescription = Regex(
-            """\d[.,]\d|(?:^|\s)[+-]\s*\d|\b(?:diottrie|pwr|sph|cyl|asse|addizione|occhio|axis|diopters?)\b""",
-            RegexOption.IGNORE_CASE
-        )
-    }
-}
-
 internal data class StoreKey(
     val endpoint: StoreEndpoint,
     val productId: String?,
-    val params: Map<String, String>
+    val params: Map<String, String>,
+    val formatId: String? = null
 ) {
-    val cacheable get() = endpoint != StoreEndpoint.MARKETS && endpoint != StoreEndpoint.DETAIL &&
-        "q" !in params && "brand" !in params
+    val privateLookup get() = "q" in params || "brand" in params || "ids" in params || "anchor" in params
+    val cacheable get() = endpoint != StoreEndpoint.MARKETS && endpoint != StoreEndpoint.DETAIL && !privateLookup
+
+    override fun toString() = "StoreKey($endpoint)"
 }
 
 // Callers follow the returned continuation. They cannot change market, filters or order mid-page.
@@ -51,28 +30,60 @@ internal class StoreRequest<T> private constructor(
     init {
         require(key.productId == null || key.productId.matches(PRODUCT_ID))
         key.params["revision"]?.let { require(it.matches(REVISION)) }
-        key.params["shop"]?.let { require(it.matches(Regex("[a-z0-9_-]{1,48}"))) }
+        key.params["shop"]?.let { require(it.matches(PRODUCT_ID)) }
     }
 
     fun next(offset: Int, revision: String): StoreRequest<T> {
         require(offset in 1..1_000_000 && "limit" in key.params)
-        val params = key.params + mapOf("offset" to offset.toString(), "revision" to revision)
+        require(key.params["revision"]?.let { it == revision } != false)
+        val params = key.params - "anchor" + mapOf("offset" to offset.toString(), "revision" to revision)
         return StoreRequest(key.copy(params = params), serializer)
     }
-
-    fun restart(): StoreRequest<T> =
-        StoreRequest(key.copy(params = key.params - "offset" - "revision"), serializer)
 
     companion object {
         val REVISION = Regex("[a-f0-9]{64}")
 
-        fun markets() = StoreRequest(StoreKey(StoreEndpoint.MARKETS, null, emptyMap()), serializer<StoreMarkets>())
+        fun markets(revision: String? = null) = StoreRequest(
+            StoreKey(StoreEndpoint.MARKETS, null, revision?.let { mapOf("revision" to it) }.orEmpty()),
+            serializer<StoreMarkets>()
+        )
 
         fun filters(market: String) = StoreRequest(
             StoreKey(StoreEndpoint.FILTERS, null, params(market)), serializer<StoreFilters>()
         )
 
-        fun product(market: String, productId: String, revision: String? = null) = StoreRequest(
+        fun filters(market: String, search: StoreSearch, revision: String) = StoreRequest(
+            StoreKey(StoreEndpoint.FILTERS, null, params(market, revision, search = search, catalog = true)),
+            serializer<StoreFilters>()
+        )
+
+        fun catalog(
+            market: String,
+            search: StoreSearch,
+            revision: String,
+            offset: Int = 0,
+            anchor: String? = null,
+            limit: Int = 25
+        ): StoreRequest<StorePage<StoreProduct>> {
+            require(offset in 0..1_000_000 && (anchor == null || anchor.matches(PRODUCT_ID)))
+            val query = buildMap {
+                putAll(params(market, revision, limit, search, catalog = true))
+                put("include", "prices")
+                if (offset > 0 || anchor != null) put("offset", offset.toString())
+                anchor?.let { put("anchor", it) }
+            }
+            return StoreRequest(StoreKey(StoreEndpoint.PRODUCTS, null, query), serializer())
+        }
+
+        fun batch(market: String, ids: List<String>, revision: String): StoreRequest<StorePage<StoreProduct>> {
+            require(ids.size in 1..25 && ids.distinct().size == ids.size && ids.all(PRODUCT_ID::matches))
+            val query = params(market, revision) + mapOf(
+                "view" to "catalog", "include" to "prices", "ids" to ids.joinToString(",")
+            )
+            return StoreRequest(StoreKey(StoreEndpoint.PRODUCTS, null, query), serializer())
+        }
+
+        fun product(market: String, productId: String, revision: String) = StoreRequest(
             StoreKey(StoreEndpoint.DETAIL, productId, params(market, revision)), serializer<StoreDetail>()
         )
 
@@ -94,7 +105,7 @@ internal class StoreRequest<T> private constructor(
             evidence: DealEvidence = DealEvidence.ANY,
             sort: DealSort = DealSort.VALUE,
             limit: Int = 10,
-            revision: String? = null
+            revision: String
         ): StoreRequest<StorePage<StoreDeal>> {
             val query = params(market, revision, limit, search, shop) + mapOf(
                 "profile" to profile.name.lowercase(),
@@ -111,8 +122,8 @@ internal class StoreRequest<T> private constructor(
             shop: String? = null,
             delivery: Delivery? = null,
             sort: OfferSort = OfferSort.TOTAL,
-            limit: Int = 25,
-            revision: String? = null
+            limit: Int? = 25,
+            revision: String
         ): StoreRequest<StorePage<StoreOffer>> {
             val query = buildMap {
                 putAll(params(market, revision, limit, shop = shop))
@@ -121,7 +132,7 @@ internal class StoreRequest<T> private constructor(
                 put("sort", sort.name.lowercase())
                 delivery?.let { put("delivery", it.name.lowercase()) }
             }
-            return StoreRequest(StoreKey(StoreEndpoint.OFFERS, productId, query), serializer())
+            return StoreRequest(StoreKey(StoreEndpoint.OFFERS, productId, query, format.formatId), serializer())
         }
 
         private fun params(
@@ -129,7 +140,8 @@ internal class StoreRequest<T> private constructor(
             revision: String? = null,
             limit: Int? = null,
             search: StoreSearch? = null,
-            shop: String? = null
+            shop: String? = null,
+            catalog: Boolean = false
         ) = buildMap {
             require(market.matches(Regex("[a-zA-Z]{2}")))
             put("market", market.uppercase())
@@ -138,7 +150,20 @@ internal class StoreRequest<T> private constructor(
                 require(it in 1..100)
                 put("limit", it.toString())
             }
-            search?.query?.let { put("q", it) }
+            if (catalog) {
+                requireNotNull(search)
+                require(search.brand == null)
+                put("view", "catalog")
+                if (search.brands.isNotEmpty()) put("brands", search.brands.sorted().joinToString(","))
+                if (search.frequencies.isNotEmpty()) {
+                    put("frequencies", STORE_FREQUENCIES.filter { it in search.frequencies }.joinToString(","))
+                }
+                if (search.types.isNotEmpty()) put("types", STORE_TYPES.filter { it in search.types }.joinToString(","))
+                if (search.drops) put("drops", "1")
+            } else if (search != null) {
+                require(search.brands.isEmpty() && search.frequencies.isEmpty() && search.types.isEmpty() && !search.drops)
+            }
+            search?.query?.takeIf { StoreSearch.terms(it).isNotEmpty() }?.let { put("q", it) }
             search?.brand?.let { put("brand", it) }
             search?.pack?.let { put("pack", it.toString()) }
             search?.boxes?.let { put("boxes", it.toString()) }

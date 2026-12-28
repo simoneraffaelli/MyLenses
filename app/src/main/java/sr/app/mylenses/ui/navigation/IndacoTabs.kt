@@ -36,15 +36,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoScreen
-import sr.app.mylenses.utils.lang.StringsManager
 
 @Composable
 internal fun IndacoTabs(
     active: Tab?,
     onSelect: (Tab) -> Unit,
     onAdd: () -> Unit,
-    stats: String = StringsManager.get("stats"),
-    shop: String = StringsManager.get("store"),
+    stats: String = stringResource(R.string.nav_stats),
+    shop: String = stringResource(R.string.nav_shop),
     content: @Composable () -> Unit
 ) {
     IndacoScreen {
@@ -55,7 +54,9 @@ internal fun IndacoTabs(
                 val colors = MaterialTheme.colorScheme
                 val fab = (maxWidth * 0.175f).coerceIn(52.dp, 64.dp)
                 val compact = (maxWidth * 0.175f).coerceIn(48.dp, 78.dp)
-                val stacked = LocalDensity.current.fontScale > 1.25f || maxWidth < 286.dp
+                // Leave room for longer localized tab names on compact screens.
+                val labelWidth = maxWidth - fab - compact * 2 - 49.dp
+                val stacked = labelWidth < 102.dp * LocalDensity.current.fontScale
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)

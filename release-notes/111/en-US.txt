@@ -1,0 +1,5 @@
+Internal Store test for delivery in Italy. Compare up to 30 days of prices for each seller, excluding shipping.
+
+Tap the heart to save a pack on this device. You can ask the Store to remind you about it when you have 2 lenses or fewer left in total.
+
+In delivery settings, you can choose to share clicks on seller links for aggregate statistics. Sharing is off by default.

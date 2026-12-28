@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sr.app.mylenses.ui.attemptWrite
 import sr.app.mylenses.utils.data.repository.LensStore
+import sr.app.mylenses.utils.log.LogEvent
 
 internal data class StocksUiState(
     val stocks: Int? = null,
@@ -48,7 +49,7 @@ internal class StocksViewModel(
         if (!state.value.editable) return
         state.update { it.copy(saving = true, failed = false) }
         viewModelScope.launch {
-            val success = attemptWrite {
+            val success = attemptWrite(LogEvent.STOCKS_WRITE) {
                 lenses.setStocks(count)
                 true
             }

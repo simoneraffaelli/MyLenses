@@ -16,7 +16,8 @@ import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
 import sr.app.mylenses.utils.data.repository.LensStore
-import sr.app.mylenses.utils.log.w
+import sr.app.mylenses.utils.log.LogEvent
+import sr.app.mylenses.utils.log.e
 
 internal data class LensDraft(val duration: Duration, val start: DateTime, val originalDay: LocalDate?) {
     fun needsCorrection(today: LocalDate): Boolean {
@@ -83,7 +84,7 @@ internal class LensEditorViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                w(failure)
+                e(LogEvent.LENSES_READ, failure)
                 state.update { it.copy(failed = true) }
             }
         }
@@ -174,7 +175,7 @@ internal class LensEditorViewModel(
         state.value = current.copy(saving = true, failed = false)
         viewModelScope.launch {
             var stale = false
-            val success = attemptWrite {
+            val success = attemptWrite(LogEvent.LENSES_WRITE) {
                 stale = !operation()
                 !stale
             }

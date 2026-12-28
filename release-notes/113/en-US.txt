@@ -1,0 +1,3 @@
+My Lenses supports 14 languages and updates Home facts when you change languages.
+
+The Store shows “Coming soon”. Price comparisons for delivery in Italy will be enabled at a later date. You can manage optional seller click counts in Settings.

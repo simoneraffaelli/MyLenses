@@ -1,0 +1,10 @@
+<resources>
+    <string name="shop_price_current">Prix à jour</string>
+    <string name="shop_price_recheck">À vérifier · Hors classement</string>
+    <string name="shop_comparison_rules">Seuls les prix à jour avec des frais de livraison connus comptent pour le meilleur total.</string>
+    <string name="catalog_quarterly">Trimestrielles</string>
+    <string name="catalog_annual">Annuelles</string>
+    <string name="shop_history_last">Dernier prix %1$s</string>
+    <string name="shop_history_minimum">Minimum du jour %1$s</string>
+    <string name="favorite_merged">Plusieurs favoris correspondent désormais à cette boîte. Retirez-les un par un dans Favoris.</string>
+</resources>

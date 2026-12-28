@@ -3,7 +3,6 @@ package sr.app.mylenses.utils.data.database.converters
 import androidx.room.TypeConverter
 import org.joda.time.DateTime
 import sr.app.mylenses.utils.data.enums.Duration
-import sr.app.mylenses.utils.data.enums.ResourceType
 import sr.app.mylenses.utils.data.enums.Type
 
 class Converters {
@@ -35,15 +34,5 @@ class Converters {
     @TypeConverter
     fun dateToLong(date: DateTime): Long {
         return date.millis
-    }
-
-    @TypeConverter
-    fun stringToResourceType(value: String): ResourceType {
-        return ResourceType.decode(value)
-    }
-
-    @TypeConverter
-    fun resourceTypeToString(value: ResourceType): String {
-        return value.code
     }
 }

@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import sr.app.mylenses.utils.data.enums.Type
+import sr.app.mylenses.utils.log.LogEvent
 import sr.app.mylenses.utils.log.w
 
 internal class NotificationsHelper(
@@ -45,11 +46,11 @@ internal class NotificationsHelper(
             true
         } catch (failure: SecurityException) {
             // Permission may have changed between the check and delivery.
-            w(failure)
+            w(LogEvent.REMINDERS_PERMISSION, failure)
             false
         } catch (failure: RuntimeException) {
             // The system may have accepted the post. Keep today's reservation and arm tomorrow.
-            w(failure)
+            w(LogEvent.REMINDERS_DELIVERY, failure)
             true
         }
     }

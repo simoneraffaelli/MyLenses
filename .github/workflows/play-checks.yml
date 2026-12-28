@@ -23,6 +23,8 @@ jobs:
           persist-credentials: false
       - name: Check release workflow syntax
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.9 .github/workflows/{google-play,play-checks}.yml
+      - name: Test release branch restrictions
+        run: bash scripts/play/test-target.sh
       - name: Test release decisions with a simulated Play API
         run: python3 -m unittest discover -s scripts/play -v
       - name: Test encrypted transfer and signing with a disposable key

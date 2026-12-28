@@ -1,0 +1,10 @@
+<resources>
+    <string name="shop_price_current">Aktuális ár</string>
+    <string name="shop_price_recheck">Ellenőrizendő · Nem szerepel a rangsorban</string>
+    <string name="shop_comparison_rules">A legjobb végösszeghez csak azokat az aktuális árakat vesszük figyelembe, amelyeknél ismert a szállítási díj.</string>
+    <string name="catalog_quarterly">Negyedéves</string>
+    <string name="catalog_annual">Éves</string>
+    <string name="shop_history_last">Utolsó ár %1$s</string>
+    <string name="shop_history_minimum">Napi minimum %1$s</string>
+    <string name="favorite_merged">Most több kedvenc is erre a kiszerelésre mutat. A Kedvencek lapon egyenként távolíthatod el őket.</string>
+</resources>

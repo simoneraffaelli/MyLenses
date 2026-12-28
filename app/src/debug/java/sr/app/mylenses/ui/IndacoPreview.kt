@@ -25,7 +25,7 @@ import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
-import sr.app.mylenses.utils.lang.Curiosity
+import sr.app.mylenses.utils.data.curiosities.Curiosity
 import sr.app.mylenses.utils.preferences.AppTheme
 import sr.app.mylenses.utils.preferences.MotionPreferences
 

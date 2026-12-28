@@ -11,6 +11,7 @@ import sr.app.mylenses.utils.data.database.dao.LensesDao
 import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.model.Lens
 import sr.app.mylenses.utils.data.model.LensPair
+import sr.app.mylenses.utils.log.LogEvent
 import sr.app.mylenses.utils.log.w
 
 interface LensStore {
@@ -72,7 +73,7 @@ class LensesRepository(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            w(failure)
+            w(LogEvent.LENSES_REFRESH, failure)
         }
     }
 }

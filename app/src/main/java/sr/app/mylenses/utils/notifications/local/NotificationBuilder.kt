@@ -51,8 +51,8 @@ class NotificationBuilder {
         }
 
         private fun createNotificationChannel(context: Context) {
-            val name = "Default"
-            val descriptionText = "Default"
+            val name = context.getString(R.string.reminder_settings)
+            val descriptionText = context.getString(R.string.reminder_description)
             val importance = NotificationManager.IMPORTANCE_DEFAULT
             val channel = NotificationChannel(channelId, name, importance).apply {
                 description = descriptionText

@@ -12,10 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.joda.time.LocalDate
+import sr.app.mylenses.R
 import sr.app.mylenses.ui.addnewlenses.EditorLabels
 import sr.app.mylenses.ui.addnewlenses.LensEditorSheet
 import sr.app.mylenses.ui.addnewlenses.LensEditorViewModel
@@ -24,9 +27,7 @@ import sr.app.mylenses.ui.editorViewModels
 import sr.app.mylenses.ui.screenViewModels
 import sr.app.mylenses.ui.stocks.StocksSheetContent
 import sr.app.mylenses.ui.stocks.StocksViewModel
-import sr.app.mylenses.utils.data.enums.Duration
 import sr.app.mylenses.utils.data.enums.Type
-import sr.app.mylenses.utils.lang.StringsManager
 
 @Composable
 internal fun StocksRoute(close: () -> Unit) {
@@ -58,12 +59,10 @@ internal fun EditorRoute(route: Route.Editor, close: () -> Unit) {
     val model = viewModel<LensEditorViewModel>(factory = factory)
     val state by model.uiState.collectAsStateWithLifecycle()
     val today by remember { calendarDays() }.collectAsStateWithLifecycle(LocalDate.now())
-    val labels = remember {
-        EditorLabels(
-            StringsManager.get("left"), StringsManager.get("right"),
-            StringsManager.get("openDate"), Duration.labels.toList()
-        )
-    }
+    val labels = EditorLabels(
+        stringResource(R.string.eye_left), stringResource(R.string.eye_right),
+        stringResource(R.string.editor_open_date), stringArrayResource(R.array.lens_durations).toList()
+    )
     val dismiss = {
         val latest = model.uiState.value
         when {

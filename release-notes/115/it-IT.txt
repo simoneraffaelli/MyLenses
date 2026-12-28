@@ -1,0 +1,1 @@
+Stiamo preparando il nuovo Negozio. Dove disponibile, la ricerca ora consulta l’intero catalogo e i risultati si caricano man mano che scorri. Puoi salvare il formato che preferisci e collegarlo alle tue scorte.

@@ -1,0 +1,10 @@
+<resources>
+    <string name="shop_price_current">Aktuální cena</string>
+    <string name="shop_price_recheck">Nutno ověřit · Mimo pořadí</string>
+    <string name="shop_comparison_rules">Do nejlepší celkové ceny započítáváme jen aktuální ceny se známými náklady na dopravu.</string>
+    <string name="catalog_quarterly">Čtvrtletní</string>
+    <string name="catalog_annual">Roční</string>
+    <string name="shop_history_last">Poslední cena %1$s</string>
+    <string name="shop_history_minimum">Denní minimum %1$s</string>
+    <string name="favorite_merged">Na toto balení teď odkazuje více položek v oblíbených. Na kartě Oblíbené je můžete odebrat jednotlivě.</string>
+</resources>

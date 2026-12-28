@@ -20,11 +20,13 @@ import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import sr.app.mylenses.ui.navigation.MyLensesNavigation
 import sr.app.mylenses.utils.data.repository.RepositoryManager
+import sr.app.mylenses.utils.log.LogEvent
 import sr.app.mylenses.utils.log.w
-import sr.app.mylenses.utils.worker.SyncManager
+import sr.app.mylenses.utils.worker.UpdateResourcesWorker
 
 class MainActivity : AppCompatActivity() {
 
@@ -54,7 +56,6 @@ class MainActivity : AppCompatActivity() {
             requestNotificationPermission()
         }
         initInAppUpdate()
-        lifecycleScope.launch { SyncManager.checkOnStartup(applicationContext) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -68,6 +69,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        lifecycleScope.launch(Dispatchers.IO) { UpdateResourcesWorker.scheduleIfDue(applicationContext) }
         refreshReminders()
 
         appUpdateManager
@@ -100,6 +102,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        MyLensesApp.instance.storeAccess.refresh()
         appUpdateManager.registerListener(installStateUpdatedListener)
     }
 
@@ -112,7 +115,7 @@ class MainActivity : AppCompatActivity() {
         activityResultLauncher =
             registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
                 if (it.resultCode != RESULT_OK) {
-                    w("Update flow failed! Result code: " + it.resultCode)
+                    w(LogEvent.UPDATE_FLOW_FAILED)
                 }
             }
     }

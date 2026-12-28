@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import sr.app.mylenses.utils.data.database.AppDatabase
+import sr.app.mylenses.utils.log.LogEvent
 import sr.app.mylenses.utils.log.w
 import sr.app.mylenses.utils.preferences.ReminderPreferences
 import java.io.IOException
@@ -58,7 +59,7 @@ internal class ReminderManager(
             // The one-shot wake-up may already have fired. Retry even if the app stays closed.
             scheduler.retry(pendingSilence)
             if (reportFailure) throw failure
-            w(failure)
+            w(LogEvent.REMINDERS_REFRESH, failure)
         }
     }
 

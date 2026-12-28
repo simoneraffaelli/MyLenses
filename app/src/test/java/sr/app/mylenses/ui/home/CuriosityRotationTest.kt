@@ -9,18 +9,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import sr.app.mylenses.utils.lang.toCuriosities
 
 class CuriosityRotationTest {
     @Test
     fun translationAndReorderingKeepTheSameShapesAndAllowNewContent() {
-        val en = linkedMapOf("cur-2" to "Second", "store" to "Shop", "cur-1" to "First", "cur-empty" to " ")
-        val it = linkedMapOf("cur-1" to "Primo", "cur-2" to "Secondo", "cur-100" to "Nuovo")
-        val shapes = en.toCuriosities().associate { it.id to factShape(it.id) }
-        assertEquals(setOf("cur-1", "cur-2"), shapes.keys)
-        val updated = it.toCuriosities().associate { fact -> fact.id to factShape(fact.id) }
-        assertEquals(shapes, updated.filterKeys { key -> key in shapes })
-        assertEquals(3, updated.size)
+        val en = listOf("cur-2", "cur-1")
+        val it = listOf("cur-1", "cur-2", "cur-100")
+        assertEquals(en.associateWith(::factShape), it.take(2).associateWith(::factShape))
         val samples = (1..100).map { factShape("cur-" + it) }
         assertEquals(100, samples.distinct().size)
         assertTrue(samples.all { it.lines in 44..68 && it.opacity in 0.7f..0.94f })

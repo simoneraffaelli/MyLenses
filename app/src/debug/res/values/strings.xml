@@ -1,3 +1,3 @@
 <resources>
-    <string name="app_name">My Lenses Debug</string>
+    <string name="app_brand" translatable="false">My Lenses Debug</string>
 </resources>

@@ -14,14 +14,27 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import sr.app.mylenses.ui.shop.FavoriteFormat
+import sr.app.mylenses.ui.shop.FavoritePreferences
 import sr.app.mylenses.ui.stocks.StocksSheetContent
 import sr.app.mylenses.ui.stocks.StocksUiState
 import sr.app.mylenses.ui.theme.IndacoTheme
+import sr.app.mylenses.utils.data.database.AppDatabase
+import sr.app.mylenses.utils.data.repository.LensesRepository
+import sr.app.mylenses.utils.data.store.StoreFormat
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class StocksSheetTest {
@@ -29,6 +42,49 @@ class StocksSheetTest {
     val compose = createComposeRule(ComposeUiTestConfig())
 
     private val app get() = MyLensesApp.instance
+
+    @Test
+    fun savingLinkingAndRemovingAFavoriteLeavesTheRoomStockUntouched() {
+        val name = "favorites-test-${UUID.randomUUID()}"
+        val db = AppDatabase.buildDatabase(app, name, name)
+        val file = app.cacheDir.resolve("$name.preferences_pb")
+        val job = Job()
+        try {
+            val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { file }
+            val favorites = FavoritePreferences(store)
+            val item = FavoriteFormat(UUID.randomUUID().toString(), "Aria", "Luma",
+                StoreFormat(30, 2, UUID.randomUUID().toString()))
+            val lenses = LensesRepository(db.lensesDao())
+            val count = runBlocking {
+                lenses.setStocks(2)
+                val before = db.lensesDao().getLensState()
+                favorites.save(item, true)
+                favorites.link(item, true)
+                assertEquals(item, favorites.state.first().lowStock(lenses.stocks.first()))
+                assertEquals(before, db.lensesDao().getLensState())
+                favorites.link(item, false)
+                favorites.save(item, false)
+                assertEquals(before, db.lensesDao().getLensState())
+                lenses.stocks.first()
+            }
+            assertEquals(2, count)
+            compose.setContent {
+                IndacoTheme {
+                    StocksSheetContent(
+                        state = StocksUiState(stocks = count),
+                        onEdit = {}, onStep = {}, onSave = {}, onReset = {}, onClose = {}
+                    )
+                }
+            }
+            compose.onNodeWithContentDescription(app.getString(R.string.stocks_available)).assertTextEquals("2")
+        } finally {
+            runBlocking { job.cancelAndJoin() }
+            db.close()
+            app.deleteDatabase(name)
+            app.deleteSharedPreferences(name)
+            file.delete()
+        }
+    }
 
     @Test
     fun invalidInputAndIntegerLimitPreserveTheDraftAndPreventOverflow() {
