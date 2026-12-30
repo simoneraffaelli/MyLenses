@@ -1,4 +1,5 @@
 <resources>
+    <string name="shop_availability_presumed">Przypuszczalna dostępność</string>
     <string name="shop_price_current">Aktualna cena</string>
     <string name="shop_price_recheck">Sprawdź ponownie · Poza rankingiem</string>
     <string name="shop_comparison_rules">Przy wyborze najniższej kwoty uwzględniamy tylko aktualne ceny ze znanym kosztem dostawy.</string>

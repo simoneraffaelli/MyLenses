@@ -67,6 +67,7 @@ class StoreClientTest {
             assertEquals("api.mylenses.app", request.url.host)
             assertEquals(if (index == 2) "/v1/store/filters" else "/v1/store/products", request.url.encodedPath)
             assertEquals("no-store", request.header("Cache-Control"))
+            assertEquals(listOf("presumed"), request.headers.values("X-MyLenses-Availability"))
             assertNull(request.header("If-None-Match"))
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
             assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
@@ -149,7 +150,8 @@ class StoreClientTest {
             attempts++
             assertEquals("POST", request.method)
             assertEquals("https://api.mylenses.app/v1/store/clicks", request.url.toString())
-            assertEquals(setOf("X-Firebase-AppCheck", "X-Store-Contract"), request.headers.names())
+            assertEquals(setOf("X-Firebase-AppCheck", "X-Store-Contract", "X-MyLenses-Availability"), request.headers.names())
+            assertEquals(listOf("presumed"), request.headers.values("X-MyLenses-Availability"))
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
             assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
             val body = checkNotNull(request.body)
@@ -268,6 +270,7 @@ class StoreClientTest {
             assertEquals("api.mylenses.app", request.url.host)
             assertEquals("test-only", request.header("X-Firebase-AppCheck"))
             assertEquals(listOf("1"), request.headers.values("X-Store-Contract"))
+            assertEquals(listOf("presumed"), request.headers.values("X-MyLenses-Availability"))
             assertNull(request.header("Authorization"))
             assertEquals(queries[index].key.params, request.url.queryParameterNames.associateWith {
                 request.url.queryParameter(it)
@@ -277,5 +280,9 @@ class StoreClientTest {
         assertNull(seen.first().header("If-None-Match"))
         assertNull(seen[2].header("If-None-Match"))
         assertEquals("W/\"tag\"", seen.last().header("If-None-Match"))
+        client.get(StoreRequest.markets().key, "test-only", null)
+        assertEquals(listOf("presumed"), seen.last().headers.values("X-MyLenses-Availability"))
+        client.get(StoreRequest.products("FR").key, "test-only", null)
+        assertNull(seen.last().header("X-MyLenses-Availability"))
     }
 }

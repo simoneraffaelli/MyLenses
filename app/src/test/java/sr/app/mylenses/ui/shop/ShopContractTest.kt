@@ -1,15 +1,19 @@
 package sr.app.mylenses.ui.shop
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sr.app.mylenses.utils.data.store.Availability
 import sr.app.mylenses.utils.data.store.CatalogExamples
 import sr.app.mylenses.utils.data.store.StoreFilters
 import sr.app.mylenses.utils.data.store.StoreDetail
@@ -54,6 +58,64 @@ class ShopContractTest {
     private fun ok(text: String, tag: String? = null) = StoreReply("1", 200, text, tag, ttlMillis = 30_000)
     private fun renewed(tag: String) = StoreReply("1", 304, etag = tag, ttlMillis = 9_000)
     private fun read() = ShopRead(source, clock, { 1_000L })
+
+    @Test
+    fun availabilitySurvivesRevalidationAndMustMatchTheCatalogWinner() = runTest {
+        val page = data.getValue("without_link").jsonObject
+        val row = page.getValue("items").jsonArray.single().jsonObject
+        val quote = Json.encodeToJsonElement(StoreExamples.presumed.copy(availability = Availability.IN_STOCK))
+        val original = row.getValue("options").jsonArray.single().jsonObject
+        val option = JsonObject(original + ("best" to quote))
+        val products = JsonObject(page.toMutableMap().apply {
+            put("revision", JsonPrimitive(StoreExamples.context.revision))
+            put("total", JsonPrimitive(1))
+            put("limit", JsonPrimitive(25))
+            put("next_offset", JsonNull)
+            val item = JsonObject(row + mapOf(
+                "brand_key" to JsonPrimitive("cw5Dm_m0QxSfS9FO4t_6Uw"), "options" to JsonArray(listOf(option))
+            ))
+            put("items", JsonArray(listOf(item)))
+        }).toString()
+        val offers = JsonObject(data.getValue("offers").jsonObject.toMutableMap().apply {
+            put("limit", JsonPrimitive(100))
+            put("items", JsonArray(listOf(quote)))
+        }).toString()
+        val selection = StoreExamples.alba.select(StoreExamples.small)
+        val market = ok(body("markets"))
+        val detail = ok(body("detail"))
+        val catalogTag = "\"presumed-catalog\""
+        val offersTag = "\"presumed-offers\""
+        val presumed = ok(products.replace("in_stock", "presumed"), catalogTag)
+        val seller = ok(offers.replace("in_stock", "presumed"), offersTag)
+        replies.addAll(listOf(market, presumed, detail, seller, market, renewed(catalogTag), detail, renewed(offersTag)))
+        val initial = read().load(selection).state
+        val current = read().load(selection).state
+        assertEquals(initial, current)
+        assertEquals(listOf(null, catalogTag, null, offersTag), validators.takeLast(4))
+        val offer = current.offers.single()
+        assertEquals(Availability.PRESUMED, offer.availability)
+        assertEquals(offer, current.products.single().options.single().best)
+        assertEquals(2000L, offer.amountCents)
+        assertEquals(2299L, offer.totalCents)
+        assertNull(offer.productUrl())
+        assertTrue(offer.priceHistory(StoreExamples.context.asOf).isEmpty())
+
+        // Same seller, amount and revision, but an incompatible stock assertion.
+        replies.addAll(listOf(market, renewed(catalogTag), detail, ok(offers)))
+        try {
+            read().load(selection)
+            throw AssertionError("Mismatched availability reached the comparison")
+        } catch (failure: ReadFailure) {
+            assertEquals(StoreError.INVALID_RESPONSE, failure.failure.reason)
+        }
+        // A previous server can ignore the header and still return a consistent in_stock view.
+        val previous = "f".repeat(64)
+        fun old(text: String) = ok(text.replace(StoreExamples.context.revision, previous))
+        replies.addAll(listOf(old(market.body), old(products), old(detail.body), old(offers)))
+        assertEquals(Availability.IN_STOCK, read().load(selection).state.offers.single().availability)
+        assertTrue(validators.takeLast(4).all { it == null })
+        assertTrue(replies.isEmpty())
+    }
 
     @Test
     fun previousServiceCannotAuthorizeFilteredResultsEvenWithAnEmptySuccessfulReply() = runTest {

@@ -1,4 +1,5 @@
 <resources>
+    <string name="shop_availability_presumed">Предполагаемое наличие</string>
     <string name="shop_price_current">Актуальная цена</string>
     <string name="shop_price_recheck">Проверьте ещё раз · Вне рейтинга</string>
     <string name="shop_comparison_rules">При выборе лучшей итоговой цены учитываются только актуальные цены с известной стоимостью доставки.</string>

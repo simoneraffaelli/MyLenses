@@ -1,4 +1,5 @@
 <resources>
+    <string name="shop_availability_presumed">Vermoedelijke beschikbaarheid</string>
     <string name="shop_price_current">Actuele prijs</string>
     <string name="shop_price_recheck">Opnieuw controleren · Buiten de ranglijst</string>
     <string name="shop_comparison_rules">Voor het laagste totaal tellen alleen actuele prijzen met bekende verzendkosten mee.</string>

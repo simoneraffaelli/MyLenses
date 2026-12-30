@@ -36,6 +36,7 @@ internal class StoreClickClient(private val factory: Call.Factory = storeHttpCli
         val request = Request.Builder()
             .url(STORE_BASE_URL + "clicks")
             .header(STORE_CONTRACT_HEADER, STORE_CONTRACT)
+            .header(STORE_AVAILABILITY_HEADER, STORE_PRESUMED)
             .header("X-Firebase-AppCheck", token)
             .post(body)
             .build()

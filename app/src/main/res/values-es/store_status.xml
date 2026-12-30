@@ -1,4 +1,5 @@
 <resources>
+    <string name="shop_availability_presumed">Disponibilidad estimada</string>
     <string name="shop_price_current">Precio actualizado</string>
     <string name="shop_price_recheck">Vuelve a comprobarlo · Fuera de la clasificación</string>
     <string name="shop_comparison_rules">Para calcular el mejor total solo se tienen en cuenta precios actualizados con gastos de envío conocidos.</string>

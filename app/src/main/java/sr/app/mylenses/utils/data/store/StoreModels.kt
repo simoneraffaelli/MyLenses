@@ -180,13 +180,15 @@ internal data class StoreOption(
         if (best != null) {
             require(best.pack == pack && best.boxes == boxes && best.formatId == formatId)
             require(deliveredSellers > 0 && best.comparable)
+            if (best.availability == Availability.PRESUMED) require(usualCents == null)
         }
     }
 }
 
 @Serializable
 internal enum class Availability {
-    @SerialName("in_stock") IN_STOCK
+    @SerialName("in_stock") IN_STOCK,
+    @SerialName(STORE_PRESUMED) PRESUMED
 }
 
 @Serializable
@@ -253,7 +255,14 @@ internal data class StoreOffer(
         val green = instant(greenUntil)
         val expires = instant(expiresAt)
         require(verified < green && green <= expires && verified < deadline)
-        require(expires <= verified.plusSeconds(72 * 3600).plusNanos(1000))
+        if (availability == Availability.PRESUMED) {
+            require(boxes == 1 && url == null && allowedDomains.isEmpty() && historyData == null)
+            require(promotion == null && promotionUntil == null)
+            val cutoff = verified.plusSeconds(24 * 3600)
+            require(freshness == Freshness.GREEN && expires <= cutoff && instant(validUntil) <= cutoff)
+        } else {
+            require(expires <= verified.plusSeconds(72 * 3600).plusNanos(1000))
+        }
     }
 }
 
@@ -273,6 +282,7 @@ internal data class StoreDeal(
     init {
         require(productId == offer.variantId && offer.comparable)
         require(operators >= 3 && gapCents > 0 && historyConfirmed == (history?.material == true))
+        if (offer.availability == Availability.PRESUMED) require(history == null)
     }
 }
 

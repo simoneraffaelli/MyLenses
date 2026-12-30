@@ -12,8 +12,52 @@ import org.junit.Test
 import sr.app.mylenses.utils.data.store.StoreExamples.alba
 import sr.app.mylenses.utils.data.store.StoreExamples.best
 import sr.app.mylenses.utils.data.store.StoreExamples.first
+import sr.app.mylenses.utils.data.store.StoreExamples.presumed
 
 class StoreModelsTest {
+    @Test
+    fun presumedIsLimitedToOneOrdinaryBoxWithoutLinkPromotionOrHistory() {
+        val option = StoreExamples.small.copy(best = presumed)
+        assertEquals(2299L, option.best?.totalCents)
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(boxes = 2, lenses = 60) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(url = best.url) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(allowedDomains = best.allowedDomains) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(promotion = "automatic") }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(promotionUntil = best.validUntil) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(historyData = first) }
+        assertThrows(IllegalArgumentException::class.java) { option.copy(usualCents = 2500) }
+        val deal = StoreDeal(alba.id, alba.name, alba.brand, presumed, 3, 100, 2500, 8.04, false, null)
+        assertThrows(IllegalArgumentException::class.java) {
+            deal.copy(historyConfirmed = true, history = StoreHistory(2500, 8.04, true))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            option.copy(best = presumed.copy(shippingCents = null, totalCents = null))
+        }
+    }
+
+    @Test
+    fun everyPresumedOfferMustBeGreenAndBoundedByOneDayFromVerification() {
+        assertEquals(instant(presumed.verifiedAt).plusSeconds(86_400), presumed.deadline)
+        val late = presumed.deadline.plusNanos(1000).toString()
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(freshness = Freshness.YELLOW) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(expiresAt = late) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(validUntil = late) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(greenUntil = late, expiresAt = late) }
+        assertThrows(IllegalArgumentException::class.java) {
+            presumed.copy(greenUntil = best.expiresAt, expiresAt = best.expiresAt, validUntil = best.expiresAt)
+        }
+    }
+
+    @Test
+    fun unknownOrAbsentAvailabilityIsNeverInferredFromAnOrdinaryPrice() {
+        val request = StoreRequest.products("IT", limit = 1)
+        val current = StoreExamples.body("without_link")
+        for (invalid in listOf(current.replace("in_stock", "unknown"), current.replace("availability", "omitted"))) {
+            assertEquals(StoreResult.Failure(StoreError.INVALID_RESPONSE),
+                StoreDecoder.decode(request, invalid, StoreExamples.now, 30_000))
+        }
+    }
+
     @Test
     fun newCatalogPagesNeedBrandAndPriceMetadataButStillCompareToAnUnpricedV1Detail() {
         val pin = CatalogExamples.revision

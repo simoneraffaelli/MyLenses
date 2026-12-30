@@ -5,11 +5,16 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -25,7 +30,10 @@ import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import sr.app.mylenses.MyLensesApp
+import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoScreen
+import sr.app.mylenses.utils.data.store.Availability
 import sr.app.mylenses.utils.data.store.StoreClient
 import sr.app.mylenses.utils.data.store.StoreDetail
 import sr.app.mylenses.utils.data.store.StoreError
@@ -102,6 +110,34 @@ class ShopPagingTest {
     private fun checkLocal(saved: FavoriteFormat) {
         check(favorites.value.entries == listOf(saved))
         check(favorites.value.linked == saved && favorites.value.lowStock(stock) == saved)
+    }
+
+    @Test
+    fun presumedAvailabilityFollowsThePriceThroughCatalogFavoritesAndComparison() {
+        val app = MyLensesApp.instance
+        val label = app.getString(R.string.shop_availability_presumed)
+        show(fixture, Clock.fixed(fixture.now, ZoneOffset.UTC))
+        compose.onNodeWithText(label, useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle {
+            fixture.firstAvailability = Availability.PRESUMED
+            fixture.revision = "b".repeat(64)
+            model.refresh()
+        }
+        waitFor { it.context?.revision == fixture.revision && !it.busy }
+        compose.onNodeWithText(label, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        val saved = rememberFavorite(state.products.first())
+        node("shop-catalog").performScrollToIndex(0)
+        node("shop-favorites").performScrollTo().performClick()
+        waitFor { it.savedOnly && it.product(saved.id) != null && !it.favoriteLoading }
+        compose.onNodeWithText(label, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        node("shop-saved-${saved.key}").performScrollTo().performClick()
+        waitFor { it.comparison?.id == saved.id && it.offers.size == 1 && !it.busy }
+        val detail = hasAnyAncestor(hasTestTag("shop-detail"))
+        compose.onAllNodes(hasText(label) and detail, useUnmergedTree = true).assertCountEquals(2)
+        compose.onNodeWithText(app.getString(R.string.catalog_visit)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.shop_history)).assertDoesNotExist()
+        checkLocal(saved)
+        compose.runOnIdle { model.stop() }
     }
 
     @Test

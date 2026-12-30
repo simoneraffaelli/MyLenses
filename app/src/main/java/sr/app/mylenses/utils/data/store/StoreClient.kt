@@ -31,6 +31,8 @@ internal class StoreReply(
 internal const val STORE_BASE_URL = "https://api.mylenses.app/v1/store/"
 internal const val STORE_CONTRACT_HEADER = "X-Store-Contract"
 internal const val STORE_CONTRACT = "1"
+internal const val STORE_AVAILABILITY_HEADER = "X-MyLenses-Availability"
+internal const val STORE_PRESUMED = "presumed"
 
 // No shared interceptors, disk cache, arbitrary URLs or redirects carrying the App Check header.
 internal class StoreClient(private val factory: Call.Factory = storeHttpClient()) : StoreTransport {
@@ -53,6 +55,10 @@ internal class StoreClient(private val factory: Call.Factory = storeHttpClient()
     override suspend fun get(key: StoreKey, token: String, validator: String?): StoreReply {
         val headers = buildMap {
             put(STORE_CONTRACT_HEADER, STORE_CONTRACT)
+            // The same representation must be used for markets, pages and conditional reads.
+            if (key.endpoint == StoreEndpoint.MARKETS || key.params["market"] == "IT") {
+                put(STORE_AVAILABILITY_HEADER, STORE_PRESUMED)
+            }
             put("X-Firebase-AppCheck", token)
             if (key.privateLookup) put("Cache-Control", "no-store")
             else validator?.let { put("If-None-Match", it) }

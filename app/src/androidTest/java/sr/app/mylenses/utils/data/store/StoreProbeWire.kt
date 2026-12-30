@@ -49,13 +49,16 @@ internal class StoreProbeWire : Interceptor, AutoCloseable {
         val req = chain.request()
         val path = req.url.encodedPath
         val contract = req.headers.values(STORE_CONTRACT_HEADER).singleOrNull()
+        val availability = req.headers.values(STORE_AVAILABILITY_HEADER)
         if (!req.url.toString().startsWith(STORE_BASE_URL) || req.method != "GET" ||
+            (availability.isNotEmpty() && availability.singleOrNull() != STORE_PRESUMED) ||
             req.headers.values("X-Firebase-AppCheck") != listOf("synthetic") || contract != STORE_CONTRACT
         ) throw IOException("out of scope")
         val tag = req.header("If-None-Match")
         if (tag != null) conditional++
         val payload = JSONObject().put("path", path + (req.url.encodedQuery?.let { "?$it" } ?: ""))
-            .put("contract", contract).put("tag", tag ?: "").toString().toByteArray()
+            .put("contract", contract).put("tag", tag ?: "")
+            .put("availability", availability.singleOrNull()).toString().toByteArray()
         val start = SystemClock.elapsedRealtimeNanos()
         output.writeInt(payload.size)
         output.write(payload)
