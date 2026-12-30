@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sr.app.mylenses.R
 import sr.app.mylenses.ui.theme.IndacoPanel
+import sr.app.mylenses.utils.data.store.Availability
 import sr.app.mylenses.utils.data.store.Freshness
 import sr.app.mylenses.utils.data.store.StoreFormat
 import sr.app.mylenses.utils.data.store.StoreOffer
@@ -89,7 +90,9 @@ internal fun ProductCard(
                     }
                 }
                 option.best?.let { QuoteStatus(it) }
-                if (dropsOnly) Caption(formatLabel(option.format, product.options))
+                if (dropsOnly || option.best?.availability == Availability.PRESUMED) {
+                    Caption(formatLabel(option.format, product.options))
+                }
             }
             if (controls != null && !controls.failed) {
                 val saved = controls.entries.any { it.resolve(listOf(product)) != null }
@@ -190,6 +193,9 @@ internal fun StoreFormat.packSuffix(options: List<StoreOption>): String {
 
 @Composable
 internal fun QuoteStatus(offer: StoreOffer) {
+    if (offer.availability == Availability.PRESUMED) {
+        Text(stringResource(R.string.shop_availability_presumed), style = MaterialTheme.typography.labelLarge)
+    }
     val locale = LocalConfiguration.current.locales[0]
     val local = OffsetDateTime.parse(offer.verifiedAt).atZoneSameInstant(ZoneId.systemDefault())
     val date = local.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale))

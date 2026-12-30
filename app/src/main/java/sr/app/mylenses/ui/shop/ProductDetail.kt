@@ -97,7 +97,8 @@ internal fun ProductDetail(
                     val best = option.best
                     val liveBest = state.offers.firstOrNull {
                         best != null && it.comparable && it.shopId == best.shopId && it.totalCents == best.totalCents &&
-                            it.amountCents == best.amountCents && it.verifiedAt == best.verifiedAt
+                            it.amountCents == best.amountCents && it.verifiedAt == best.verifiedAt &&
+                            it.availability == best.availability
                     }
                     PriceSummary(option, liveBest, model, product.options) { comparing = true }
                     if (state.busy) OffersSkeleton()

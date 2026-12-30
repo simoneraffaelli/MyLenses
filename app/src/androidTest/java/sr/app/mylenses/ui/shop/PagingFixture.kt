@@ -26,6 +26,7 @@ internal class PagingFixture : ShopSource {
     val now: Instant = Instant.parse("2026-12-22T10:00:00Z")
     val brands = listOf(StoreBrand("cw5Dm_m0QxSfS9FO4t_6Uw", "Campione"), StoreBrand("yv7K_loQRbugxxRhq0w5kw", "Test"))
     var revision = "a".repeat(64)
+    var firstAvailability = Availability.IN_STOCK
     var discount = 0L
     var revoke = false
     var interrupted = false
@@ -48,7 +49,8 @@ internal class PagingFixture : ShopSource {
         val expiry = now.plusSeconds(3600).toString()
         val offer = StoreOffer(
             product, id(1000 + index), id(3000), "Banco", null, emptyList(), 30, 1, 30,
-            amount, 0, amount, Availability.IN_STOCK, now.toString(), now.toString(), Freshness.GREEN,
+            amount, 0, amount, if (index == 0) firstAvailability else Availability.IN_STOCK,
+            now.toString(), now.toString(), Freshness.GREEN,
             expiry, expiry, expiry, null, null, "Verifica sul sito del venditore."
         )
         val option = StoreOption(30, 1, 1, 1, offer.formatId, emptyList(), offer)

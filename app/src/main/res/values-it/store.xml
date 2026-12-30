@@ -21,6 +21,7 @@
     <string name="shop_delivery_paid">%1$s di prodotto + %2$s di spedizione</string>
     <string name="shop_delivery_unknown">%1$s senza spedizione. Costo di consegna sconosciuto.</string>
     <string name="shop_price_current">Prezzo aggiornato</string>
+    <string name="shop_availability_presumed">Disponibilità presunta</string>
     <string name="shop_price_recheck">Da ricontrollare · Escluso dalla classifica</string>
     <string name="shop_comparison_rules">Per il miglior totale consideriamo solo i prezzi aggiornati con costi di spedizione noti.</string>
     <string name="catalog_quarterly">Trimestrali</string>

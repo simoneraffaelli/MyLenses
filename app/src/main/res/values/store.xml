@@ -21,6 +21,7 @@
     <string name="shop_delivery_paid">%1$s for lenses + %2$s shipping</string>
     <string name="shop_delivery_unknown">%1$s before shipping. Delivery cost unknown.</string>
     <string name="shop_price_current">Current price</string>
+    <string name="shop_availability_presumed">Presumed availability</string>
     <string name="shop_price_recheck">Check again · Excluded from ranking</string>
     <string name="shop_comparison_rules">Only current prices with a known delivery cost count towards the best total.</string>
     <string name="catalog_quarterly">Quarterly</string>

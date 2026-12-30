@@ -27,6 +27,15 @@ Il vecchio pilota condivideva il prefisso. Senza conferma il client
 scarta la risposta e la cache, chiude la vista dei prezzi e non riprova
 con un altro protocollo.
 
+Il client dichiara `X-MyLenses-Availability: presumed` su `markets` e su
+tutte le richieste Store v1 italiane, inclusi rinnovi e clic facoltativi.
+La dichiarazione indica che l'app sa distinguere le due disponibilità.
+Un server Store v1 precedente può ignorarla e restituire solo `in_stock`.
+Un server che supporta entrambe le viste le separa con `Vary`, revisioni
+ed ETag distinti. La scelta del client è fissa per mercato e la cache
+privata vive nel processo. Una risposta 304 riconvalida lo stesso corpo,
+compreso il valore di `availability` di ciascuna offerta.
+
 La release usa Play Integrity. Al primo 401 il client ritira subito prezzi
 e collegamenti e svuota la cache. Consente un solo rinnovo forzato
 dell'attestazione per l'intero caricamento. Se il diniego riguarda una
@@ -44,7 +53,8 @@ le richieste prima del DNS. Solo in `androidTest`, `StoreProbeWire` permette
 al banco del backend di intercettare le letture con un token sintetico.
 Usare solo un emulatore isolato, nessuna rete attiva e il canale locale
 `adb reverse` tra `127.0.0.1:18431` e la porta omonima del banco.
-Viaggiano percorso, parametri, conferma richiesta e validatore del client.
+Viaggiano percorso, parametri, conferma richiesta, capacità `availability`
+se presente nell'header e validatore del client.
 La credenziale resta sul dispositivo. Rimuovere il canale a fine prova.
 Non esiste un indirizzo configurabile nella release. Il resto dell'app
 e le scorte rimangono
@@ -87,6 +97,19 @@ UUID distinto nella struttura del contratto. Una scelta conserva
 `format_id`, lenti per scatola e numero di scatole. Le opzioni di pari
 misura restano separate. La mancanza di un punto vendita o di una
 combinazione non modifica le scorte o le preferenze.
+
+Il valore `availability=presumed` indica una vendita ordinaria per una
+sola confezione, senza conferma della giacenza. L'app mostra
+**Disponibilità presunta** accanto al prezzo in catalogo, nei preferiti,
+nella scelta e nel confronto dei formati, nel riepilogo del miglior
+totale e nella riga del venditore. La data e il colore riguardano il
+prezzo. Il confronto richiede sempre un prezzo aggiornato e una
+spedizione nota. La disponibilità del miglior prezzo deve coincidere
+con quella della corrispondente offerta del venditore.
+Per queste vendite sono esclusi collegamenti, domini autorizzati,
+promozioni, storico e prezzo abituale. Valori di disponibilità
+sconosciuti o mancanti rendono la risposta non valida.
+
 Al primo ingresso ordinario la schermata chiede il mercato e una sola pagina.
 Durante lo scorrimento anticipa al massimo una richiesta quando restano cinque
 righe. I preferiti e il conteggio della bozza vengono richiesti separatamente
@@ -249,7 +272,10 @@ Nessuna prescrizione viene richiesta o inviata.
    ripete il ritorno con diniego, il recupero dopo il secondo conflitto e
    la rimozione delle schede durante un rinnovo bloccato.
 4. Eseguire `sr.app.mylenses.ui.shop.ShopPagingTest` senza argomenti per
-   il campione sintetico interno. Il test copre 500 varianti, due marchi,
+   il campione sintetico interno. La prova
+   `presumedAvailabilityFollowsThePriceThroughCatalogFavoritesAndComparison`
+   controlla la dicitura dopo il cambio di revisione in catalogo, preferiti,
+   miglior totale e venditore. La suite copre 500 varianti, due marchi,
    due tipi ottici, la lettura inversa, un prezzo modificato, l'interruzione
    della rete e la revoca durante la continuazione. I controlli locali su
    preferito e scorta usano oggetti di prova senza scritture.

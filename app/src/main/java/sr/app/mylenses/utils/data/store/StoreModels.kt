@@ -180,13 +180,15 @@ internal data class StoreOption(
         if (best != null) {
             require(best.pack == pack && best.boxes == boxes && best.formatId == formatId)
             require(deliveredSellers > 0 && best.comparable)
+            if (best.availability == Availability.PRESUMED) require(usualCents == null)
         }
     }
 }
 
 @Serializable
 internal enum class Availability {
-    @SerialName("in_stock") IN_STOCK
+    @SerialName("in_stock") IN_STOCK,
+    @SerialName(STORE_PRESUMED) PRESUMED
 }
 
 @Serializable
@@ -239,6 +241,10 @@ internal data class StoreOffer(
         require(variantId.matches(PRODUCT_ID) && formatId.matches(PRODUCT_ID) && shopId.matches(PRODUCT_ID))
         require(merchant.isNotBlank() && notice.isNotBlank())
         require(pack in 1..9999 && boxes in 1..9999 && lenses.toLong() == pack.toLong() * boxes)
+        if (availability == Availability.PRESUMED) {
+            require(boxes == 1 && url == null && allowedDomains.isEmpty() && historyData == null)
+            require(promotion == null && promotionUntil == null)
+        }
         require(amountCents > 0)
         if (shippingCents == null) {
             require(totalCents == null)
@@ -273,6 +279,7 @@ internal data class StoreDeal(
     init {
         require(productId == offer.variantId && offer.comparable)
         require(operators >= 3 && gapCents > 0 && historyConfirmed == (history?.material == true))
+        if (offer.availability == Availability.PRESUMED) require(history == null)
     }
 }
 
