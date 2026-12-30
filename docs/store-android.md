@@ -103,8 +103,11 @@ sola confezione, senza conferma della giacenza. L'app mostra
 **Disponibilità presunta** accanto al prezzo in catalogo, nei preferiti,
 nella scelta e nel confronto dei formati, nel riepilogo del miglior
 totale e nella riga del venditore. La data e il colore riguardano il
-prezzo. Il confronto richiede sempre un prezzo aggiornato e una
-spedizione nota. La disponibilità del miglior prezzo deve coincidere
+prezzo. Ogni offerta presunta deve essere verde e scade al massimo
+24 ore dopo la verifica originale, anche in seguito a un 304.
+Se manca il costo di spedizione si mostra il solo prezzo della merce
+fra i venditori. Il miglior totale richiede una spedizione nota.
+La disponibilità del miglior prezzo deve coincidere
 con quella della corrispondente offerta del venditore.
 Per queste vendite sono esclusi collegamenti, domini autorizzati,
 promozioni, storico e prezzo abituale. Valori di disponibilità

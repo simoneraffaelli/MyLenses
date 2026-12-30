@@ -1,10 +1,12 @@
 package sr.app.mylenses.ui.shop
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -61,13 +63,17 @@ class ShopContractTest {
     fun availabilitySurvivesRevalidationAndMustMatchTheCatalogWinner() = runTest {
         val page = data.getValue("without_link").jsonObject
         val row = page.getValue("items").jsonArray.single().jsonObject
-        val quote = row.getValue("options").jsonArray.single().jsonObject.getValue("best")
+        val quote = Json.encodeToJsonElement(StoreExamples.presumed.copy(availability = Availability.IN_STOCK))
+        val original = row.getValue("options").jsonArray.single().jsonObject
+        val option = JsonObject(original + ("best" to quote))
         val products = JsonObject(page.toMutableMap().apply {
             put("revision", JsonPrimitive(StoreExamples.context.revision))
             put("total", JsonPrimitive(1))
             put("limit", JsonPrimitive(25))
             put("next_offset", JsonNull)
-            val item = JsonObject(row + ("brand_key" to JsonPrimitive("cw5Dm_m0QxSfS9FO4t_6Uw")))
+            val item = JsonObject(row + mapOf(
+                "brand_key" to JsonPrimitive("cw5Dm_m0QxSfS9FO4t_6Uw"), "options" to JsonArray(listOf(option))
+            ))
             put("items", JsonArray(listOf(item)))
         }).toString()
         val offers = JsonObject(data.getValue("offers").jsonObject.toMutableMap().apply {

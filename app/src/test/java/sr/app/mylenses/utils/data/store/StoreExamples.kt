@@ -22,6 +22,11 @@ internal object StoreExamples {
     val small = alba.options.single()
     val format = StoreFormat(small.pack, small.boxes, small.formatId)
     val best = checkNotNull(small.best)
+    private const val PRESUMED_CUTOFF = "2026-12-19T08:00:01Z"
+    val presumed = best.copy(
+        availability = Availability.PRESUMED, url = null, allowedDomains = emptyList(),
+        greenUntil = PRESUMED_CUTOFF, expiresAt = PRESUMED_CUTOFF, validUntil = PRESUMED_CUTOFF
+    )
     fun id(key: String) = UUID.nameUUIDFromBytes(key.toByteArray()).toString()
     fun option(pack: Int, amount: Long, delivery: Long = 0): StoreOption {
         val formatId = id("format/$pack")

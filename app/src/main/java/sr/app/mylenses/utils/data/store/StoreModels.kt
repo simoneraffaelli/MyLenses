@@ -241,10 +241,6 @@ internal data class StoreOffer(
         require(variantId.matches(PRODUCT_ID) && formatId.matches(PRODUCT_ID) && shopId.matches(PRODUCT_ID))
         require(merchant.isNotBlank() && notice.isNotBlank())
         require(pack in 1..9999 && boxes in 1..9999 && lenses.toLong() == pack.toLong() * boxes)
-        if (availability == Availability.PRESUMED) {
-            require(boxes == 1 && url == null && allowedDomains.isEmpty() && historyData == null)
-            require(promotion == null && promotionUntil == null)
-        }
         require(amountCents > 0)
         if (shippingCents == null) {
             require(totalCents == null)
@@ -259,7 +255,14 @@ internal data class StoreOffer(
         val green = instant(greenUntil)
         val expires = instant(expiresAt)
         require(verified < green && green <= expires && verified < deadline)
-        require(expires <= verified.plusSeconds(72 * 3600).plusNanos(1000))
+        if (availability == Availability.PRESUMED) {
+            require(boxes == 1 && url == null && allowedDomains.isEmpty() && historyData == null)
+            require(promotion == null && promotionUntil == null)
+            val cutoff = verified.plusSeconds(24 * 3600)
+            require(freshness == Freshness.GREEN && expires <= cutoff && instant(validUntil) <= cutoff)
+        } else {
+            require(expires <= verified.plusSeconds(72 * 3600).plusNanos(1000))
+        }
     }
 }
 

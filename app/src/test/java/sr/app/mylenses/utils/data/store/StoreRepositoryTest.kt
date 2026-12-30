@@ -6,6 +6,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import sr.app.mylenses.utils.data.store.StoreExamples.body
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -570,6 +576,40 @@ class StoreRepositoryTest {
         replies.addAll(listOf(StoreReply("1", 304), StoreReply("1", 304)))
         assertEquals(StoreResult.Failure(StoreError.INVALID_RESPONSE), repository.load(request))
         assertEquals(List<String?>(4) { null }, validators)
+    }
+
+    @Test
+    fun unrankedPresumedSellerLimitsTheEntirePageEvenOn304() = runTest {
+        val seller = StoreExamples.presumed.copy(
+            shopId = StoreExamples.id("another seller"), shippingCents = null, totalCents = null
+        )
+        val cutoff = seller.deadline
+        clock.now = cutoff.minusSeconds(12)
+        val winner = StoreExamples.best.copy(
+            verifiedAt = clock.now.toString(), greenUntil = cutoff.plusSeconds(600).toString(),
+            validUntil = cutoff.plusSeconds(600).toString()
+        )
+        val rows = JsonArray(listOf(Json.encodeToJsonElement(winner), Json.encodeToJsonElement(seller)))
+        val page = JsonObject(StoreExamples.data.getValue("offers").jsonObject + mapOf(
+            "as_of" to JsonPrimitive(clock.now.toString()), "valid_until" to JsonPrimitive(winner.validUntil),
+            "count" to JsonPrimitive(2), "total" to JsonPrimitive(2), "items" to rows
+        )).toString()
+        replies += ok(page, TAG)
+        val first = read(offers)
+        assertEquals(cutoff, first.context.expiresAt)
+        assertEquals(seller, first.data.items.last())
+        assertFalse(first.data.items.last().comparable)
+        elapsed = 8_000
+        clock.now = cutoff.minusSeconds(4)
+        replies += StoreReply("1", 304, etag = TAG, ttlMillis = 30_000)
+        val renewed = read(offers)
+        assertTrue(renewed.revalidated)
+        assertEquals(cutoff, renewed.context.expiresAt)
+        elapsed = 12_000
+        clock.now = cutoff
+        replies += ok(page, TAG)
+        assertEquals(StoreResult.Failure(StoreError.EXPIRED), repository.load(offers))
+        assertEquals(listOf(null, TAG, null), validators)
     }
 
     @Test

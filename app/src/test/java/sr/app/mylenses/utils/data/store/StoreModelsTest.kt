@@ -12,11 +12,11 @@ import org.junit.Test
 import sr.app.mylenses.utils.data.store.StoreExamples.alba
 import sr.app.mylenses.utils.data.store.StoreExamples.best
 import sr.app.mylenses.utils.data.store.StoreExamples.first
+import sr.app.mylenses.utils.data.store.StoreExamples.presumed
 
 class StoreModelsTest {
     @Test
     fun presumedIsLimitedToOneOrdinaryBoxWithoutLinkPromotionOrHistory() {
-        val presumed = best.copy(availability = Availability.PRESUMED, url = null, allowedDomains = emptyList())
         val option = StoreExamples.small.copy(best = presumed)
         assertEquals(2299L, option.best?.totalCents)
         assertThrows(IllegalArgumentException::class.java) { presumed.copy(boxes = 2, lenses = 60) }
@@ -30,9 +30,21 @@ class StoreModelsTest {
         assertThrows(IllegalArgumentException::class.java) {
             deal.copy(historyConfirmed = true, history = StoreHistory(2500, 8.04, true))
         }
-        assertThrows(IllegalArgumentException::class.java) { option.copy(best = presumed.copy(freshness = Freshness.YELLOW)) }
         assertThrows(IllegalArgumentException::class.java) {
             option.copy(best = presumed.copy(shippingCents = null, totalCents = null))
+        }
+    }
+
+    @Test
+    fun everyPresumedOfferMustBeGreenAndBoundedByOneDayFromVerification() {
+        assertEquals(instant(presumed.verifiedAt).plusSeconds(86_400), presumed.deadline)
+        val late = presumed.deadline.plusNanos(1000).toString()
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(freshness = Freshness.YELLOW) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(expiresAt = late) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(validUntil = late) }
+        assertThrows(IllegalArgumentException::class.java) { presumed.copy(greenUntil = late, expiresAt = late) }
+        assertThrows(IllegalArgumentException::class.java) {
+            presumed.copy(greenUntil = best.expiresAt, expiresAt = best.expiresAt, validUntil = best.expiresAt)
         }
     }
 

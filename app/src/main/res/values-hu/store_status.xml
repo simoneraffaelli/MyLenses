@@ -1,4 +1,5 @@
 <resources>
+    <string name="shop_availability_presumed">Feltételezett elérhetőség</string>
     <string name="shop_price_current">Aktuális ár</string>
     <string name="shop_price_recheck">Ellenőrizendő · Nem szerepel a rangsorban</string>
     <string name="shop_comparison_rules">A legjobb végösszeghez csak azokat az aktuális árakat vesszük figyelembe, amelyeknél ismert a szállítási díj.</string>

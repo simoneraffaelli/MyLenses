@@ -1,4 +1,5 @@
 <resources>
+    <string name="shop_availability_presumed">अनुमानित उपलब्धता</string>
     <string name="shop_price_current">ताज़ा कीमत</string>
     <string name="shop_price_recheck">फिर से जाँचें · रैंकिंग में शामिल नहीं</string>
     <string name="shop_comparison_rules">सबसे कम कुल कीमत के लिए केवल ताज़ा कीमतें गिनी जाती हैं जिनका डिलीवरी शुल्क पता है।</string>
